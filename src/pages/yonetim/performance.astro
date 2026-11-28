@@ -2,14 +2,13 @@
 import Yonetim from '../../layouts/Yonetim.astro';
 import '../../scripts/yonetim/grafik.css';
 ---
-<Yonetim baslik="Hız ve güvenlik" aktif="hiz" yol="Site" aciklama="Gerçek ziyaretçilerin tarayıcısında ölçülen sayfa hızı (Core Web Vitals) ve site denetiminin sayfa ağırlığı, güvenlik başlıkları, robots.txt ve sitemap kontrolleri.">
+<Yonetim baslik="Hız ve güvenlik" aktif="hiz" donemSuzgec yol="Site" aciklama="Gerçek ziyaretçilerin tarayıcısında ölçülen sayfa hızı (Core Web Vitals) ve site denetiminin sayfa ağırlığı, güvenlik başlıkları, robots.txt ve sitemap kontrolleri.">
 <!-- Sayfanın kendi eylemleri başlık bandının sağında (IDOS Sayfa sağ yuvası). -->
 <Fragment slot="eylemler">
   <button type="button" class="dugme ana" data-calistir>Denetimi şimdi çalıştır</button>
 </Fragment>
 <section class="kart modul" aria-labelledby="b-gercek" style="padding: 22px; display: flex; flex-direction: column; gap: 14px">
   <div class="modul-bas"><div><h2 id="b-gercek" data-kart-bilgi="Ziyaretçilerin kendi cihazında ölçülen yüklenme, tepki ve kayma değerleridir.">Gerçek kullanıcı hızı: Core Web Vitals</h2><small class="kart-alt">idexya.com ziyaretçileri · seçili dönem · 75. yüzdelik</small></div>
-    <div class="segment-kucuk" role="group" aria-label="Dönem" data-donem><button type="button" data-g="7">Son 7 gün</button><button type="button" data-g="28">Son 28 gün</button></div>
   </div>
   <p style="margin: 0; color: var(--tx2); font-size: 14px; max-width: 900px">Değerler ziyaretçilerin kendi cihazında, sayfadan ayrılırken ölçülür ve Google'ın yöntemiyle <b>75. yüzdelik</b> olarak gösterilir: ziyaretlerin %75'i bu değerden iyi ya da eşittir. Eşikler Google Core Web Vitals'a göre: <b>LCP</b> (en büyük içeriğin görünme süresi) iyi ≤ 2,5 sn, kötü &gt; 4 sn; <b>INP</b> (tıklamaya tepki süresi, yaklaşık) iyi ≤ 200 ms, kötü &gt; 500 ms; <b>CLS</b> (sayfa kayması) iyi ≤ 0,1, kötü &gt; 0,25. Do Not Track açık ziyaretçiler ölçülmez; sayfa başına günde en çok 500 örnek tutulur.</p>
   <div class="kpi-sira" data-vital-kpi></div>
@@ -37,6 +36,8 @@ import '../../scripts/yonetim/grafik.css';
 </div>
 <script>
   import { api, el, genelHata } from '../../scripts/yonetim/ortak.js';
+  import { seciliDonem, donemDegisince } from '../../scripts/yonetim/kapsam.js';
+  import { donemMetni } from '../../data/donem.js';
   import { SORUN, AGIRLIK_CIP, sayi, kb, calistirKur, sinirNotu, hucre, bas } from '../../scripts/yonetim/denetim.js';
   const $ = (s) => document.querySelector(s);
   const ESIK = { lcp: [2500, 4000], inp: [200, 500], cls: [0.1, 0.25] };
@@ -46,32 +47,32 @@ import '../../scripts/yonetim/grafik.css';
   const derece = (k, v) => (v === null || v === undefined ? null : v <= ESIK[k][0] ? 'iyi' : v <= ESIK[k][1] ? 'orta' : 'kotu');
   const yaz = (k, v) => (v === null || v === undefined ? '—' : k === 'cls' ? new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 3 }).format(v) : k === 'lcp' ? new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 }).format(v / 1000) + ' sn' : sayi(Math.round(v)) + ' ms');
   const deger = (k, v) => { const d = derece(k, v); return d ? el('span', { style: 'display: inline-flex; gap: 6px; align-items: center; white-space: nowrap' }, el('b', {}, yaz(k, v)), el('span', { class: 'cip ' + CIP[d] }, DEGER_AD[d])) : el('span', { style: 'color: var(--tx2)' }, 'veri yok'); };
-  let donem = 28;
-  try { donem = Number(localStorage.getItem('idx-hiz-donem')) === 7 ? 7 : 28; } catch (e) {}
+  // Dönem üst çubuktaki ortak tarih seçiminden gelir (üst çubuk kapsamı, 28 Kas 2026). Hız örnekleri 90 gün saklanır.
 
   async function vitalYukle() {
-    document.querySelectorAll('[data-donem] button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.g) === donem)));
+    const p = seciliDonem();
     let v;
-    try { v = await api('hiz/' + donem); } catch (h) { genelHata('Hız ölçümleri yüklenemedi: ' + h.message); return; }
+    try { v = await api(`hiz/${p.from}/${p.to}`); } catch (h) { genelHata('Hız ölçümleri yüklenemedi: ' + h.message); return; }
+    const aralik = donemMetni({ from: v.bas, to: v.bitis });
     const g = v.genel;
     if (!g.n) {
       $('[data-vital-kpi]').replaceChildren();
       $('[data-cihaz]').replaceChildren();
-      $('[data-vital-sayfa]').replaceChildren(el('div', { class: 'bos' }, `Son ${donem} günde hız ölçümü yok. Ziyaretçiler siteyi gezip sayfadan ayrıldıkça ölçümler burada görünür (canlıya alındıktan sonra birkaç ziyaret yeterli).`));
+      $('[data-vital-sayfa]').replaceChildren(el('div', { class: 'bos' }, `${aralik} arasında hız ölçümü yok. Ziyaretçiler siteyi gezip sayfadan ayrıldıkça ölçümler burada görünür (canlıya alındıktan sonra birkaç ziyaret yeterli).`));
       return;
     }
     const kart = (ad, k, n) => el('div', { class: 'kpi' }, el('span', { style: 'font-size: 12px; color: var(--tx2)' }, ad + ' · p75'),
       el('b', { style: derece(k, g[k]) ? `color: ${{ iyi: 'var(--ok)', orta: 'var(--warn)', kotu: 'var(--err)' }[derece(k, g[k])]}` : undefined }, yaz(k, g[k])),
       el('span', { class: 'degisim' }, derece(k, g[k]) ? DEGER_AD[derece(k, g[k])] + ' · ' : '', `${sayi(n)} ölçüm`));
     $('[data-vital-kpi]').replaceChildren(kart('LCP', 'lcp', g.nLcp), kart('INP (yaklaşık)', 'inp', g.nInp), kart('CLS', 'cls', g.nCls),
-      el('div', { class: 'kpi' }, el('span', { style: 'font-size: 12px; color: var(--tx2)' }, 'Örnek sayısı'), el('b', {}, sayi(g.n)), el('span', { class: 'degisim' }, `son ${donem} gün · INP yalnız tıklama/dokunma olan ziyaretlerde ölçülür`)));
+      el('div', { class: 'kpi' }, el('span', { style: 'font-size: 12px; color: var(--tx2)' }, 'Örnek sayısı'), el('b', {}, sayi(g.n)), el('span', { class: 'degisim' }, `${aralik} · INP yalnız tıklama/dokunma olan ziyaretlerde ölçülür`)));
     const tablo = (baslik, satirlar) => el('table', { style: 'width: 100%; border-collapse: collapse; font-size: 14px' },
       el('thead', {}, el('tr', {}, bas(baslik), bas('LCP'), bas('INP'), bas('CLS'), bas('Ölçüm'))),
       el('tbody', {}, ...satirlar.map((s) => el('tr', {}, el('td', { style: hucre + '; min-width: 160px; overflow-wrap: anywhere' }, s.ad), el('td', { style: hucre }, deger('lcp', s.lcp)), el('td', { style: hucre }, deger('inp', s.inp)), el('td', { style: hucre }, deger('cls', s.cls)), el('td', { style: hucre }, sayi(s.n))))));
     $('[data-cihaz]').replaceChildren(tablo('Cihaz', v.cihazlar.map((c) => ({ ...c, ad: CIHAZ[c.cihaz] || c.cihaz }))));
     $('[data-vital-sayfa]').replaceChildren(tablo('Sayfa', v.sayfalar.map((s) => ({ ...s, ad: s.sayfa }))));
   }
-  document.querySelectorAll('[data-donem] button').forEach((b) => b.addEventListener('click', () => { donem = Number(b.dataset.g); try { localStorage.setItem('idx-hiz-donem', String(donem)); } catch (e) {} vitalYukle(); }));
+  donemDegisince(() => vitalYukle());
 
   let veri = null;
   const bilgiYaz = calistirKur($('[data-calistir]'), $('[data-son-bilgi]'), denetimYukle);

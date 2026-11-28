@@ -3,14 +3,15 @@
 //   müşteriler, aranabilir. Seçili müşteri aktif değilse de listede kalır.
 // · Seçim ortak `idx-musteri` anahtarına yazılır (kabuk-cekirdek.js musteriYaz); açılışta musteriOku ile okunur. Listede
 //   olmayan kimlik yok sayılır ve anahtar temizlenir (liste alınamazsa dokunulmaz). Başka sekmedeki değişiklik `storage` ile gelir.
-// · Sayfa süzülmüyorsa (Yonetim.astro `musteriSuzgec` yok) seçici yine görünür ama "Bu sayfa müşteriye göre süzülmez" der.
+// · Sayfa süzülmüyorsa (Yonetim.astro `musteriSuzgec` yok) seçici yine görünür, soluktur (%60) ve "Bu sayfa müşteriye göre
+//   süzülmez; seçim sonraki sayfalara taşınır." der; seçim yine yazılır.
 // · Müşteri adı yalnız seçicide görünür; adrese ya da sekme adına yazılmaz (kabuk README kuralı). Metinler textContent ile.
 import { api } from './ortak.js';
 import { MUSTERI_ANAHTARI } from '../../idexya-kabuk/kabuk-cekirdek.js';
 import { seciciListesi, gecerliSecim } from '../../data/musteri-secim.js';
 import { OLAY, seciliMusteri, musteriSec } from './musteri-suzgec.js';
 
-const SUZULMEZ = 'Bu sayfa müşteriye göre süzülmez; seçim öteki sayfalara ve modüllere taşınır.';
+const SUZULMEZ = 'Bu sayfa müşteriye göre süzülmez; seçim sonraki sayfalara taşınır.';
 let liste = null; // null: henüz alınmadı ya da alınamadı
 
 function h(etiket, ozellik = {}, ...cocuk) {
@@ -24,7 +25,7 @@ function h(etiket, ozellik = {}, ...cocuk) {
   return e;
 }
 
-// Açılır ok (IDOS MusteriSecici.tsx: yalnız ad + ok, 32 px; seçici üstünde "Müşteri" etiketi yok).
+// Açılır ok (IDOS MusteriSecici.tsx: yalnız ad + ok, 36 px; seçici üstünde "Müşteri" etiketi yok).
 function ok() {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ms-ok'); s.setAttribute('aria-hidden', 'true');
@@ -49,7 +50,8 @@ function kur(kabuk) {
   const acilir = h('div', { class: 'ms-acilir', hidden: true },
     suzulur ? null : h('p', { class: 'ms-ipucu', metin: SUZULMEZ }), ara, ul, durum);
   const kutu = h('div', { class: 'ms', 'data-musteri-secici': '' }, dugme, acilir);
-  yuva.append(kutu);
+  // Sıra (üst çubuk kapsamı): müşteri, platform. Müşteri her zaman yuvanın başındadır.
+  yuva.prepend(kutu);
 
   const secenekler = () => [...ul.querySelectorAll('[role=option]')];
   function adYaz() {

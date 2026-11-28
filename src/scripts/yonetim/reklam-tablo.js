@@ -1,10 +1,14 @@
-// Genel bakış · Reklam performansı ayrıntı tablosu: sekmeler (hesap, marka, platform, gün), dönem, arama ve platform süzgeci,
+// Genel bakış · Reklam performansı ayrıntı tablosu: sekmeler (hesap, marka, platform, gün), arama,
 // sıralama, hesaba panel adı verme, CSV, toplu seçim (CSV ve Hesaplar sekmesinde etiket) ve koşullu biçimlendirme.
 // Toplu seçimde durum değiştirme ve arşiv yoktur: bu tablo reklam hesabına yazmaz, yalnız okur. Kurallar sunucuda tutulur (ayarlar.reklam_kurallar), herkes aynısını görür.
 import './reklam-tablo.css';
 import { api, el, genelHata } from './ortak.js';
 import { gunler } from './grafik.js';
 import { topluSecim, topluTemizle, csvHucre } from './toplu-secim.js';
+// Dönem ve platform üst çubuktaki ortak seçimden gelir (üst çubuk kapsamı, 28 Kas 2026); tabloda ikinci seçici yoktur.
+import { seciliDonem, seciliPlatform } from './kapsam.js';
+import { donemPenceresi } from '../../data/donem.js';
+const PLATFORM_KISA = { meta_ads: 'meta', google_ads: 'google' };
 
 const PLATFORM = { meta: 'Meta', google: 'Google Ads' };
 const SONUC_ADI = { messaging_conversations: 'Mesaj', purchases: 'Satın alma', conversions: 'Dönüşüm', leads: 'Potansiyel müşteri', calls: 'Arama' };
@@ -36,29 +40,32 @@ export function reklamTablosu(r, yenile) {
   const hesapBilgi = new Map((r.hesaplar || []).map((h) => [h.platform + '|' + h.hesap, h]));
   const hesapAd = (h) => (h && (h.etiket || h.hesap_adi)) || null;
   const durum = {
-    sekme: hafiza.al('sekme', 'hesap'), donem: Number(hafiza.al('donem', '7')), platform: hafiza.al('platform', 'tum'), ara: '',
+    sekme: hafiza.al('sekme', 'hesap'), donem: 7, bitis: dun, platform: 'tum', ara: '',
     sirala: null, yon: -1, ayar: r.kurallar || { kurallar: [], cubuk: true, olcek: false }, panel: false, degisti: false
   };
   if (!SEKME.some((s) => s.k === durum.sekme)) durum.sekme = 'hesap';
-  if (![7, 14, 28].includes(durum.donem)) durum.donem = 7;
+  // Ortak seçim her çizimde okunur: dönem bugün hariç en çok 28 gün (veri 56 gün), platform Tümü/Meta/Google Ads.
+  const kapsamOku = () => {
+    const pen = donemPenceresi(seciliDonem(), dun, 28);
+    durum.donem = pen.n; durum.bitis = pen.bitis;
+    durum.platform = PLATFORM_KISA[seciliPlatform()] || 'tum';
+  };
 
   // Hesap etiketleri (toplu seçim): tur reklam_hesap, kimlik "platform:hesap".
   let etiketler = {}, tumEtiket = [];
   const etiketYukle = () => api('etiketler?tur=reklam_hesap').then((e) => { etiketler = e.etiketler; tumEtiket = e.tumu; }).catch(() => {});
   const kok = el('div', { class: 'rt' });
   const sekmeler = el('div', { class: 'rt-sekmeler', role: 'tablist', 'aria-label': 'Tablo görünümü' });
-  const donemSec = el('div', { class: 'segment-kucuk', role: 'group', 'aria-label': 'Dönem' });
-  const platformSec = el('div', { class: 'segment-kucuk', role: 'group', 'aria-label': 'Platform' });
   const ara = el('input', { type: 'search', class: 'rt-ara', placeholder: 'Müşteri, hesap adı veya kimlik ara', 'aria-label': 'Tabloda ara' });
   const kbDugme = el('button', { type: 'button', class: 'dugme kucuk', 'aria-expanded': 'false' });
   const csv = el('button', { type: 'button', class: 'dugme kucuk' }, 'CSV indir');
   const panel = el('div', { class: 'rt-panel', hidden: true });
   const sar = el('div', { class: 'rt-sar' });
   const alt = el('div', { class: 'rt-alt' });
-  kok.append(sekmeler, el('div', { class: 'rt-arac' }, donemSec, platformSec, ara, el('span', { class: 'rt-bosluk' }), kbDugme, csv), panel, sar, alt);
+  kok.append(sekmeler, el('div', { class: 'rt-arac' }, ara, el('span', { class: 'rt-bosluk' }), kbDugme, csv), panel, sar, alt);
 
   // Dönem günleri: bugün hariç, dün dahil; önceki dönem aynı uzunlukta hemen öncesi.
-  const donemler = () => { const l = gunler(dun, durum.donem * 2); return { simdi: new Set(l.slice(durum.donem)), once: new Set(l.slice(0, durum.donem)), liste: l.slice(durum.donem) }; };
+  const donemler = () => { const l = gunler(durum.bitis, durum.donem * 2); return { simdi: new Set(l.slice(durum.donem)), once: new Set(l.slice(0, durum.donem)), liste: l.slice(durum.donem) }; };
 
   function hesapUyar(s) {
     if (durum.platform !== 'tum' && s.platform !== durum.platform) return false;
@@ -91,7 +98,7 @@ export function reklamTablosu(r, yenile) {
     const d = donemler(), m = new Map();
     const kaynak = r.satirlar.filter(hesapUyar);
     if (durum.sekme === 'gun') {
-      const gunListe = gunler(dun, durum.donem + 1);
+      const gunListe = gunler(durum.bitis, durum.donem + 1);
       for (const s of kaynak) {
         if (!gunListe.includes(s.gun)) continue;
         const k = s.gun + '|' + s.para;
@@ -182,11 +189,10 @@ export function reklamTablosu(r, yenile) {
   function degerAl(o, alan) { return alan === 'sonuc' ? o.sonucTop : o[alan]; }
 
   function ciz() {
-    hafiza.yaz('sekme', durum.sekme); hafiza.yaz('donem', String(durum.donem)); hafiza.yaz('platform', durum.platform);
+    kapsamOku();
+    hafiza.yaz('sekme', durum.sekme);
     const tumu = satirlar();
     sekmeler.replaceChildren(...SEKME.map((s) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(s.k === durum.sekme), onclick: () => { durum.sekme = s.k; durum.sirala = null; ciz(); } }, s.ad)));
-    donemSec.replaceChildren(...[7, 14, 28].map((g) => el('button', { type: 'button', 'aria-pressed': String(g === durum.donem), onclick: () => { durum.donem = g; ciz(); } }, `${g} gün`)));
-    platformSec.replaceChildren(...[['tum', 'Tümü'], ['meta', 'Meta'], ['google', 'Google Ads']].map(([k, a]) => el('button', { type: 'button', 'aria-pressed': String(k === durum.platform), onclick: () => { durum.platform = k; ciz(); } }, a)));
     const aktifKural = durum.ayar.kurallar.filter((k) => k.aktif !== false).length;
     kbDugme.textContent = `Koşullu biçimlendirme${aktifKural ? ` (${aktifKural})` : ''}`;
     kbDugme.setAttribute('aria-expanded', String(durum.panel));
@@ -251,7 +257,7 @@ export function reklamTablosu(r, yenile) {
     const digerPara = [...new Set(tumu.filter((o) => o.para !== 'TRY').map((o) => o.para))];
     const adsiz = durum.sekme === 'hesap' && tumu.some((o) => !o.ad);
     alt.replaceChildren(...[
-      el('span', {}, `${sayi(tumu.length)} satır · ${durum.sekme === 'gun' ? `son ${durum.donem} gün, bugün hariç` : `son ${durum.donem} gün (bugün hariç), önceki ${durum.donem} günle karşılaştırılır`}`),
+      el('span', {}, `${sayi(tumu.length)} satır · ${durum.sekme === 'gun' ? `${gunAd(gunler(durum.bitis, durum.donem)[0])} – ${gunAd(durum.bitis)}, bugün hariç` : `${gunAd(gunler(durum.bitis, durum.donem)[0])} – ${gunAd(durum.bitis)} (${durum.donem} gün, bugün hariç), önceki ${durum.donem} günle karşılaştırılır`} · dönem ve platform üst çubuktan`),
       digerPara.length ? el('span', {}, ` · ${digerPara.join(', ')} hesapları toplama katılmadı`) : null,
       adsiz ? el('span', {}, ' · Adsız hesaplara ✎ ile panelde ad verebilir, müşteri adını ', el('a', { href: '/crm-sync' }, 'IDOS eşleştirmesinden'), ' bağlayabilirsiniz') : null].filter(Boolean));
   }
@@ -296,7 +302,7 @@ export function reklamTablosu(r, yenile) {
     // Onay kutusu sütunu atlanır; hücreler formül enjeksiyonuna karşı korunur (toplu-secim.js csvHucre).
     const hucre = (t) => csvHucre(t.replace(/[⧉✎]/g, '').replace(/\s+/g, ' ').trim());
     const satir = [...tablo.querySelectorAll('tr')].map((tr) => [...tr.children].filter((c) => !c.hasAttribute('data-toplu-hucre')).map((c) => hucre(c.textContent.replace(/ [↓↑]$/, ''))).join(';'));
-    const a = el('a', { href: URL.createObjectURL(new Blob(['﻿' + satir.join('\r\n')], { type: 'text/csv;charset=utf-8' })), download: `reklam-${durum.sekme}-${durum.donem}gun-${dun}.csv` });
+    const a = el('a', { href: URL.createObjectURL(new Blob(['﻿' + satir.join('\r\n')], { type: 'text/csv;charset=utf-8' })), download: `reklam-${durum.sekme}-${durum.donem}gun-${durum.bitis}.csv` });
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   });
   ciz();

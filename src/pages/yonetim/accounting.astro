@@ -1,7 +1,7 @@
 ---
 import Yonetim from '../../layouts/Yonetim.astro';
 ---
-<Yonetim baslik="Muhasebe" aktif="muhasebe" yol="Finans ve bağlantılar" aciklama="Basit gelir-gider defteri: kesilen ve gelen faturaları, tahsilat ve ödemeleri ay ay izleyin. Tutarlar KDV dâhil girilir.">
+<Yonetim baslik="Muhasebe" aktif="muhasebe" donemSuzgec="ay" yol="Finans ve bağlantılar" aciklama="Basit gelir-gider defteri: kesilen ve gelen faturaları, tahsilat ve ödemeleri ay ay izleyin. Tutarlar KDV dâhil girilir.">
 <style is:global>
   .mh-arac{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .mh-arac input,.mh-arac select{min-height:40px;padding:0 12px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap, 5px);background:rgb(var(--card));color:var(--tx);font:inherit;min-width:0;max-width:100%;box-sizing:border-box}
@@ -18,27 +18,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
   <button type="button" class="dugme" data-csv>CSV indir</button>
   <button type="button" class="dugme ana" data-yeni>+ Yeni kayıt</button>
 </Fragment>
-<div class="ay-secici" data-ust-sag data-ay-secici>
-  <button type="button" class="ay-dugme" data-ay-ac aria-haspopup="dialog" aria-expanded="false" aria-label="Dönem seç">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg>
-    <span data-ay-ad aria-live="polite"></span>
-    <svg class="ay-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-  </button>
-  <div class="ay-acilir" role="dialog" aria-label="Dönem" hidden>
-    <div class="ay-bas">
-      <button type="button" data-yil-geri aria-label="Önceki yıl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>
-      <span data-yil></span>
-      <button type="button" data-yil-ileri aria-label="Sonraki yıl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
-    </div>
-    <div class="ay-izgara" role="radiogroup" aria-label="Ay" data-ay-izgara></div>
-    <div class="ay-alt">
-      <button type="button" data-ay-geri>‹ Önceki ay</button>
-      <button type="button" data-ay-bugun>Bu ay</button>
-      <button type="button" data-ay-ileri>Sonraki ay ›</button>
-    </div>
-    <input type="month" data-ay hidden>
-  </div>
-</div>
+<!-- Ay seçimi üst çubuktaki ortak tarih seçicisindedir (ay görünümü; src/scripts/yonetim/ust-secici.js). -->
 <section class="mh-ozet" aria-label="Ay özeti" data-ozet></section>
 <form class="kart mh-form" data-form hidden novalidate>
   <h2 class="genis" style="margin: 0; font-size: 17px; color: var(--head)" data-form-baslik>Yeni kayıt</h2>
@@ -69,24 +49,22 @@ import Yonetim from '../../layouts/Yonetim.astro';
 <section class="kart" aria-label="Kayıtlar" data-liste style="overflow-x: auto"></section>
 <script>
   import { api, el, genelHata } from '../../scripts/yonetim/ortak.js';
-  import { aySecici } from '../../scripts/yonetim/ay-secici.js';
+  import { donemKaydi, donemSec, donemDegisince } from '../../scripts/yonetim/kapsam.js';
+  import { donemAyi, aySecimi } from '../../data/donem.js';
   import { bugunIst, gun, kucuk, ayAdi, musteriAdi, musteriBag, musterileriDoldur, dosyaIndir } from '../../scripts/yonetim/kayit.js';
   const $ = (s) => document.querySelector(s);
-  const form = $('[data-form]'), fdurum = $('[data-form-durum]'), ayKutu = $('[data-ay]'), liste = $('[data-liste]'), ozetKutu = $('[data-ozet]'), gecKutu = $('[data-geciken]');
+  const form = $('[data-form]'), fdurum = $('[data-form-durum]'), liste = $('[data-liste]'), ozetKutu = $('[data-ozet]'), gecKutu = $('[data-geciken]');
   const suzTur = $('[data-suz-tur]'), suzDurum = $('[data-suz-durum]'), suzKat = $('[data-suz-kategori]'), ara = $('[data-ara]');
   const SAYI = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const tl = (k) => SAYI.format((k || 0) / 100) + ' TL';
   const kdvPay = (t, o) => Math.round((t * o) / (100 + o));
-  let veri = null, duzenlenen = null, ay = bugunIst().slice(0, 7);
+  let veri = null, duzenlenen = null, ay = donemAyi(donemKaydi()).ay;
   const durumAdi = (k) => (k.durum === 'odendi' ? (k.tur === 'gelir' ? 'Tahsil edildi' : 'Ödendi') : (k.tur === 'gelir' ? 'Tahsil bekliyor' : 'Ödenecek'));
   const gecikti = (k) => k.durum === 'bekliyor' && k.vade && k.vade < bugunIst();
 
-  // --- Ay seçimi ---
-  function ayGit(f) { const [y, m] = ay.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + f, 1)); ay = d.toISOString().slice(0, 7); yukle(); }
-  $('[data-ay-geri]').addEventListener('click', () => ayGit(-1));
-  $('[data-ay-ileri]').addEventListener('click', () => ayGit(1));
-  $('[data-ay-bugun]').addEventListener('click', () => { ay = bugunIst().slice(0, 7); yukle(); });
-  ayKutu.addEventListener('change', () => { if (/^\d{4}-\d{2}$/.test(ayKutu.value)) { ay = ayKutu.value; yukle(); } });
+  // --- Ay seçimi: üst çubuktaki ortak tarih seçicisi (ay görünümü). "Bu ay", "Geçen ay" ya da bir ayın tamamı o aydır; öteki
+  // dönemlerde (ör. son 30 gün) dönemin bitiş ayı gösterilir. Önceki/sonraki ay ve ay ızgarası seçicinin içindedir.
+  donemDegisince(() => { const yeni = donemAyi(donemKaydi()).ay; if (yeni !== ay) { ay = yeni; yukle(); } });
 
   // --- Form ---
   const odemeAlan = $('[data-odeme-alan]');
@@ -120,7 +98,8 @@ import Yonetim from '../../layouts/Yonetim.astro';
     try {
       await api(duzenlenen ? 'muhasebe/' + encodeURIComponent(duzenlenen.id) : 'muhasebe', v);
       form.hidden = true; duzenlenen = null;
-      if (v.tarih && v.tarih.slice(0, 7) !== ay) ay = v.tarih.slice(0, 7); // kaydın ayına geç
+      // Kaydın ayına geç; seçim ortak döneme de yazılır (üst çubuk aynı ayı gösterir). Gelecek ay yalnız bu sayfada açılır.
+      if (v.tarih && v.tarih.slice(0, 7) !== ay) { ay = v.tarih.slice(0, 7); const x = aySecimi(ay); if (x) donemSec(x); }
       await yukle();
     } catch (h) { fdurum.textContent = h.message; } finally { d.disabled = false; }
   });
@@ -186,7 +165,6 @@ import Yonetim from '../../layouts/Yonetim.astro';
         el('td', { style: 'white-space: nowrap' }, gun(k.tarih)), turHucre(k), aciklamaHucre(k), tutarHucre(k), durumHucre(k), el('td', {}, eylemler(k)))))));
   }
   function ciz() {
-    ayKutu.value = ay;
     ozetCiz(veri.ozet); gecikenCiz();
     const secKat = suzKat.value;
     suzKat.replaceChildren(el('option', { value: '' }, 'Tüm kategoriler'), ...veri.kategoriler.map((k) => el('option', { value: k }, k)));
@@ -215,12 +193,10 @@ import Yonetim from '../../layouts/Yonetim.astro';
   });
 
   async function yukle() {
-    ayKutu.value = ay; $('[data-ay-ad]').textContent = ayAdi(...ay.split('-').map(Number));
     try { veri = await api('muhasebe/ay/' + ay); genelHata(''); ciz(); }
     catch (h) { genelHata('Kayıtlar yüklenemedi: ' + h.message); if (!veri) liste.replaceChildren(el('div', { class: 'bos' }, 'Veri alınamadı.')); }
   }
   musterileriDoldur([[$('[data-musteri]'), 'Müşteri yok']]);
-  aySecici($('[data-ay-secici]'));
   yukle();
 </script>
 </Yonetim>

@@ -1,7 +1,7 @@
 ---
 import Yonetim from '../../layouts/Yonetim.astro';
 ---
-<Yonetim baslik="Genel bakış" aktif="genel" veri={['grafik', 'reklam']}>
+<Yonetim baslik="Genel bakış" aktif="genel" veri={['grafik', 'reklam']} donemSuzgec platformSuzgec>
 <style is:global>
   /* Talep kaynağı renkleri: sabit sıra, iki tema ayrı doğrulandı (dataviz validate_palette). Açık temada 3. ve 5. renk 3:1 altında; tablo görünümü bunun için var. */
   :root{--s1:#eb6834;--s2:#2a78d6;--s3:#1baf7a;--s4:#6250d6;--s5:#e87ba4}
@@ -124,9 +124,6 @@ import Yonetim from '../../layouts/Yonetim.astro';
     <div class="modul-bas">
       <div><h2 data-kart-bilgi="Seçili dönemde siteden gelen taleplerin günlere ve kaynağa göre dağılımıdır; kesikli çizgi önceki eşit dönemdir.">Gelen talepler: kaynağa göre</h2><small class="kart-alt">idexya.com formları ve asistan · seçili dönem · İstanbul saati</small></div>
       <span style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
-        <span class="segment-kucuk" role="group" aria-label="Dönem" data-donem>
-          <button type="button" data-g="7">7 gün</button><button type="button" data-g="30">30 gün</button><button type="button" data-g="90">90 gün</button>
-        </span>
         <span class="segment-kucuk" role="group" aria-label="Görünüm" data-gorunum>
           <button type="button" data-v="grafik">Grafik</button><button type="button" data-v="tablo">Tablo</button>
         </span>
@@ -172,7 +169,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
   </section>
 
   <section class="kart modul" data-m="kaynak" aria-label="Talepler nereden geliyor">
-    <div class="modul-bas"><div><h2 data-kart-bilgi="Taleplerin hangi formdan ve hangi sayfadan geldiğini gösterir.">Talep kaynakları: form ve sayfa</h2><small class="kart-alt">idexya.com talepleri · son 30 gün</small></div></div>
+    <div class="modul-bas"><div><h2 data-kart-bilgi="Taleplerin hangi formdan ve hangi sayfadan geldiğini gösterir.">Talep kaynakları: form ve sayfa</h2><small class="kart-alt" data-kaynak-alt>idexya.com talepleri · form: seçili dönem · sayfa: son 30 gün</small></div></div>
     <div class="yatay" data-kaynaklar></div>
     <h3 style="margin: 6px 0 0; font-size: 13px; color: var(--tx2); font-weight: 500">Talep getiren sayfalar</h3>
     <div class="yatay" data-sayfalar></div>
@@ -210,13 +207,15 @@ import Yonetim from '../../layouts/Yonetim.astro';
   import { api, el, ASAMALAR, once, para, genelHata, saklananVeri } from '../../scripts/yonetim/ortak.js';
   import { kpiKart, trendCiz, isiCiz, yatayCiz, ipucuKur, gunler, KAYNAK_GRUP } from '../../scripts/yonetim/grafik.js';
   import { reklamBolumu } from '../../scripts/yonetim/reklam.js';
+  import { seciliDonem, donemDegisince } from '../../scripts/yonetim/kapsam.js';
+  import { gunSayisi, gunFarki, donemde, donemMetni } from '../../data/donem.js';
   import { ozetCiz, bag, karar } from '../../scripts/yonetim/ozet-kutusu.js';
   const $ = (s, k = document) => k.querySelector(s);
   const $$ = (s, k = document) => [...k.querySelectorAll(s)];
   const pano = $('[data-pano]');
   const AD = { kpi: 'Temel sayılar', trend: 'Gelen talepler', kure: 'Bekleyen talepler', huni: 'Satış hunisi', isi: 'Talep saatleri', kaynak: 'Talep kaynakları', hareket: 'Son hareketler', reklam: 'Reklam performansı', hizli: 'Hızlı işlemler' };
   // Yerleşim anahtarı yeni modüllerle değişti; eski kayıt (idx-pano) yeni varsayılanı bozmasın diye okunmaz.
-  const VARS = { sira: ['kpi', 'trend', 'kure', 'huni', 'isi', 'kaynak', 'hareket', 'reklam', 'hizli'], tam: ['kpi', 'trend', 'reklam', 'hizli'], gizli: [], donem: 30, gorunum: 'grafik' };
+  const VARS = { sira: ['kpi', 'trend', 'kure', 'huni', 'isi', 'kaynak', 'hareket', 'reklam', 'hizli'], tam: ['kpi', 'trend', 'reklam', 'hizli'], gizli: [], gorunum: 'grafik' };
   let d; try { d = { ...VARS, ...JSON.parse(localStorage.getItem('idx-pano-2') || '{}') }; } catch (e) { d = { ...VARS }; }
   d.sira = d.sira.filter((k) => k in AD); Object.keys(AD).forEach((k) => { if (!d.sira.includes(k)) d.sira.push(k); });
   let duzen = false;
@@ -252,15 +251,29 @@ import Yonetim from '../../layouts/Yonetim.astro';
 
   const v = (k, metin) => { const e = $(`[data-v="${k}"]`); if (e) e.textContent = metin; };
 
-  // Talep grafiği: dönem ve görünüm seçimi bu tarayıcıda hatırlanır.
+  // Talep grafiği: dönem üst çubuktaki ortak tarih seçiminden gelir (üst çubuk kapsamı, 28 Kas 2026); görünüm bu tarayıcıda
+  // hatırlanır. Sunucu son 181 günün günlük sayısını verir: grafik en çok 90 gün çizer (önceki eşit dönemle birlikte 180 gün).
+  const EN_COK = 90, VERI_GUN = 181;
   let g = null;
   function trend() {
     if (!g) return;
-    $$('[data-donem] button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.g) === d.donem)));
     $$('[data-gorunum] button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === d.gorunum)));
-    trendCiz(g, d.donem, d.gorunum, { alan: $('[data-cubuk-alan]'), x: $('[data-x-eksen]'), lejant: $('[data-lejant]'), tablo: $('[data-trend-tablo]'), grafik: $('[data-trend-grafik]'), not: $('[data-trend-not]') });
+    const p = seciliDonem(), n = Math.min(EN_COK, gunSayisi(p));
+    trendCiz(g, n, d.gorunum, { alan: $('[data-cubuk-alan]'), x: $('[data-x-eksen]'), lejant: $('[data-lejant]'), tablo: $('[data-trend-tablo]'), grafik: $('[data-trend-grafik]'), not: $('[data-trend-not]') }, p.to);
+    const ek = [];
+    if (gunSayisi(p) > EN_COK) ek.push(`Grafik dönemin son ${EN_COK} gününü gösterir.`);
+    if (gunFarki(p.to, g.bugun) + 2 * n > VERI_GUN) ek.push('Panel son 6 ayın talep sayısını tutar; daha eski günler boş görünür.');
+    if (ek.length) $('[data-trend-not]').append(' · ' + ek.join(' '));
   }
-  $$('[data-donem] button').forEach((b) => b.addEventListener('click', () => { d.donem = Number(b.dataset.g); kaydet(); trend(); }));
+  // Seçili dönemde form kaynakları (sayfa dağılımı sunucuda son 30 gündür).
+  function kaynak() {
+    if (!g) return;
+    const p = seciliDonem();
+    const kayToplam = {}; g.gunluk.filter((r) => donemde(p, r.gun)).forEach((r) => { const k = KAYNAK_GRUP[r.kaynak] || KAYNAK_GRUP.form; kayToplam[k.ad] = (kayToplam[k.ad] || { ...k, n: 0 }); kayToplam[k.ad].n += r.n; });
+    yatayCiz($('[data-kaynaklar]'), Object.values(kayToplam).sort((a, b) => b.n - a.n), 'Seçili dönemde talep yok.');
+    $('[data-kaynak-alt]').textContent = `idexya.com talepleri · form: ${donemMetni(p)} · sayfa: son 30 gün`;
+  }
+  donemDegisince(() => { trend(); kaynak(); });
   $$('[data-gorunum] button').forEach((b) => b.addEventListener('click', () => { d.gorunum = b.dataset.v; kaydet(); trend(); }));
 
   // Çizim tekrar çağrılabilir: önce bu oturumda son alınan sayısal özet (varsa, ortak.js saklananVeri), sonra taze yanıt.
@@ -337,8 +350,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
       el('div', { class: 'kpi' }, el('span', { style: 'font-size: 12px; color: var(--tx2)' }, 'Açık fırsat'), el('b', { style: 'font-size: 22px' }, String(acik)), el('span', { style: 'font-size: 12px; color: var(--tx2)' }, 'Henüz kapanmamış müşteri')));
 
     isiCiz(gr.isi, $('[data-isi]'), $('[data-isi-not]'));
-    const kayToplam = {}; gr.gunluk.filter((r) => g30.includes(r.gun)).forEach((r) => { const k = KAYNAK_GRUP[r.kaynak] || KAYNAK_GRUP.form; kayToplam[k.ad] = (kayToplam[k.ad] || { ...k, n: 0 }); kayToplam[k.ad].n += r.n; });
-    yatayCiz($('[data-kaynaklar]'), Object.values(kayToplam).sort((a, b) => b.n - a.n), 'Son 30 günde talep yok.');
+    kaynak();
     yatayCiz($('[data-sayfalar]'), gr.sayfalar.map((s) => ({ ad: s.sayfa, n: s.n, renk: 'var(--brand)' })), 'Son 30 günde sayfa bilgisi olan talep yok.');
 
     if (!o.sonKayitlar) return;

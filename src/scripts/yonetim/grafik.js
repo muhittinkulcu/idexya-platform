@@ -85,8 +85,9 @@ function kivilcim(seri) {
 }
 
 // Günlük talep grafiği: kaynağa göre yığılmış çubuklar + önceki dönemin toplamı kesik çizgi (aynı eksen)
-export function trendCiz(g, gunSay, gorunum, k) {
-  const liste = gunler(g.bugun, gunSay * 2), simdi = liste.slice(gunSay), onceki = liste.slice(0, gunSay);
+// bitis: dönemin son günü (üst çubuktaki ortak tarih seçimi; verilmezse bugün). Önceki dönem aynı uzunlukta, hemen öncesidir.
+export function trendCiz(g, gunSay, gorunum, k, bitis = g.bugun) {
+  const liste = gunler(bitis, gunSay * 2), simdi = liste.slice(gunSay), onceki = liste.slice(0, gunSay);
   const veri = {}; g.gunluk.forEach((r) => { const ad = (KAYNAK_GRUP[r.kaynak] || KAYNAK_GRUP.form).ad; (veri[r.gun] ||= {})[ad] = ((veri[r.gun] || {})[ad] || 0) + r.n; });
   const toplamGun = (gun) => Object.values(veri[gun] || {}).reduce((a, b) => a + b, 0);
   const grupToplam = Object.fromEntries(GRUPLAR.map((gr) => [gr.ad, simdi.reduce((s, x) => s + ((veri[x] || {})[gr.ad] || 0), 0)]));
@@ -108,7 +109,7 @@ export function trendCiz(g, gunSay, gorunum, k) {
   const { ust, adim } = olcek(enBuyuk);
   const izgara = el('div', { class: 'cubuk-izgara', 'aria-hidden': 'true' });
   for (let v = 0; v <= ust; v += adim) izgara.append(el('div', { style: `bottom: ${(v / ust) * 100}%` }, el('span', {}, sayi(v))));
-  const cubuklar = el('div', { class: 'cubuklar', role: 'list', 'aria-label': `Günlük talepler, son ${gunSay} gün` });
+  const cubuklar = el('div', { class: 'cubuklar', role: 'list', 'aria-label': `Günlük talepler, ${gunSay} gün` });
   simdi.forEach((gun, i) => {
     const t = toplamGun(gun), o = toplamGun(onceki[i]);
     const parca = GRUPLAR.filter((gr) => (veri[gun] || {})[gr.ad]).map((gr) => el('div', { style: `flex: ${veri[gun][gr.ad]} 1 0; min-height: 2px; background: ${gr.renk}` }));

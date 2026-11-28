@@ -1,7 +1,7 @@
 ---
 import Yonetim from '../../layouts/Yonetim.astro';
 ---
-<Yonetim baslik="Belgeler" aktif="belge" yol="Finans ve bağlantılar" aciklama="Sözleşme, teklif, fatura ve raporların listesi. Her belge türü, tarihi ve isteğe bağlı müşterisiyle kaydedilir; bağlantıya tıklayınca dosya bulunduğu yerde açılır.">
+<Yonetim baslik="Belgeler" aktif="belge" musteriSuzgec yol="Finans ve bağlantılar" aciklama="Sözleşme, teklif, fatura ve raporların listesi. Her belge türü, tarihi ve isteğe bağlı müşterisiyle kaydedilir; bağlantıya tıklayınca dosya bulunduğu yerde açılır.">
 <!-- Sayfanın kendi eylemleri başlık bandının sağında (IDOS Sayfa sağ yuvası). -->
 <Fragment slot="eylemler">
   <button type="button" class="dugme ana" data-yeni>+ Yeni belge</button>
@@ -19,7 +19,6 @@ import Yonetim from '../../layouts/Yonetim.astro';
 <div class="bl-arac">
   <label style="flex: 1 1 240px; display: flex"><span style="position: absolute; left: -10000px">Belge ara</span><input type="search" data-ara placeholder="Ad, açıklama veya müşteri ara…" style="flex: 1"></label>
   <label><span style="position: absolute; left: -10000px">Türe göre süz</span><select data-tur-suz><option value="">Tüm türler</option></select></label>
-  <label><span style="position: absolute; left: -10000px">Müşteriye göre süz</span><select data-musteri-suz style="max-width: 220px"><option value="">Tüm müşteriler</option></select></label>
 </div>
 <form class="kart bl-form" data-form hidden novalidate>
   <h2 class="genis" style="margin: 0; font-size: 17px; color: var(--head)" data-form-baslik>Yeni belge</h2>
@@ -38,10 +37,15 @@ import Yonetim from '../../layouts/Yonetim.astro';
 <script>
   import { api, el, tarih as zaman, genelHata } from '../../scripts/yonetim/ortak.js';
   import { bugunIst, gun, kucuk, musteriAdi, musteriBag, musterileriDoldur } from '../../scripts/yonetim/kayit.js';
+  import { seciliMusteri, musteriDegisince, secimBosDurumu } from '../../scripts/yonetim/musteri-suzgec.js';
   const TUR = { sozlesme: 'Sözleşme', teklif: 'Teklif', fatura: 'Fatura', rapor: 'Rapor', diger: 'Diğer' };
   const TUR_SINIF = { sozlesme: 'kazanildi', teklif: 'teklif', fatura: 'yeni', rapor: 'gorusme', diger: '' };
   const liste = document.querySelector('[data-liste]'), form = document.querySelector('[data-form]'), fdurum = document.querySelector('[data-form-durum]');
-  const ara = document.querySelector('[data-ara]'), turSuz = document.querySelector('[data-tur-suz]'), musSuz = document.querySelector('[data-musteri-suz]');
+  const ara = document.querySelector('[data-ara]'), turSuz = document.querySelector('[data-tur-suz]');
+  // Müşteri üst çubuktaki ortak seçimden gelir (üst çubuk kapsamı, 28 Kas 2026): IDOS ana kaydına bağlı CRM kartlarının belgeleri.
+  // Seçim yokken müşterisiz belgeler de görünür. kartlar: CRM kartları (ana_kayit_id ile).
+  let kartlar = [];
+  const anaKartlari = () => { const a = seciliMusteri(); return a ? new Set(kartlar.filter((m) => m.ana_kayit_id === a).map((m) => m.id)) : null; };
   turSuz.append(...Object.entries(TUR).map(([k, v]) => el('option', { value: k }, v)));
   document.querySelector('[data-tur]').append(...Object.entries(TUR).map(([k, v]) => el('option', { value: k }, v)));
   let tum = [], duzenlenen = null;
@@ -53,7 +57,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
     form.tarih.value = b ? b.tarih : bugunIst();
     form.tur.value = b ? b.tur : 'sozlesme';
     if (b) { form.ad.value = b.ad; form.musteri_id.value = b.musteri_id || ''; form.baglanti.value = b.baglanti; form.aciklama.value = b.aciklama || ''; }
-    else if (musSuz.value && musSuz.value !== '-') form.musteri_id.value = musSuz.value;
+    else { const k = anaKartlari(); if (k && k.size === 1) form.musteri_id.value = [...k][0]; }
     form.hidden = false; form.ad.focus(); form.scrollIntoView({ block: 'nearest' });
   }
   document.querySelector('[data-yeni]').addEventListener('click', () => formAc(null));
@@ -83,11 +87,11 @@ import Yonetim from '../../layouts/Yonetim.astro';
     catch (h) { genelHata('Paylaşım değiştirilemedi: ' + h.message); kutu.checked = !p; kutu.disabled = false; }
   }
   function ciz() {
-    const q = kucuk(ara.value.trim()), t = turSuz.value, mu = musSuz.value;
-    const gor = tum.filter((b) => (!t || b.tur === t) && (!mu || (mu === '-' ? !b.musteri_id : b.musteri_id === mu))
+    const q = kucuk(ara.value.trim()), t = turSuz.value, mk = anaKartlari();
+    const gor = tum.filter((b) => (!t || b.tur === t) && (!mk || mk.has(b.musteri_id))
       && (!q || [b.ad, b.aciklama, musteriAdi(b), host(b.baglanti)].some((x) => x && kucuk(x).includes(q))));
     if (!tum.length) { liste.replaceChildren(el('div', { class: 'bos' }, 'Henüz belge yok. Dosyayı Google Drive gibi bir yere yükleyin, paylaşım bağlantısını kopyalayın ve “+ Yeni belge” ile buraya ekleyin.')); return; }
-    if (!gor.length) { liste.replaceChildren(el('div', { class: 'bos' }, 'Süzgeçlerle eşleşen belge yok.')); return; }
+    if (!gor.length) { liste.replaceChildren(mk ? secimBosDurumu(mk.size ? 'Bu müşteriye bağlı belge yok.' : 'Bu müşteriye bağlı CRM kartı yok.') : el('div', { class: 'bos' }, 'Süzgeçlerle eşleşen belge yok.')); return; }
     liste.replaceChildren(el('div', { style: 'padding: 16px 20px 0; font-size: 12px; color: var(--tx2)' }, `${gor.length} belge` + (gor.length !== tum.length ? ` (toplam ${tum.length})` : '')),
       el('table', { class: 'bl-tablo' },
         el('thead', {}, el('tr', {}, ['Belge', 'Tür', 'Müşteri', 'Müşteri alanında', 'Tarih', 'Ekleyen', ''].map((b) => el('th', { scope: 'col' }, b)))),
@@ -106,14 +110,13 @@ import Yonetim from '../../layouts/Yonetim.astro';
             el('button', { type: 'button', class: 'dugme kucuk', onclick: () => formAc(b) }, 'Düzenle'), ' ',
             el('button', { type: 'button', class: 'dugme kucuk', onclick: (o) => sil(b, o.currentTarget) }, 'Sil')))))));
   }
-  [ara, turSuz, musSuz].forEach((e) => e.addEventListener(e === ara ? 'input' : 'change', ciz));
+  [ara, turSuz].forEach((e) => e.addEventListener(e === ara ? 'input' : 'change', ciz));
+  musteriDegisince(() => ciz());
   async function yukle() {
     try { const [b, p] = await Promise.all([api('belgeler'), api('belge-paylasim')]); tum = b.belgeler; paylasilan = new Set(p.paylasilan); genelHata(''); ciz(); }
     catch (h) { genelHata('Belgeler yüklenemedi: ' + h.message); if (!tum.length) liste.replaceChildren(el('div', { class: 'bos' }, 'Veri alınamadı.')); }
   }
-  musterileriDoldur([[document.querySelector('[data-musteri]'), 'Müşteri yok'], [musSuz, 'Tüm müşteriler']]).then(() => {
-    musSuz.insertBefore(el('option', { value: '-' }, 'Müşterisiz belgeler'), musSuz.options[1] || null);
-  });
+  musterileriDoldur([[document.querySelector('[data-musteri]'), 'Müşteri yok']]).then((l) => { kartlar = l || []; if (seciliMusteri() && tum.length) ciz(); });
   yukle();
 </script>
 </Yonetim>

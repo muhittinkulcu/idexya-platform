@@ -11,8 +11,11 @@ import '../idexya-kabuk/kabuk.css';
 // sayfa betiği aynı adresi fetch ile isteyince yanıt hazırdır. Özet (ozet) her sayfada kabuk rozetleri için okunur.
 // musteriSuzgec: sayfa üst alandaki ortak müşteri seçimine göre süzülür mü (1.3; src/scripts/yonetim/musteri-secici.js).
 // Verilmezse seçici görünür ama "Bu sayfa müşteriye göre süzülmez" der; etkisiz süzgeç etkiliymiş gibi gösterilmez.
-interface Props { baslik?: string; aktif: string; yol?: string; aciklama?: string; veri?: string[]; musteriSuzgec?: boolean; }
-const { aktif, yol = '', aciklama = '', veri = [], musteriSuzgec = false } = Astro.props;
+// platformSuzgec / donemSuzgec: sayfa üst çubuktaki platform ve tarih seçimine göre süzülür mü (üst çubuk kapsamı, 28 Kas 2026;
+// src/scripts/yonetim/ust-secici.js). donemSuzgec 'ay': aylık sayfa (Muhasebe), seçici ay görünümüyle açılır. Verilmezse
+// seçici yine görünür, soluktur ve seçimin sonraki sayfalara taşındığını söyler.
+interface Props { baslik?: string; aktif: string; yol?: string; aciklama?: string; veri?: string[]; musteriSuzgec?: boolean; platformSuzgec?: boolean; donemSuzgec?: boolean | 'ay'; }
+const { aktif, yol = '', aciklama = '', veri = [], musteriSuzgec = false, platformSuzgec = false, donemSuzgec = false } = Astro.props;
 const onYukle = [...new Set(['ozet', ...veri])];
 const baslik = Astro.props.baslik || menuAdi('/' + Astro.url.pathname.replace(/^\/yonetim\/|\/$/g, ''));
 // Konum yolu: Website ve CRM › grup › modül. Modül yalnız sayfa başlığı modül adından farklıysa görünür (ör. Müşteri kartı).
@@ -262,16 +265,18 @@ html[data-tema=koyu] :is(.kare,.avatar,.bant,.renkli){--kz:color-mix(in srgb,rgb
 .segment button{height:36px;border:0;border-radius:var(--ik-yaricap);background:transparent;color:var(--tx2);font:inherit;font-size:13px;font-weight:400;cursor:pointer}
 .segment button[aria-pressed=true]{font-weight:500;background:rgb(var(--card));color:var(--head);box-shadow:0 1px 3px var(--shadow)}
 :focus-visible{outline:3px solid var(--brand);outline-offset:2px}
-/* Üst alandaki ortak müşteri seçicisi (src/scripts/yonetim/musteri-secici.js; kabuğun ürün yuvasında). */
-.ms{position:relative;font-size:13px}
-.ms-dugme{display:inline-flex;align-items:center;gap:6px;height:32px;max-width:230px;padding:0 10px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap);background:rgb(var(--card));color:var(--tx);font:inherit;font-size:13px;cursor:pointer;box-sizing:border-box}
-.ms-dugme:hover{border-color:var(--tx3)}
+/* Üst çubuk kapsamı (idexya-ortak arayuz-kabugu.md; IDOS UstCubuk.tsx, MusteriSecici.tsx, TarihSecici.tsx): müşteri ve platform
+   sol yuvada, tarih sağ yuvada; her sayfada aynı yerde. Sayfa seçime göre süzülmüyorsa seçici soluk (%60), yine seçilir. */
+.ms,.ps,.ds{position:relative;font-size:13px}
+.ms-dugme[data-suzulur=hayir],.ds[data-suzulur=hayir]>.ds-dugme,.ps[data-suzulur=hayir]{opacity:.6}
+.ms-dugme{display:inline-flex;align-items:center;gap:6px;height:36px;max-width:230px;padding:0 12px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap);background:rgb(var(--card));color:var(--tx);font:inherit;font-size:13px;cursor:pointer;box-sizing:border-box}
+.ms-dugme:hover,.ds-dugme:hover{border-color:var(--tx3)}
 .ms-dugme[data-suzulur=hayir]{color:var(--tx2)}
 .ms-ad{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.ms-nokta{width:6px;height:6px;flex:0 0 auto;border-radius:50%;background:var(--tx3)}
-.ms-ok{width:14px;height:14px;flex:0 0 auto;fill:none;stroke:var(--tx3);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ms-acilir{position:absolute;left:0;top:40px;z-index:60;width:min(92vw,340px);border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap-kart);background:rgb(var(--card));box-shadow:var(--pop,0 18px 50px -12px rgba(0,0,0,.45));padding:0;display:flex;flex-direction:column}
-.ms-ipucu{margin:0;padding:8px 12px;border-bottom:1px solid rgb(var(--line));font-size:12px;color:var(--tx3)}
+.ms-nokta,.ds-nokta{width:6px;height:6px;flex:0 0 auto;border-radius:50%;background:var(--tx3)}
+.ms-ok,.ds-ok{width:14px;height:14px;flex:0 0 auto;fill:none;stroke:var(--tx3);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ms-acilir{position:absolute;left:0;top:44px;z-index:60;width:min(92vw,340px);border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap-kart);background:rgb(var(--card));box-shadow:var(--pop,0 18px 50px -12px rgba(0,0,0,.45));padding:0;display:flex;flex-direction:column}
+.ms-ipucu,.ds-ipucu{margin:0;padding:8px 12px;border-bottom:1px solid rgb(var(--line));font-size:12px;color:var(--tx3)}
 .ms-ara{height:32px;margin:8px;padding:0 10px;border:0;border-radius:var(--ik-yaricap-kucuk);background:var(--raised);color:var(--tx);font:inherit;font-size:13px}
 .ms-ara:focus{outline:2px solid var(--brand);outline-offset:0}
 .ms-liste{list-style:none;margin:0;padding:4px;border-top:1px solid rgb(var(--line));max-height:50vh;overflow-y:auto}
@@ -279,20 +284,44 @@ html[data-tema=koyu] :is(.kare,.avatar,.bant,.renkli){--kz:color-mix(in srgb,rgb
 .ms-secenek:hover,.ms-secenek:focus-visible{background:var(--raised)}
 .ms-secenek[aria-selected=true]{background:color-mix(in srgb,var(--brand) 10%,transparent);color:var(--brand);font-weight:500}
 .ms-durum{margin:0;padding:8px 12px;font-size:12px;color:var(--tx3)}
-@media print{.ms{display:none!important}}
-/* Dönem seçici (IDOS TarihSecici.tsx): 36 px, takvim simgesi, ad, ok; açılır kutu 16 px köşe, ızgarada seçili ay mavi. */
-.ay-secici{position:relative;font:14px/1.5 Inter,system-ui,sans-serif;color:var(--tx)}
-.ay-dugme{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap);background:rgb(var(--card));color:var(--tx);font:inherit;font-size:13px;white-space:nowrap;cursor:pointer;box-sizing:border-box}
-.ay-dugme:hover{border-color:var(--tx3)}
-.ay-dugme svg,.ay-bas svg{width:15px;height:15px;flex:0 0 auto;fill:none;stroke:var(--tx3);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.ay-dugme .ay-ok{width:14px;height:14px}
-.ay-acilir{position:absolute;right:0;top:44px;z-index:60;width:272px;padding:12px;box-sizing:border-box;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap-kart);background:rgb(var(--card));box-shadow:var(--pop,0 18px 50px -12px rgba(0,0,0,.45))}
-.ay-bas{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13.5px;font-weight:600}
-.ay-bas button{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:var(--ik-yaricap-kucuk);background:none;color:var(--tx2);cursor:pointer}.ay-bas button:hover{background:var(--raised)}
-.ay-izgara{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-.ay-izgara button{height:32px;border:0;border-radius:var(--ik-yaricap-kucuk);background:none;color:var(--tx);font:inherit;font-size:13px;cursor:pointer}
-.ay-izgara button:hover{background:var(--raised)}.ay-izgara button[aria-checked=true]{background:color-mix(in srgb,var(--brand) 10%,transparent);color:var(--brand);font-weight:500}
-.ay-alt{display:flex;justify-content:space-between;gap:4px;margin-top:10px;padding-top:10px;border-top:1px solid rgb(var(--line))}
-.ay-alt button{height:28px;padding:0 8px;border:0;border-radius:var(--ik-yaricap-kucuk);background:none;color:var(--brand);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer}.ay-alt button:hover{background:var(--raised)}
+/* Platform: bölmeli seçici (IDOS: h-9, rounded-lg, bg-raised, p-0.5; bölme h-8, rounded-md, px-3, 13 px, 500; seçili card + shadow-sm). */
+.ps{display:inline-flex;align-items:center;height:36px;padding:2px;box-sizing:border-box;border-radius:var(--ik-yaricap);background:var(--raised)}
+.ps button{height:32px;padding:0 12px;border:0;border-radius:var(--ik-yaricap-kucuk);background:transparent;color:var(--tx2);font:inherit;font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer}
+.ps button:hover{color:var(--tx)}
+.ps button[aria-checked=true]{background:rgb(var(--card));color:var(--tx);box-shadow:0 1px 2px 0 rgba(0,0,0,.05)}
+/* Tarih aralığı (IDOS TarihSecici: h-9, rounded-lg, border, bg-card, px-3, 13 px; takvim 15 px, ok 14 px). */
+.ds-dugme{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap);background:rgb(var(--card));color:var(--tx);font:inherit;font-size:13px;white-space:nowrap;cursor:pointer;box-sizing:border-box;font-variant-numeric:tabular-nums}
+.ds[data-suzulur=hayir] .ds-dugme{color:var(--tx2)}
+.ds-simge{width:15px;height:15px;flex:0 0 auto;fill:none;stroke:var(--tx3);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ds-acilir{position:absolute;right:0;top:44px;z-index:60;width:min(calc(96vw / var(--ik-olcek,1)),520px);box-sizing:border-box;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap-kart);background:rgb(var(--card));box-shadow:var(--pop,0 18px 50px -12px rgba(0,0,0,.45));color:var(--tx)}
+.ds-acilir.ds-ay{width:272px;padding:12px}
+.ds-ay .ds-ipucu{margin:-12px -12px 10px}
+.ds-govde{display:flex;flex-wrap:wrap}
+.ds-hazir{list-style:none;margin:0;padding:8px;width:180px;box-sizing:border-box;border-right:1px solid rgb(var(--line))}
+.ds-hazir button{display:block;width:100%;text-align:left;padding:7px 10px;border:0;border-radius:var(--ik-yaricap-kucuk);background:none;color:var(--tx2);font:inherit;font-size:13.5px;cursor:pointer}
+.ds-hazir button:hover{background:var(--raised);color:var(--tx)}
+.ds-hazir button[aria-checked=true]{background:color-mix(in srgb,var(--brand) 10%,transparent);color:var(--brand);font-weight:500}
+.ds-ozel{flex:1 1 220px;display:flex;flex-direction:column;gap:10px;padding:16px}
+.ds-ozel b{font-size:13.5px;font-weight:600}
+.ds-ozel small{font-size:12px;color:var(--tx3)}
+.ds-gunler{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ds-gunler input{height:36px;padding:0 10px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap);background:rgb(var(--card));color:var(--tx);font:inherit;font-size:13px;font-variant-numeric:tabular-nums}
+.ds-gunler input:focus{outline:none;border-color:var(--brand)}
+.ds-alt{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid rgb(var(--line))}
+.ds-ozet{flex:1;margin:0;font-size:12.5px;font-variant-numeric:tabular-nums}
+.ds-alt button{height:36px;padding:0 14px;border-radius:var(--ik-yaricap);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.ds-vazgec{border:1px solid rgb(var(--line));background:rgb(var(--card));color:var(--tx)}
+.ds-guncelle{border:0;background:var(--brand);color:#fff}.ds-guncelle:disabled{opacity:.5;cursor:not-allowed}
+.ds-yil{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13.5px;font-weight:600}
+.ds-yil button{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:var(--ik-yaricap-kucuk);background:none;color:var(--tx2);font-size:16px;cursor:pointer}.ds-yil button:hover{background:var(--raised)}
+.ds-izgara{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.ds-izgara button{height:32px;border:0;border-radius:var(--ik-yaricap-kucuk);background:none;color:var(--tx);font:inherit;font-size:13px;cursor:pointer}
+.ds-izgara button:hover:not(:disabled){background:var(--raised)}.ds-izgara button:disabled{color:var(--tx3);opacity:.5;cursor:not-allowed}
+.ds-izgara button[aria-checked=true]{background:color-mix(in srgb,var(--brand) 10%,transparent);color:var(--brand);font-weight:500}
+.ds-ay-alt{display:flex;justify-content:space-between;gap:4px;margin-top:10px;padding-top:10px;border-top:1px solid rgb(var(--line))}
+.ds-ay-alt button{height:28px;padding:0 8px;border:0;border-radius:var(--ik-yaricap-kucuk);background:none;color:var(--brand);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer}.ds-ay-alt button:hover:not(:disabled){background:var(--raised)}.ds-ay-alt button:disabled{color:var(--tx3);cursor:not-allowed}
+@media (max-width:560px){.ds-hazir{width:100%;border-right:0;border-bottom:1px solid rgb(var(--line));display:flex;flex-wrap:wrap}.ds-hazir button{width:auto}}
+@media print{.ms,.ps,.ds{display:none!important}}
 /* Ayarlar sayfası (settings.astro): ortak <idexya-ayarlar> altında firma ayarları başlığı. */
 .firma-baslik{margin:12px 0 0;font-size:17px;font-weight:var(--w-vurgu);color:var(--head)}
 .firma-aciklama{margin:-12px 0 0;max-width:820px;font-size:14px;color:var(--tx2)}
@@ -308,7 +337,7 @@ html[data-tema=koyu] :is(.kare,.avatar,.bant,.renkli){--kz:color-mix(in srgb,rgb
 <body>
 <script is:inline type="application/json" id="idexya-kabuk-ayar" set:html={ayarMetni}></script>
 <idexya-kabuk>
-  <div class="yonetim" data-sayfa-adi={baslik} data-musteri-suzgec={musteriSuzgec ? 'evet' : undefined}>
+  <div class="yonetim" data-sayfa-adi={baslik} data-musteri-suzgec={musteriSuzgec ? 'evet' : undefined} data-platform-suzgec={platformSuzgec ? 'evet' : undefined} data-donem-suzgec={donemSuzgec === 'ay' ? 'ay' : donemSuzgec ? 'evet' : undefined}>
     <!-- Konum satırı (IDOS UstCubuk.tsx ile aynı): solda konum yolu, sağda ikon araçlar (32 px). Bandın üstündedir. -->
     <div class="konum-satiri">
       <nav class="konum" aria-label="Konum" data-konum>
@@ -368,10 +397,6 @@ html[data-tema=koyu] :is(.kare,.avatar,.bant,.renkli){--kz:color-mix(in srgb,rgb
   import { kartBilgi } from '../scripts/yonetim/kart-bilgi.js';
   import { gorsel } from '../scripts/yonetim/gorsel.js';
   tabloSayfalama();
-  // Sayfanın dönem seçicisi üst çubuğun sağ yuvasına (IDOS'ta tarih seçicinin yeri) taşınır; betik bağları öğeyle gider.
-  const kabukOge = document.querySelector('idexya-kabuk');
-  const sagaTasi = () => { const y = kabukOge && kabukOge.ustYuvaSag; if (!y) return false; document.querySelectorAll('.yonetim [data-ust-sag]').forEach((e) => y.append(e)); return true; };
-  if (!sagaTasi() && kabukOge) kabukOge.addEventListener('idexya-kabuk:hazir', sagaTasi, { once: true });
   gorsel();
   kartBilgi();
 </script>

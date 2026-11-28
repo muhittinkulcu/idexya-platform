@@ -2,11 +2,10 @@
 import Yonetim from '../../layouts/Yonetim.astro';
 import '../../scripts/yonetim/grafik.css';
 ---
-<Yonetim baslik="Ziyaretçiler" aktif="ziyaret" yol="Site" aciklama="Sitenin kendi ölçümüyle sayfa görüntülemeleri: hangi sayfalar okunuyor, ziyaretçiler nereden geliyor, hangi cihazı kullanıyor.">
+<Yonetim baslik="Ziyaretçiler" aktif="ziyaret" donemSuzgec yol="Site" aciklama="Sitenin kendi ölçümüyle sayfa görüntülemeleri: hangi sayfalar okunuyor, ziyaretçiler nereden geliyor, hangi cihazı kullanıyor.">
 <div class="uyari bilgi">Bu sayılar <b>yaklaşıktır</b>, <b>çerezsizdir</b> ve <b>kişisel veri içermez</b>: her sayfa açılışı günlük bir sayaca eklenir; IP adresi, tarayıcı bilgisi, çerez ya da ziyaretçi kimliği tutulmaz, bu yüzden "tekil ziyaretçi" sayılamaz. Robotlar, "Do Not Track" veya "Global Privacy Control" açık tarayıcılar ve betikleri engelleyen ziyaretçiler sayılmaz; Google Analytics'teki sayılardan farklı olması normaldir. Günlük sayaçlar 2 yıl saklanır. Günler İstanbul saatine göredir.</div>
 <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between">
   <span style="color: var(--tx2); font-size: 14px" data-not></span>
-  <div class="segment-kucuk" role="group" aria-label="Tarih aralığı" data-donem><button type="button" data-g="7">7 gün</button><button type="button" data-g="30">30 gün</button><button type="button" data-g="90">90 gün</button></div>
 </div>
 <div class="kpi-sira" data-kpi></div>
 <div class="pano">
@@ -33,25 +32,27 @@ import '../../scripts/yonetim/grafik.css';
 <script>
   import { api, el, tarih, genelHata } from '../../scripts/yonetim/ortak.js';
   import { kpiKart, yiginCiz, yatayCiz, ipucuKur, gunler } from '../../scripts/yonetim/grafik.js';
+  // Dönem üst çubuktaki ortak tarih seçiminden gelir (üst çubuk kapsamı, 28 Kas 2026); sunucu aralığı gün gün sayar.
+  import { seciliDonem, donemDegisince } from '../../scripts/yonetim/kapsam.js';
+  import { donemMetni } from '../../data/donem.js';
   const $ = (s) => document.querySelector(s);
   const sayi = (n) => new Intl.NumberFormat('tr-TR').format(n);
   const CIHAZ = [{ k: 'mobil', ad: 'Mobil', renk: 'var(--s1)' }, { k: 'tablet', ad: 'Tablet', renk: 'var(--s3)' }, { k: 'masaustu', ad: 'Masaüstü', renk: 'var(--s2)' }];
   const KAYNAK = { dogrudan: 'Doğrudan (yönlendiren yok)', ic: 'Site içi gezinme', diger: 'Diğer' };
-  let donem = 30;
-  try { const k = Number(localStorage.getItem('idx-ziyaret-donem')); if ([7, 30, 90].includes(k)) donem = k; } catch (e) {}
   ipucuKur($('[data-ipucu]'));
 
   async function yukle() {
-    document.querySelectorAll('[data-donem] button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.g) === donem)));
+    const p = seciliDonem();
     let v;
-    try { v = await api('ziyaret/' + donem); genelHata(''); } catch (h) { genelHata('Ziyaret sayıları yüklenemedi: ' + h.message); return; }
-    const liste = gunler(v.bugun, donem);
+    try { v = await api(`ziyaret/${p.from}/${p.to}`); genelHata(''); } catch (h) { genelHata('Ziyaret sayıları yüklenemedi: ' + h.message); return; }
+    const donem = v.gun, aralik = donemMetni({ from: v.bas, to: v.bitis });
+    const liste = gunler(v.bitis, donem);
     const seriler = CIHAZ.map((c) => ({ ad: c.ad, renk: c.renk, degerler: {} }));
     let toplam = 0;
     v.gunluk.forEach((r) => { const s = seriler[CIHAZ.findIndex((c) => c.k === r.cihaz)]; if (s) { s.degerler[r.gun] = (s.degerler[r.gun] || 0) + r.n; toplam += r.n; } });
     const gunToplam = liste.map((g) => seriler.reduce((t, s) => t + (s.degerler[g] || 0), 0));
     const enIyi = Math.max(0, ...gunToplam);
-    $('[data-not]').textContent = v.ilkGun ? `Ölçüm ${tarih(v.ilkGun + 'T12:00:00Z', false)} tarihinden beri çalışıyor.` : 'Henüz ölçüm yok.';
+    $('[data-not]').textContent = `${aralik} · ` + (v.ilkGun ? `Ölçüm ${tarih(v.ilkGun + 'T12:00:00Z', false)} tarihinden beri çalışıyor.` : 'Henüz ölçüm yok.');
     $('[data-kpi]').replaceChildren(
       kpiKart({ ad: `Sayfa görüntüleme · ${donem} gün`, deger: toplam, onceki: v.onceki, alt: `önceki ${donem} gün`, href: '#gunluk', seri: gunToplam }),
       kpiKart({ ad: 'Günlük ortalama', metin: sayi(Math.round(toplam / donem)), aciklama: `en yoğun gün ${sayi(enIyi)}`, href: '#gunluk' }),
@@ -59,12 +60,12 @@ import '../../scripts/yonetim/grafik.css';
       kpiKart({ ad: 'Dışarıdan gelen', metin: sayi(v.kaynaklar.filter((k) => !['ic', 'dogrudan'].includes(k.kaynak)).reduce((t, k) => t + k.n, 0)), aciklama: 'başka bir siteden tıklayarak', href: '#b-kaynak' }));
     $('[data-lejant]').replaceChildren(...CIHAZ.map((c, i) => el('span', {}, el('i', { style: `background: ${c.renk}` }), c.ad + ' ', el('b', { style: 'color: var(--head)' }, sayi(Object.values(seriler[i].degerler).reduce((a, b) => a + b, 0))))));
     yiginCiz($('[data-alan]'), $('[data-x]'), liste, seriler, (n) => sayi(n) + ' görüntüleme');
-    if (!toplam) $('[data-alan]').append(el('div', { class: 'bos-not' }, `Son ${donem} günde ölçülen ziyaret yok. Site canlıda ziyaret aldıkça grafik dolar.`));
+    if (!toplam) $('[data-alan]').append(el('div', { class: 'bos-not' }, `${aralik} arasında ölçülen ziyaret yok. Site canlıda ziyaret aldıkça grafik dolar.`));
     yatayCiz($('[data-sayfalar]'), v.sayfalar.map((s) => ({ ad: s.sayfa, n: s.n, renk: 'var(--brand)' })), 'Bu dönemde görüntüleme yok.', 'görüntüleme');
     yatayCiz($('[data-kaynaklar]'), v.kaynaklar.map((k) => ({ ad: KAYNAK[k.kaynak] || k.kaynak, n: k.n, renk: k.kaynak === 'ic' ? 'var(--tx2)' : k.kaynak === 'dogrudan' ? 'var(--s4)' : 'var(--s2)' })), 'Bu dönemde görüntüleme yok.', 'görüntüleme');
     yatayCiz($('[data-cihazlar]'), CIHAZ.map((c) => ({ ad: c.ad, n: (v.cihazlar.find((x) => x.cihaz === c.k) || { n: 0 }).n, renk: c.renk })), 'Bu dönemde görüntüleme yok.', 'görüntüleme');
   }
-  document.querySelectorAll('[data-donem] button').forEach((b) => b.addEventListener('click', () => { donem = Number(b.dataset.g); try { localStorage.setItem('idx-ziyaret-donem', String(donem)); } catch (e) {} yukle(); }));
+  donemDegisince(() => yukle());
   yukle();
 </script>
 </Yonetim>

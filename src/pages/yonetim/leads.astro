@@ -1,9 +1,10 @@
 ---
 import Yonetim from '../../layouts/Yonetim.astro';
 ---
-<Yonetim baslik="Talepler" aktif="talepler" veri={['talepler']} aciklama="Siteden gelen her talep önce burada ayıklanır. Gerçek talep tek tıkla CRM'e geçer; aynı e-posta veya telefonla kayıtlı müşteri varsa yeni kart açılmaz, mevcut karta eklenir.">
+<Yonetim baslik="Talepler" aktif="talepler" veri={['talepler']} donemSuzgec aciklama="Siteden gelen her talep önce burada ayıklanır. Gerçek talep tek tıkla CRM'e geçer; aynı e-posta veya telefonla kayıtlı müşteri varsa yeni kart açılmaz, mevcut karta eklenir.">
 <section class="kart ozet-kutusu" data-ozet-kutusu hidden></section>
 <div role="tablist" aria-label="Talep durumu" data-sekmeler style="display: flex; gap: 4px; padding: 4px; border-radius: var(--ik-yaricap, 5px); background: var(--card2); border: 1px solid rgb(var(--line)); align-self: flex-start; flex-wrap: wrap"></div>
+<p data-kapsam-not style="margin: -6px 0 0; font-size: 13px; color: var(--tx2)"></p>
 <div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start">
 <section aria-label="Talep listesi" class="kart" data-liste style="flex: 2 1 380px; overflow: hidden"></section>
 <section aria-label="Talep ayrıntısı" class="kart" data-ayrinti style="flex: 3 1 460px; padding: 24px; display: flex; flex-direction: column; gap: 14px"></section>
@@ -11,6 +12,8 @@ import Yonetim from '../../layouts/Yonetim.astro';
 <script>
   import { api, el, tarih, once, KAYNAK, TALEP_DURUM, genelHata, prm, adresMetni } from '../../scripts/yonetim/ortak.js';
   import { ozetCiz, bag, karar } from '../../scripts/yonetim/ozet-kutusu.js';
+  import { seciliDonem, donemDegisince } from '../../scripts/yonetim/kapsam.js';
+  import { donemde, donemMetni } from '../../data/donem.js';
   const liste = document.querySelector('[data-liste]'), ayr = document.querySelector('[data-ayrinti]'), sekmeler = document.querySelector('[data-sekmeler]');
   let tum = [], sekme = (['yeni', 'crm', 'spam', 'hepsi'].includes(prm('sekme')) ? prm('sekme') : 'yeni'), secili = null, sabit = null, mesaj = null;
   const BOLUM = [['yeni', 'Yeni'], ['crm', 'CRM’e alınan'], ['spam', 'Spam'], ['hepsi', 'Tümü']];
@@ -40,14 +43,30 @@ import Yonetim from '../../layouts/Yonetim.astro';
     ozetCiz(document.querySelector('[data-ozet-kutusu]'), { etiket: 'Bu sayfanın özeti · ' + (kesik ? 'en yeni ' + SINIR + ' talep' : 'tüm talepler'), maddeler: p, eylem });
   }
 
+  // Dönem üst çubuktaki ortak tarih seçiminden gelir (üst çubuk kapsamı, 28 Kas 2026). "Yeni" bir iş kuyruğudur: yanıt
+  // bekleyen talep dönem dışında kalsa da görünür (gözden kaçmasın); CRM'e alınan, spam ve tümü seçili döneme göre süzülür.
+  const kume = (k) => {
+    if (k === 'yeni') return tum.filter((t) => t.durum === 'yeni');
+    const p = seciliDonem();
+    return tum.filter((t) => donemde(p, t.olusturma) && (k === 'hepsi' || t.durum === k));
+  };
+  function donemNotu() {
+    const p = seciliDonem(), n = document.querySelector('[data-kapsam-not]');
+    const enEski = tum.length ? tum.reduce((a, b) => (a.olusturma < b.olusturma ? a : b)).olusturma : null;
+    const eksik = tum.length >= SINIR && enEski && !donemde({ from: '0000-01-01', to: p.from }, enEski);
+    n.textContent = `Yanıt bekleyenlerin hepsi görünür; öteki bölümler ${donemMetni(p)} dönemine göre süzülür.` + (eksik ? ` Liste en yeni ${SINIR} talebi getirir; dönemin başındaki talepler listede olmayabilir.` : '');
+  }
+  donemDegisince(() => ciz());
+
   function ciz() {
     ozet();
+    donemNotu();
     sekmeler.replaceChildren(...BOLUM.map(([k, ad]) => {
-      const n = k === 'hepsi' ? tum.length : tum.filter((t) => t.durum === k).length;
+      const n = kume(k).length;
       const s = k === sekme;
       return el('button', { type: 'button', role: 'tab', 'aria-selected': String(s), class: 'dugme kucuk', style: s ? 'background: rgb(var(--card)); box-shadow: 0 1px 3px var(--shadow)' : 'border-color: transparent; background: transparent', onclick: () => { sekme = k; try { history.replaceState(null, '', adresMetni({ sekme: k })); } catch (e) {} secili = null; sabit = null; mesaj = null; ciz(); } }, ad + ' ', el('span', { style: 'opacity: .7' }, String(n)));
     }));
-    const gor = tum.filter((t) => sekme === 'hepsi' || t.durum === sekme);
+    const gor = kume(sekme);
     // İşlem yapılan talep, sekmeden çıksa da sonucu görülsün diye ayrıntıda kalır.
     if (!(sabit && secili === sabit) && (!secili || !gor.some((t) => t.id === secili))) secili = gor[0] ? gor[0].id : null;
     liste.replaceChildren(...(gor.length ? gor.map((t) => el('button', {
@@ -57,7 +76,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
       el('span', { style: 'display: flex; justify-content: space-between; gap: 8px' }, el('strong', { style: 'color: var(--head)' }, t.ad || '—'), el('span', { style: 'font-size: 12px; color: var(--tx2); white-space: nowrap' }, once(t.olusturma))),
       el('span', { style: 'font-size: 12px; color: var(--tx2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap' }, [KAYNAK[t.kaynak] || t.kaynak, t.firma, t.konu].filter(Boolean).join(' · ')),
       el('span', {}, el('span', { class: 'cip ' + t.durum }, TALEP_DURUM[t.durum] || t.durum)))))
-      : [el('div', { class: 'bos' }, sekme === 'yeni' ? 'Yanıt bekleyen talep yok.' : 'Bu bölümde talep yok.')]));
+      : [el('div', { class: 'bos' }, sekme === 'yeni' ? 'Yanıt bekleyen talep yok.' : 'Seçili dönemde bu bölümde talep yok.')]));
     ayrinti(tum.find((t) => t.id === secili));
   }
 
