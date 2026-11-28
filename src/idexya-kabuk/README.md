@@ -342,6 +342,8 @@ anahtarlarını (kabuğun ve ürünün oturum kayıtları) siler.
 | `idx-yan-dar` | Yan menü daraltılmış mı |
 | `idx-ust-sabit` | Üst çubuk sabit mi |
 | `idx-musteri` | Ortak aktif müşteri: IDOS `client_id` (düz metin, ad değil). Üç modül aynı seçimi okur ve yazar; `kabuk-cekirdek.js` `musteriOku(localStorage)` / `musteriYaz(localStorage, id)`. Başka sekmedeki değişiklik `storage` olayıyla gelir. Ürün kendi kimliğini (Creative marka, Website/CRM kartı) IDOS kimliğine çevirir; eşi olmayan kayıt anahtara yazılmaz |
+| `idx-platform` | Ortak platform: `''` (Tümü), `meta_ads`, `google_ads`. `platformOku(localStorage)` / `platformYaz(localStorage, p)` |
+| `idx-donem` | Ortak dönem, IDOS adres biçiminde: `{ d: '30' }` ya da `{ d: 'ozel', d1: 'YYYY-AA-GG', d2: 'YYYY-AA-GG' }`. `donemOku` / `donemYaz`; geçersiz kayıt yok sayılır |
 | `idx-acildi` (`sessionStorage`) | Bu sekmede kabuk daha önce açıldı mı (giriş hareketleri yalnız ilk açılışta) |
 
 `<html>` üzerine `data-tema` (`acik`/`koyu`), `data-tema-secim` (`acik`/`koyu`/`sistem`/`zaman`) ve hareketleri azalt açıksa

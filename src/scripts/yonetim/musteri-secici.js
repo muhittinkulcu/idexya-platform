@@ -3,14 +3,15 @@
 //   müşteriler, aranabilir. Seçili müşteri aktif değilse de listede kalır.
 // · Seçim ortak `idx-musteri` anahtarına yazılır (kabuk-cekirdek.js musteriYaz); açılışta musteriOku ile okunur. Listede
 //   olmayan kimlik yok sayılır ve anahtar temizlenir (liste alınamazsa dokunulmaz). Başka sekmedeki değişiklik `storage` ile gelir.
-// · Sayfa süzülmüyorsa (Yonetim.astro `musteriSuzgec` yok) seçici yine görünür ama "Bu sayfa müşteriye göre süzülmez" der.
+// · Sayfa süzülmüyorsa (Yonetim.astro `musteriSuzgec` yok) seçici yine görünür, soluktur (%60) ve "Bu sayfa müşteriye göre
+//   süzülmez; seçim sonraki sayfalara taşınır." der; seçim yine yazılır.
 // · Müşteri adı yalnız seçicide görünür; adrese ya da sekme adına yazılmaz (kabuk README kuralı). Metinler textContent ile.
 import { api } from './ortak.js';
 import { MUSTERI_ANAHTARI } from '../../idexya-kabuk/kabuk-cekirdek.js';
 import { seciciListesi, gecerliSecim } from '../../data/musteri-secim.js';
 import { OLAY, seciliMusteri, musteriSec } from './musteri-suzgec.js';
 
-const SUZULMEZ = 'Bu sayfa müşteriye göre süzülmez; seçim öteki sayfalara ve modüllere taşınır.';
+const SUZULMEZ = 'Bu sayfa müşteriye göre süzülmez; seçim sonraki sayfalara taşınır.';
 let liste = null; // null: henüz alınmadı ya da alınamadı
 
 function h(etiket, ozellik = {}, ...cocuk) {
@@ -24,6 +25,14 @@ function h(etiket, ozellik = {}, ...cocuk) {
   return e;
 }
 
+// Açılır ok (IDOS MusteriSecici.tsx: yalnız ad + ok, 36 px; seçici üstünde "Müşteri" etiketi yok).
+function ok() {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ms-ok'); s.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', 'm6 9 6 6 6-6'); s.append(p);
+  return s;
+}
+
 function kur(kabuk) {
   const yuva = kabuk && kabuk.ustYuva;
   if (!yuva || yuva.querySelector('.ms')) return;
@@ -32,16 +41,17 @@ function kur(kabuk) {
 
   const ad = h('span', { class: 'ms-ad', metin: 'Tüm müşteriler' });
   const dugme = h('button', { type: 'button', class: 'ms-dugme', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', title: suzulur ? 'Müşteri seçimi' : SUZULMEZ, 'data-suzulur': suzulur ? 'evet' : 'hayir' },
-    h('span', { class: 'ms-etiket', metin: 'Müşteri' }), ad,
+    ad,
     suzulur ? null : h('span', { class: 'ms-nokta', role: 'img', 'aria-label': 'Bu sayfa müşteriye göre süzülmez' }),
-    h('span', { class: 'ms-ok', 'aria-hidden': 'true', metin: '▾' }));
+    ok());
   const ara = h('input', { type: 'search', class: 'ms-ara', placeholder: 'Müşteri ara…', 'aria-label': 'Müşteri ara', autocomplete: 'off' });
   const ul = h('ul', { class: 'ms-liste', role: 'listbox', 'aria-label': 'Müşteriler' });
   const durum = h('p', { class: 'ms-durum', role: 'status', hidden: true });
   const acilir = h('div', { class: 'ms-acilir', hidden: true },
     suzulur ? null : h('p', { class: 'ms-ipucu', metin: SUZULMEZ }), ara, ul, durum);
   const kutu = h('div', { class: 'ms', 'data-musteri-secici': '' }, dugme, acilir);
-  yuva.append(kutu);
+  // Sıra (üst çubuk kapsamı): müşteri, platform. Müşteri her zaman yuvanın başındadır.
+  yuva.prepend(kutu);
 
   const secenekler = () => [...ul.querySelectorAll('[role=option]')];
   function adYaz() {
@@ -49,6 +59,9 @@ function kur(kabuk) {
     const m = id && Array.isArray(liste) ? liste.find((x) => x.id === id) : null;
     ad.textContent = !id ? 'Tüm müşteriler' : m ? m.ad : Array.isArray(liste) ? 'Seçili müşteri' : '…';
     dugme.classList.toggle('ms-secili', !!id);
+    // Konum yolunun ilk parçası (IDOS gibi): müşteriye göre süzülen sayfada seçili müşteri, öteki sayfalarda "Ajans geneli".
+    const konum = document.querySelector('[data-konum-musteri]');
+    if (konum && suzulur) konum.textContent = ad.textContent;
   }
   function satir(id, metin, secili) {
     return h('li', {}, h('button', { type: 'button', role: 'option', class: 'ms-secenek', 'aria-selected': secili ? 'true' : 'false', 'data-id': id, metin, onclick: () => sec(id) }));

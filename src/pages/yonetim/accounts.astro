@@ -1,7 +1,11 @@
 ---
 import Yonetim from '../../layouts/Yonetim.astro';
 ---
-<Yonetim baslik="Hesap envanteri" aktif="hesaplar" yol="Satış" aciklama="Her müşterinin reklam, ölçüm ve satış hesapları; bu hesaplara kimin, hangi düzeyde ve ne zamandan beri eriştiği. Aynı hesap kimliği iki müşteriye yazılamaz.">
+<Yonetim baslik="Hesap envanteri" aktif="hesaplar" musteriSuzgec platformSuzgec yol="Satış" aciklama="Her müşterinin reklam, ölçüm ve satış hesapları; bu hesaplara kimin, hangi düzeyde ve ne zamandan beri eriştiği. Aynı hesap kimliği iki müşteriye yazılamaz.">
+<!-- Sayfanın kendi eylemleri başlık bandının sağında (IDOS Sayfa sağ yuvası). -->
+<Fragment slot="eylemler">
+  <button type="button" class="dugme ana" data-yeni>+ Hesap ekle</button>
+</Fragment>
 <style is:global>
   .hs-arac{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .hs-arac input,.hs-arac select{min-height:40px;padding:0 12px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap, 5px);background:rgb(var(--card));color:var(--tx);font:inherit;min-width:0;max-width:100%;box-sizing:border-box}
@@ -18,12 +22,10 @@ import Yonetim from '../../layouts/Yonetim.astro';
 </style>
 <div class="uyari bilgi"><b>Şifre ve erişim anahtarı yazmayın.</b> Envanterde yalnız hesap adı, kimliği ve erişim bilgisi tutulur; şifreye ya da anahtara benzeyen metinler kaydedilmez. Müşteri çalışması bittiğinde (CRM aşaması “Kaybedildi”) açık erişimler bildirimlere düşer.</div>
 <section class="kart" data-uyarilar hidden style="padding: 14px 16px; display: flex; flex-direction: column; gap: 10px"></section>
+<p data-kart-not hidden style="margin: 0; font-size: 13px; color: var(--tx2)"></p>
 <div class="hs-arac">
-  <label style="flex: 1 1 240px; display: flex"><span style="position: absolute; left: -10000px">Ara</span><input type="search" data-ara placeholder="Hesap adı, kimlik, erişim sahibi ya da müşteri ara…" style="flex: 1"></label>
-  <label><span style="position: absolute; left: -10000px">Platform</span><select data-platform-suz><option value="">Tüm platformlar</option></select></label>
+  <label style="flex: 1 1 240px; display: flex"><span style="position: absolute; left: -10000px">Ara</span><input type="search" data-ara placeholder="Hesap adı, kimlik, hesap türü, erişim sahibi ya da müşteri ara…" style="flex: 1"></label>
   <label><span style="position: absolute; left: -10000px">Durum</span><select data-durum-suz><option value="">Tüm durumlar</option></select></label>
-  <label><span style="position: absolute; left: -10000px">Müşteri</span><select data-musteri-suz style="max-width: 220px"><option value="">Tüm müşteriler</option></select></label>
-  <button type="button" class="dugme ana" data-yeni>+ Hesap ekle</button>
 </div>
 <form class="kart hs-form" data-form hidden novalidate>
   <h2 class="genis" style="margin: 0; font-size: 17px; color: var(--head)" data-form-baslik>Yeni hesap</h2>
@@ -46,9 +48,17 @@ import Yonetim from '../../layouts/Yonetim.astro';
 <script>
   import { api, el, tarih as zaman, genelHata, prm } from '../../scripts/yonetim/ortak.js';
   import { bugunIst, gun, kucuk } from '../../scripts/yonetim/kayit.js';
+  import { seciliMusteri, musteriDegisince, secimBosDurumu } from '../../scripts/yonetim/musteri-suzgec.js';
+  import { seciliPlatform, platformDegisince } from '../../scripts/yonetim/kapsam.js';
   const $ = (s) => document.querySelector(s);
   const liste = $('[data-liste]'), form = $('[data-form]'), fdurum = $('[data-form-durum]');
-  const ara = $('[data-ara]'), pSuz = $('[data-platform-suz]'), dSuz = $('[data-durum-suz]'), mSuz = $('[data-musteri-suz]');
+  const ara = $('[data-ara]'), dSuz = $('[data-durum-suz]');
+  // Müşteri ve platform üst çubuktaki ortak seçimden gelir (üst çubuk kapsamı, 28 Kas 2026); sayfada ikinci seçici yoktur.
+  // Müşteri: IDOS ana kaydına bağlı CRM kartlarının hesapları. Platform: Meta (işletme portföyü, reklam hesabı, veri seti) ya da
+  // Google Ads; GA4, GTM gibi öteki türler "Tümü"de görünür ve aramayla bulunur. ?customer= (müşteri kartından gelen bağlantı)
+  // yalnız o kartın hesaplarını gösterir.
+  const kartId = prm('musteri');
+  const PLATFORM_TUR = { meta_ads: (p) => p.startsWith('meta_'), google_ads: (p) => p === 'google_ads' };
   const CIP = { aktif: 'kazanildi', bekliyor: 'teklif', kaldirildi: 'kaybedildi' };
   let v = { kayitlar: [], platformlar: {}, erisimTurleri: {}, durumlar: {}, musteriler: [], uyarilar: [] }, duzenlenen = null;
   const musAd = (m) => m.firma || m.ad || 'Adsız müşteri';
@@ -66,7 +76,8 @@ import Yonetim from '../../layouts/Yonetim.astro';
     duzenlenen = k || null; fdurum.textContent = '';
     $('[data-form-baslik]').textContent = k ? 'Hesabı düzenle' : 'Yeni hesap';
     form.reset();
-    form.musteri_id.value = k ? k.musteri_id : musteriId || mSuz.value || '';
+    const secKart = v.musteriler.filter((m) => seciliMusteri() && m.ana_kayit_id === seciliMusteri());
+    form.musteri_id.value = k ? k.musteri_id : musteriId || kartId || (secKart.length === 1 ? secKart[0].id : '');
     form.platform.value = k ? k.platform : 'google_ads';
     form.hesap_adi.value = k?.hesap_adi || ''; form.hesap_kimligi.value = k?.hesap_kimligi || '';
     form.erisim_turu.value = k ? k.erisim_turu : 'yonetici'; form.durum.value = k ? k.durum : 'aktif';
@@ -97,10 +108,12 @@ import Yonetim from '../../layouts/Yonetim.astro';
       ...v.uyarilar.map((u) => el('li', {}, el('span', {}, el('b', { style: `color: ${u.onem === 'kritik' ? 'var(--err)' : 'var(--head)'}` }, u.baslik), el('div', { style: 'font-size: 13px; color: var(--tx2)' }, u.detay)),
         el('button', { type: 'button', class: 'dugme kucuk', onclick: () => { const k = v.kayitlar.find((x) => x.id === u.id); if (k) formAc(k); } }, 'Düzenle'))))] : []));
     const q = kucuk(ara.value.trim());
-    const gor = v.kayitlar.filter((k) => (!pSuz.value || k.platform === pSuz.value) && (!dSuz.value || k.durum === dSuz.value) && (!mSuz.value || k.musteri_id === mSuz.value)
+    const ana = seciliMusteri(), pTur = PLATFORM_TUR[seciliPlatform()];
+    const anaKart = new Set(v.musteriler.filter((m) => ana && m.ana_kayit_id === ana).map((m) => m.id));
+    const gor = v.kayitlar.filter((k) => (!pTur || pTur(k.platform)) && (!dSuz.value || k.durum === dSuz.value) && (!kartId || k.musteri_id === kartId) && (!ana || anaKart.has(k.musteri_id))
       && (!q || [k.hesap_adi, k.hesap_kimligi, k.erisim_sahibi, k.not_, k.musteri_firma, k.musteri_ad, v.platformlar[k.platform]?.ad].some((x) => x && kucuk(x).includes(q))));
     if (!v.kayitlar.length) { liste.replaceChildren(el('div', { class: 'kart bos' }, 'Henüz hesap kaydı yok. “+ Hesap ekle” ile müşterinin Google Ads, Meta, GA4, GTM gibi hesaplarını ekleyin.')); return; }
-    if (!gor.length) { liste.replaceChildren(el('div', { class: 'kart bos' }, 'Süzgeçlerle eşleşen kayıt yok.')); return; }
+    if (!gor.length) { liste.replaceChildren(ana && !anaKart.size ? secimBosDurumu('Bu müşteriye bağlı CRM kartı yok.') : el('div', { class: 'kart bos' }, 'Süzgeçlerle ve üst çubuktaki seçimle eşleşen kayıt yok.')); return; }
     const gruplar = new Map();
     for (const k of gor) { const a = gruplar.get(k.musteri_id) || []; a.push(k); gruplar.set(k.musteri_id, a); }
     liste.replaceChildren(...[...gruplar.entries()].map(([mid, ks]) => {
@@ -127,15 +140,24 @@ import Yonetim from '../../layouts/Yonetim.astro';
               el('button', { type: 'button', class: 'dugme kucuk', onclick: (o) => sil(k, o.currentTarget) }, 'Sil'))))))));
     }));
   }
-  [ara, pSuz, dSuz, mSuz].forEach((e) => e.addEventListener(e === ara ? 'input' : 'change', ciz));
+  [ara, dSuz].forEach((e) => e.addEventListener(e === ara ? 'input' : 'change', ciz));
+  musteriDegisince(() => ciz());
+  platformDegisince(() => ciz());
+  // ?customer= ile gelindiyse: hangi kartın hesaplarının gösterildiği ve tüm hesaplara dönüş bağlantısı.
+  function kartNotu(mus) {
+    const n = $('[data-kart-not]');
+    if (!kartId) { n.hidden = true; return; }
+    n.hidden = false;
+    n.replaceChildren(el('span', {}, `Yalnız “${mus[kartId] || 'seçili kart'}” kartının hesapları gösteriliyor. `), el('a', { href: '/accounts' }, 'Tüm hesapları göster'));
+  }
   async function yukle() {
     try {
       v = await api('envanter'); genelHata('');
       secenek(form.platform, v.platformlar); secenek(form.erisim_turu, v.erisimTurleri); secenek(form.durum, v.durumlar);
-      secenek(pSuz, v.platformlar, 'Tüm platformlar'); secenek(dSuz, v.durumlar, 'Tüm durumlar');
+      secenek(dSuz, v.durumlar, 'Tüm durumlar');
       const mus = Object.fromEntries(v.musteriler.map((m) => [m.id, musAd(m)]));
-      secenek(form.musteri_id, mus, 'Müşteri seçin'); secenek(mSuz, mus, 'Tüm müşteriler');
-      const p = prm('musteri'); if (p && mus[p] && !mSuz.dataset.ilk) { mSuz.value = p; mSuz.dataset.ilk = '1'; }
+      secenek(form.musteri_id, mus, 'Müşteri seçin');
+      kartNotu(mus);
       ciz();
     } catch (h) { genelHata('Envanter yüklenemedi: ' + h.message); }
   }

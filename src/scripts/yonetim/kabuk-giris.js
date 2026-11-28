@@ -5,5 +5,7 @@ import './kabuk-bagla.js';
 import '../../idexya-kabuk/kabuk.js';
 // Üst alandaki ortak müşteri seçicisi (1.3): kabuğun ürün yuvasına konur.
 import './musteri-secici.js';
+// Platform ve tarih seçicileri (üst çubuk kapsamı, 28 Kas 2026): müşterinin sağında ve sağ yuvada.
+import './ust-secici.js';
 // Mega menünün önizleme kartı.
 import './onizleme.js';

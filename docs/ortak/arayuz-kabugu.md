@@ -8,7 +8,7 @@ Creative, tek yazılımın modülleri gibi görünür. Kod tabanları ayrı kal�
 
 | Sıra | Parça | İçerik |
 |---|---|---|
-| 1 | Üst alan | En üst, tam genişlik, 64 px, yarı saydam buzlu cam, temaya uyan ("A, cam" seçeneği; talimat 4.2). Soldan sağa: IDOS kimliği (turuncu `#F07A23` rozet içinde beyaz X; favicon da aynı görünüm ve "IDOS", ana ekrana döner), ürün yuvası (aktif müşteri seçimi, tarih aralığı), global arama (⌘K), veri eşitleme durumu, üst çubuğu sabitle, bildirimler, tema, kullanıcı menüsü. **Modül sekmesi ve mega menü yoktur**: modül gezinmesi yalnız sol menüdedir. Turuncu yalnız X logosunun rozetinde, sayfanın ana eyleminde (`--ik-eylem`) ve karar bekleyen işte (24 Kas 2026). |
+| 1 | Üst alan | En üst, tam genişlik, 64 px, yarı saydam buzlu cam, temaya uyan ("A, cam" seçeneği; talimat 4.2). Soldan sağa: IDOS kimliği (turuncu `#F07A23` rozet içinde beyaz X; favicon da aynı görünüm ve "IDOS", ana ekrana döner), ürün yuvası (müşteri seçici, platform seçici; "Üst çubuk kapsamı" bölümüne bak), global arama (⌘K), tarih aralığı (sağ yuva), veri eşitleme durumu, üst çubuğu sabitle, bildirimler, tema, kullanıcı menüsü. **Modül sekmesi ve mega menü yoktur**: modül gezinmesi yalnız sol menüdedir. Turuncu yalnız X logosunun rozetinde, sayfanın ana eyleminde (`--ik-eylem`) ve karar bekleyen işte (24 Kas 2026). |
 | 2 | Sol menü | Tek menü, 13 madde (talimat 4.2; 20 Kas 2026'da Web ve Commerce ikiye ayrıldı): Genel bakış, Müşteriler, Görevler ve onaylar, Marketing (Meta, Google Ads, Google Analytics, Search Console, Tag Manager), CRM, Web Site Yönetimi (idexya.com), E-Ticaret, Creative, Marketplace (verisi yok; bayrakla açılır, bugün gizli), AI Center, Akademi (25 Kas 2026), Raporlar, Ayarlar. Sol menüde yalnız maddeler durur; maddenin üzerine gelince **mega menü** açılır (22 Kas 2026, aşağıda): en üstte madde adı, altında grup sütunları (bölümler ve sayfaları). Daraltılabilir; daraltınca madde simgeleri kalır ve simgenin üzerinde sütunlu mega menü açılır. Veri almayan öğe menüye konmaz. Sayfalar bulundukları uygulamada kalır; bağlantı os.idexya.com'da yol önekine çevrilir. |
 | 3 | Sayfa sekmeleri | Açılan her sayfa sekme olur (en çok 16; taşınca en eski sabit olmayan düşer). Genel bakış ilk sırada ve kapatılamaz. 36 px yüksek, 14 punto (Meta ölçeği; Muhittin, 25 Kas 2026). Soldaki modül simgesi üzerine gelince raptiye olur (sabitle); sabit sekme solda kalır, raptiyesi görünür, × taşımaz. Sürükleyerek ya da Alt + ok ile taşınır; tek satırda kayar; sağdaki düğme modüle göre gruplar (25 Kas 2026). Chrome gibi (27 Kas 2026): sekme açıldıkça hepsi eşit daralır (en çok 200, en az 120 px), seçili sekme daralmaz, sığmayınca satır kayar; dar sekmede × yalnız seçili ve üzerine gelinen sekmede; sürüklenen sekme tutma imleciyle, bırakılacak yer solunda çizgiyle belli olur. |
 | 4 | Sayfa başlığı ve eylem çubuğu | Solda konum yolu ve başlık; sağda sırayla Yenile, Dışa aktar, Yazdır ve tek ana eylem (vurgu renginde). |
@@ -135,3 +135,23 @@ Açılan her sayfa bu tarayıcıda sayılır (`idx-sik`, en çok 40 kayıt; ana 
 8 sayfa sol menünün sonunda, ince çizginin altındaki "Sık kullanılanlar" maddesinde durur; üzerine gelince öteki maddeler gibi
 mega menü açılır (önizleme kartı dahil). Aynı adlı iki sayfa bölüm adıyla ayrılır ("Meta › Genel bakış"). Hiç sayfa
 açılmadıysa madde görünmez. Maddelerin sırası değişmez.
+
+
+## Üst çubuk kapsamı (Muhittin, 28 Kas 2026)
+
+"Müşteriler / Platformlar / Tarih gibi unsurların tüm yazılım genelinde aynı yerde navbarda olması lazım." Üç ürün (IDOS,
+Website ve CRM, Creative) her sayfada aynı üç seçiciyi aynı yerde ve aynı görünüşte gösterir:
+
+| Sıra | Seçici | Yer | Görünüş (IDOS esas) |
+|---|---|---|---|
+| 1 | Müşteri | Sol yuva (`ustYuva`), logonun sağı | Ad + ▾, 36 px; boşken "Tüm müşteriler" |
+| 2 | Platform | Sol yuva, müşterinin sağı | Bölmeli: Tümü · Meta · Google Ads |
+| 3 | Tarih aralığı | Sağ yuva (`ustYuvaSag`), aramanın sağı | Takvim simgesi + "01.11.2026 – 28.11.2026" + ▾ |
+
+- **Hiçbir sayfada gizlenmez.** Sayfa o seçime göre süzülmüyorsa seçici soluk (%60) görünür, üzerine gelince nedeni yazar
+  ("Bu sayfa platforma göre süzülmez; seçim sonraki sayfalara taşınır.") ve yine seçilebilir: seçim sonraki sayfaya taşınır.
+- **Sayfa içinde ikinci müşteri, platform ya da tarih seçicisi olmaz.** Form alanı (ör. kullanıcıya müşteri atama) seçici sayılmaz.
+- **Kaynağı sabit sayfa** (Search Console, GA4, Etiket yöneticisi): platform soluk, açıklaması "Bu sayfanın kaynağı …".
+- **Tek platform zorunlu sayfa:** "Tümü" seçilemez (soluk), Meta ve Google Ads seçilir.
+- **Seçim ürünler arasında taşınır:** `idx-musteri`, `idx-platform`, `idx-donem` (kabuk/README.md "Saklanan ayarlar").
+  Adres (IDOS `?m=`, `?p=`, `?d=`) varsa asıl kaynak adrestir; anahtar yalnız sayfa adressiz açılınca seçimi geri getirir.

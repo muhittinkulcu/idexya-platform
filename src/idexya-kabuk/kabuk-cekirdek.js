@@ -75,6 +75,34 @@ export function musteriYaz(depo, id) {
   return k;
 }
 
+// Ortak platform ve dönem (Muhittin, 28 Kas 2026: "Müşteriler / Platformlar / Tarih tüm yazılım genelinde aynı yerde"). Müşteri
+// gibi üç modül aynı seçimi paylaşır: IDOS'ta Meta ve "son 30 gün" seçilince Creative ve Website/CRM aynı seçimle açılır.
+// Platform: '' (Tümü) | 'meta_ads' | 'google_ads'. Dönem IDOS adres biçimindedir (?d=): '7'|'14'|'28'|'30'|'90'|'dun'|'bugun'|
+// 'buhafta'|'gecenhafta'|'buay'|'gecenay'|'buceyrek'|'gecenceyrek'|'buyil'|'gecenyil'|'tum'|'ozel' (+ d1, d2 YYYY-AA-GG).
+// Ürün kendi dönem adlarını bu biçime çevirir; tanımadığı değeri yok sayar (varsayılana düşer).
+export const PLATFORM_ANAHTARI = 'idx-platform';
+export const PLATFORMLAR_ORTAK = ['', 'meta_ads', 'google_ads'];
+export function platformOku(depo) { try { const v = depo && depo.getItem(PLATFORM_ANAHTARI); return PLATFORMLAR_ORTAK.includes(v) ? v : ''; } catch (e) { return ''; } }
+export function platformYaz(depo, p) {
+  const v = PLATFORMLAR_ORTAK.includes(p) ? p : '';
+  try { if (v) depo.setItem(PLATFORM_ANAHTARI, v); else depo.removeItem(PLATFORM_ANAHTARI); } catch (e) { /* gizli kip */ }
+  return v;
+}
+export const DONEM_ANAHTARI = 'idx-donem';
+const DONEM_ADLARI = ['7', '14', '28', '30', '90', 'dun', 'bugun', 'bugundun', 'buhafta', 'gecenhafta', 'buay', 'gecenay', 'buceyrek', 'gecenceyrek', 'buyil', 'gecenyil', 'tum', 'ozel'];
+const GUN = /^\d{4}-\d{2}-\d{2}$/;
+export function donemGecerli(x) {
+  if (!x || typeof x !== 'object' || !DONEM_ADLARI.includes(x.d)) return null;
+  if (x.d !== 'ozel') return { d: x.d };
+  return GUN.test(x.d1) && GUN.test(x.d2) && x.d1 <= x.d2 ? { d: 'ozel', d1: x.d1, d2: x.d2 } : null;
+}
+export function donemOku(depo) { try { return donemGecerli(JSON.parse((depo && depo.getItem(DONEM_ANAHTARI)) || 'null')); } catch (e) { return null; } }
+export function donemYaz(depo, x) {
+  const v = donemGecerli(x);
+  try { if (v) depo.setItem(DONEM_ANAHTARI, JSON.stringify(v)); else depo.removeItem(DONEM_ANAHTARI); } catch (e) { /* gizli kip */ }
+  return v;
+}
+
 export const kucuk = (x) => String(x == null ? '' : x).toLocaleLowerCase('tr-TR');
 
 const TABAN = typeof location !== 'undefined' && /^https?:$/.test(location.protocol) ? location.origin : 'http://yerel.invalid';

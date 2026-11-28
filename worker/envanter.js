@@ -85,7 +85,7 @@ export async function yonetimEnvanterApi(db, yontem, yol, govde, kim) {
     const [r, m] = await db.batch([
       db.prepare(`SELECT e.*, m.firma AS musteri_firma, m.ad AS musteri_ad, m.asama AS musteri_asama FROM hesap_envanteri e LEFT JOIN musteriler m ON m.id = e.musteri_id
         ORDER BY COALESCE(m.firma, m.ad), e.platform, e.hesap_adi LIMIT 5000`),
-      db.prepare('SELECT id, firma, ad FROM musteriler ORDER BY COALESCE(firma, ad, eposta)')
+      db.prepare('SELECT id, firma, ad, ana_kayit_id FROM musteriler ORDER BY COALESCE(firma, ad, eposta)')
     ]);
     return json({ ok: true, platformlar: Object.fromEntries(Object.entries(PLATFORMLAR).map(([k, p]) => [k, { ad: p.ad, ornek: p.ornek, grup: p.grup }])),
       erisimTurleri: ERISIM_TURU, durumlar: ERISIM_DURUM, kayitlar: r.results, musteriler: m.results, uyarilar: await envanterUyarilari(db) });

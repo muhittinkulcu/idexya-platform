@@ -67,40 +67,62 @@ function p75(liste) {
   return d[Math.min(d.length - 1, Math.ceil(d.length * 0.75) - 1)];
 }
 
-export async function yonetimOlcumApi(db, yontem, yol) {
-  let m = yol.match(/^ziyaret\/(7|30|90)$/);
-  if (m && yontem === 'GET') {
+// Dönem: eski biçim "n gün" (bugün dahil son n gün) ya da üst çubuktaki ortak tarih seçimi "YYYY-AA-GG/YYYY-AA-GG" (iki uç
+// dahil; bitiş bugünü geçmez). En çok 731 gün (günlük sayaçlar 2 yıl saklanır). Geçersiz aralık null döner.
+const GUN_MS = 86400000;
+const gunEkle = (g, n) => new Date(Date.parse(g + 'T12:00:00Z') + n * GUN_MS).toISOString().slice(0, 10);
+export function olcumDonemi(yol, onek, izinli) {
+  const bugun = gunBul();
+  let m = yol.match(new RegExp(`^${onek}\\/(\\d{1,3})$`));
+  if (m && izinli.includes(Number(m[1]))) {
     const n = Number(m[1]);
-    const bugun = gunBul(), bas = gunBul(Date.now() - (n - 1) * 86400000), oncekiBas = gunBul(Date.now() - (2 * n - 1) * 86400000);
+    return { n, bas: gunEkle(bugun, -(n - 1)), bitis: bugun, oncekiBas: gunEkle(bugun, -(2 * n - 1)) };
+  }
+  m = yol.match(new RegExp(`^${onek}\\/(\\d{4}-\\d{2}-\\d{2})\\/(\\d{4}-\\d{2}-\\d{2})$`));
+  if (!m || Number.isNaN(Date.parse(m[1] + 'T12:00:00Z')) || Number.isNaN(Date.parse(m[2] + 'T12:00:00Z'))) return null;
+  const bitis = m[2] > bugun ? bugun : m[2];
+  if (m[1] > bitis) return null;
+  const n = Math.round((Date.parse(bitis + 'T12:00:00Z') - Date.parse(m[1] + 'T12:00:00Z')) / GUN_MS) + 1;
+  if (n > 731) return null;
+  return { n, bas: m[1], bitis, oncekiBas: gunEkle(m[1], -n) };
+}
+
+export async function yonetimOlcumApi(db, yontem, yol) {
+  if (/^(ziyaret|hiz)\//.test(yol) && yontem === 'GET') {
+    const z = yol.startsWith('ziyaret/');
+    const d = olcumDonemi(yol, z ? 'ziyaret' : 'hiz', z ? [7, 30, 90] : [7, 28]);
+    if (!d) return hata('Geçersiz tarih aralığı', 400);
+    if (!z) return hizOzeti(db, d);
+    const { n, bas, bitis, oncekiBas } = d, bugun = gunBul();
     const [gunluk, sayfa, kaynak, cihaz, onceki, ilk] = await db.batch([
-      db.prepare('SELECT gun, cihaz, SUM(adet) AS n FROM ziyaret_gunluk WHERE gun >= ? GROUP BY gun, cihaz').bind(bas),
-      db.prepare('SELECT sayfa, SUM(adet) AS n FROM ziyaret_gunluk WHERE gun >= ? GROUP BY sayfa ORDER BY n DESC LIMIT 20').bind(bas),
-      db.prepare("SELECT kaynak, SUM(adet) AS n FROM ziyaret_gunluk WHERE gun >= ? GROUP BY kaynak ORDER BY n DESC LIMIT 15").bind(bas),
-      db.prepare('SELECT cihaz, SUM(adet) AS n FROM ziyaret_gunluk WHERE gun >= ? GROUP BY cihaz').bind(bas),
+      db.prepare('SELECT gun, cihaz, SUM(adet) AS n FROM ziyaret_gunluk WHERE gun >= ? AND gun <= ? GROUP BY gun, cihaz').bind(bas, bitis),
+      db.prepare('SELECT sayfa, SUM(adet) AS n FROM ziyaret_gunluk WHERE gun >= ? AND gun <= ? GROUP BY sayfa ORDER BY n DESC LIMIT 20').bind(bas, bitis),
+      db.prepare("SELECT kaynak, SUM(adet) AS n FROM ziyaret_gunluk WHERE gun >= ? AND gun <= ? GROUP BY kaynak ORDER BY n DESC LIMIT 15").bind(bas, bitis),
+      db.prepare('SELECT cihaz, SUM(adet) AS n FROM ziyaret_gunluk WHERE gun >= ? AND gun <= ? GROUP BY cihaz').bind(bas, bitis),
       db.prepare('SELECT COALESCE(SUM(adet), 0) AS n FROM ziyaret_gunluk WHERE gun >= ? AND gun < ?').bind(oncekiBas, bas),
       db.prepare('SELECT MIN(gun) AS gun FROM ziyaret_gunluk')
     ]);
-    return json({ ok: true, gun: n, bugun, gunluk: gunluk.results, sayfalar: sayfa.results, kaynaklar: kaynak.results, cihazlar: cihaz.results,
+    return json({ ok: true, gun: n, bas, bitis, bugun, gunluk: gunluk.results, sayfalar: sayfa.results, kaynaklar: kaynak.results, cihazlar: cihaz.results,
       onceki: onceki.results[0].n, ilkGun: ilk.results[0].gun });
   }
-  m = yol.match(/^hiz\/(7|28)$/);
-  if (m && yontem === 'GET') {
-    const n = Number(m[1]);
-    const bas = gunBul(Date.now() - (n - 1) * 86400000);
-    const r = await db.prepare('SELECT sayfa, cihaz, lcp, inp, cls FROM hiz_olcum WHERE gun >= ? ORDER BY gun DESC LIMIT 50000').bind(bas).all();
-    const grup = {};
-    const tum = { lcp: [], inp: [], cls: [], n: 0 };
-    const cihaz = {};
-    for (const x of r.results) {
-      const s = (grup[x.sayfa] ||= { lcp: [], inp: [], cls: [], n: 0 });
-      const c = (cihaz[x.cihaz] ||= { lcp: [], inp: [], cls: [], n: 0 });
-      for (const hedef of [s, tum, c]) { hedef.n++; hedef.lcp.push(x.lcp); hedef.inp.push(x.inp); hedef.cls.push(x.cls); }
-    }
-    const ozetle = (o) => ({ n: o.n, lcp: p75(o.lcp), inp: p75(o.inp), cls: p75(o.cls),
-      nLcp: o.lcp.filter((v) => v !== null).length, nInp: o.inp.filter((v) => v !== null).length, nCls: o.cls.filter((v) => v !== null).length });
-    return json({ ok: true, gun: n, genel: ozetle(tum),
-      cihazlar: Object.entries(cihaz).map(([k, o]) => ({ cihaz: k, ...ozetle(o) })),
-      sayfalar: Object.entries(grup).map(([sayfa, o]) => ({ sayfa, ...ozetle(o) })).sort((a, b) => b.n - a.n).slice(0, 100) });
-  }
   return null;
+}
+
+// Gerçek kullanıcı hız ölçümü: dönemdeki örneklerin 75. yüzdeliği (sayfa, cihaz ve genel).
+async function hizOzeti(db, d) {
+  const { n, bas, bitis } = d;
+  const r = await db.prepare('SELECT sayfa, cihaz, lcp, inp, cls FROM hiz_olcum WHERE gun >= ? AND gun <= ? ORDER BY gun DESC LIMIT 50000').bind(bas, bitis).all();
+  const grup = {};
+  const tum = { lcp: [], inp: [], cls: [], n: 0 };
+  const cihaz = {};
+  for (const x of r.results) {
+    const s = (grup[x.sayfa] ||= { lcp: [], inp: [], cls: [], n: 0 });
+    const c = (cihaz[x.cihaz] ||= { lcp: [], inp: [], cls: [], n: 0 });
+    for (const hedef of [s, tum, c]) { hedef.n++; hedef.lcp.push(x.lcp); hedef.inp.push(x.inp); hedef.cls.push(x.cls); }
+  }
+  const ozetle = (o) => ({ n: o.n, lcp: p75(o.lcp), inp: p75(o.inp), cls: p75(o.cls),
+    nLcp: o.lcp.filter((v) => v !== null).length, nInp: o.inp.filter((v) => v !== null).length, nCls: o.cls.filter((v) => v !== null).length });
+  return json({ ok: true, gun: n, bas, bitis, genel: ozetle(tum),
+    cihazlar: Object.entries(cihaz).map(([k, o]) => ({ cihaz: k, ...ozetle(o) })),
+    sayfalar: Object.entries(grup).map(([sayfa, o]) => ({ sayfa, ...ozetle(o) })).sort((a, b) => b.n - a.n).slice(0, 100) });
 }
