@@ -16,9 +16,10 @@ değiştirilmez (yapım kuralı 1).
 | Dosya | Ne | Projeye gider |
 |---|---|---|
 | `kabuk.js` | Özel öğe (Custom Element), DOM ve olaylar | evet |
-| `kabuk-cekirdek.js` | DOM'a dokunmayan saf işlevler: ayar doğrulama, arama, sekme kuralları, görünüm | evet |
+| `kabuk-cekirdek.js` | DOM'a dokunmayan saf işlevler: ayar doğrulama, arama havuzu, sekme kuralları, görünüm, ortak müşteri/platform/dönem | evet |
+| `kabuk-tembel.js`, `kabuk-tembel.css` | Tembel parça (29 Kas 2026): mega menü, önizleme kartı, arama sonuçları, kedi sürükleme ve bunların saf işlevleri (`sutunBol`, `grupOzet`, `onizlemeCoz`, `egriYol`, `aramaSuz`, `kaynakAra`…). `kabuk.js` ikisini göreli adresle (`import('./kabuk-tembel.js')`, `new URL('./kabuk-tembel.css', import.meta.url)`) boşta ya da ilk kullanımda bir kez yükler; Vite/Astro ayrı parça olarak yayar. Kabuğu klasik betik olarak paketleyen ürün (esbuild `iife`, `import.meta.url` yok; Website/CRM `panel-kabuk.js`) `kabuk-tembel.css`'i `kabuk.css`'in hemen ardından kendisi yükler; JS paketin içine girer | evet |
 | `ayarlar.js` | `<idexya-ayarlar>`: ortak Ayarlar sayfasının içeriği (aşağıda "Ayarlar sayfası") | evet |
-| `kabuk.css` | Bütün stiller, renk değişkenleri, açık/koyu, hareketler, telefon düzeni | evet |
+| `kabuk.css` | İlk boyamadaki stiller (mega menü ve önizleme kartı `kabuk-tembel.css`'te), renk değişkenleri, açık/koyu, hareketler, telefon düzeni | evet |
 | `README.md` | Bu belge | evet |
 | `katmanlar.json` | Sol menünün 13 maddesi (ad, simge, adres, renk, gruplar, modüller, sayfalar); sol menü ve arama için | evet |
 | `kedi.webp` | Asistan düğmesinin kedisi (IDOS maskotu, Ankara kedisi; 200×200). `kabuk.css` göreli adresle (`url(kedi.webp)`) kullanır, ürünün paketleyicisi (Vite, Astro) dosyayı özetli adla yayar | evet |
@@ -384,11 +385,31 @@ esbuild) kabuğu zaten küçülterek sunar; kaynaktaki yorumlar ve okunaklı yaz
 
 ```bash
 cd kabuk
-for f in kabuk.js kabuk-cekirdek.js ayarlar.js kabuk.css; do echo "$f $(npx --yes esbuild@0.28.2 $f --minify --log-level=error | gzip -c | wc -c) (ham gzip $(gzip -c $f | wc -c))"; done
+for f in kabuk.js kabuk-cekirdek.js kabuk-tembel.js ayarlar.js kabuk.css kabuk-tembel.css; do echo "$f $(npx --yes esbuild@0.28.2 $f --minify --log-level=error | gzip -c | wc -c) (ham gzip $(gzip -c $f | wc -c))"; done
 ```
 
-Sınır: `kabuk.js` + `kabuk-cekirdek.js` toplam ≤ 17 kB (20 Kas 2026: mega menü + sol menüde hesap + sürüklenen asistan ile 15 kB'tan yükseltildi; 22 Kas 2026 mega menü sütun gezgininin ve önizleme kartının yerine geldi: 14.762 / 17.408 bayt), `ayarlar.js` ≤ 5 kB, `kabuk.css` ≤ 10 kB (küçültülmüş + gzip). Test bu sınırı
-denetler ve ham gzip boyutunu bilgi olarak yazar (esbuild sürümü testte sabittir; ilk koşuda `npx` ağdan indirir).
+**Sınır (Muhittin, 29 Kas 2026: "Küçült, hepsinin boyutu küçük, işlevi yüksek ve performansı iyi seviyede olsun"):**
+
+| Parça | Ne zaman yüklenir | Sınır | 29 Kas 2026 öncesi | Şimdi |
+|---|---|---|---|---|
+| `kabuk.js` + `kabuk-cekirdek.js` | her sayfada, ilk boyamada | ≤ 16 kB | 20.012 B (sınır 19 kB, kırıktı) | 16.355 B |
+| `kabuk.css` | her sayfada, ilk boyamada | ≤ 9 kB | 10.018 B (sınır 10 kB) | 8.587 B |
+| `ayarlar.js` | yalnız Ayarlar sayfasında | ≤ 4,5 kB | 4.763 B (sınır 5 kB) | 4.556 B |
+| `kabuk-tembel.js` | boşta ya da ilk kullanımda | ≤ 5,5 kB | (yoktu) | 5.002 B |
+| `kabuk-tembel.css` | `kabuk-tembel.js` ile birlikte | ≤ 2,5 kB | (yoktu) | 2.216 B |
+
+Sayılar küçültülmüş + gzip (Node `gzipSync`). Eski sınırlar: JS 15 → 17 kB (20 Kas 2026: mega menü, sol menüde hesap,
+sürüklenen asistan), 17 → 18 → 19 kB (25 Kas 2026: sekme sabitleme ve gruplama, kişisel ölçek); CSS 10 kB; ayarlar.js 5 kB.
+
+Nasıl küçüldü: nadir kullanılan parçalar (mega menü, önizleme kartı, arama sonuçları, kedi sürükleme) `kabuk-tembel.*`'e
+taşındı. `ayarlar.js`, `h`, `oku`, `yaz` ve `MQ` yardımcılarını `kabuk.js`'ten alır, kopyası kalmadı. Kullanılmayan `ASAGI`
+yolu ve `SIMGE.ayar`'ın kopyası kaldırıldı. Tembel parça yüklenmeden çağrılan yöntem (`ucanAc`, `aramaCiz`, `kaynakBaslat`,
+`kediTut`) önce parçayı yükler, iş hâlâ gerekiyorsa sonra çalışır: mega menü açılır, arama kutusu sonuçlar hazır olunca
+görünür (boş kutu görünmez). Ürün API'si ve görünüş aynı kaldı; `kabuk-cekirdek.js`'ten taşınan saf işlevleri hiçbir ürün
+kullanmıyordu.
+
+Test (`test/yapim-kurallari.test.mjs`) bu sınırları denetler ve ham gzip boyutunu bilgi olarak yazar (esbuild sürümü testte
+sabittir; ilk koşuda `npx` ağdan indirir).
 
 ## Deneme
 

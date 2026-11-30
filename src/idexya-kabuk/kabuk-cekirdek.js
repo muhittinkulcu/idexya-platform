@@ -8,8 +8,6 @@ export const KATMAN_SIMGE = {
   marketplace: 'magaza', ai: 'yildiz', raporlar: 'belge', ayarlar: 'ayar'
 };
 export const SEKME_SINIRI = 8;
-export const ARAMA_SINIRI = 14;
-export const KAYNAK_SINIRI = 8, KAYNAK_GECIKME = 150;
 
 // Grup ve katman simgeleri; bilinmeyen ad `izgara` olur (katmanda varsayılan KATMAN_SIMGE).
 export const SIMGE = {
@@ -41,31 +39,15 @@ export const TEMA = { acik: 'Açık', koyu: 'Koyu', sistem: 'Sistem', zaman: 'Za
 export const TEMA_SIRASI = ['acik', 'koyu', 'sistem', 'zaman'];
 export const ZAMAN_VARSAYILAN = { zamanAcik: 420, zamanKoyu: 1140 }; // 07.00 açık, 19.00 koyu (gün içindeki dakika)
 
-// Ortak aktif müşteri (1.3, Muhittin 18 Kas 2026): üç modül aynı seçimi `idx-musteri` anahtarında paylaşır (tek köken
-// os.idexya.com). Değer IDOS `client_id` (düz metin); Creative markayı `idos_client_id` ile çevirir, Website/CRM kartları
-// `ana_kayit_id` ile süzer. Ad değil yalnız kimlik saklanır. Geçersiz kayıt yok sayılır. Çıkış yap anahtarı siler.
-// Mega menü sütunları (20 Kas 2026): modüller sırası bozulmadan en çok `en` sütuna, ağırlık (1 + sayfa sayısı) dengeli.
-// 3'ten az modülde bölünmez (tek sütun).
-export function sutunBol(moduller, en = 3) {
-  const l = Array.isArray(moduller) ? moduller : [];
-  if (l.length < 3) return [l];
-  const n = Math.min(en, l.length), ağırlık = (m) => 1 + ((m && m.sayfalar) || []).length;
-  const toplam = l.reduce((t, m) => t + ağırlık(m), 0), hedef = toplam / n, çıktı = [[]];
-  let birikim = 0;
-  l.forEach((m, i) => {
-    const kalan = l.length - i, açılacak = n - çıktı.length;
-    if (çıktı[çıktı.length - 1].length && açılacak > 0 && (birikim >= hedef * çıktı.length || kalan <= açılacak)) çıktı.push([]);
-    çıktı[çıktı.length - 1].push(m); birikim += ağırlık(m);
-  });
-  return çıktı;
-}
-
 // Asistan kedisinin sürüklenmiş yeri ekranın içinde kalır (8 px pay); sayı olmayan değer sağ alta düşer.
 export function kediKonum(x, y, w, h, gen, yuk, pay = 8) {
   const sınır = (v, en, enÇok) => Math.min(Math.max(Number.isFinite(v) ? v : enÇok, en), Math.max(en, enÇok));
   return { x: sınır(x, pay, gen - w - pay), y: sınır(y, pay, yuk - h - pay) };
 }
 
+// Ortak aktif müşteri (1.3, Muhittin 18 Kas 2026): üç modül aynı seçimi `idx-musteri` anahtarında paylaşır (tek köken
+// os.idexya.com). Değer IDOS `client_id` (düz metin); Creative markayı `idos_client_id` ile çevirir, Website/CRM kartları
+// `ana_kayit_id` ile süzer. Ad değil yalnız kimlik saklanır. Geçersiz kayıt yok sayılır. Çıkış yap anahtarı siler.
 export const MUSTERI_ANAHTARI = 'idx-musteri';
 export const musteriKimligi = (x) => (typeof x === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(x) ? x : '');
 export function musteriOku(depo) { try { return musteriKimligi(depo && depo.getItem(MUSTERI_ANAHTARI)); } catch (e) { return ''; } }
@@ -145,7 +127,7 @@ export const renkGecerli = (r) => typeof r === 'string' && /^#[0-9a-f]{6}$/i.tes
 
 export const rozetSay = (n) => (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
 
-const metin = (x, sinir = 120) => (typeof x === 'string' ? x.trim().slice(0, sinir) : '');
+export const metin = (x, sinir = 120) => (typeof x === 'string' ? x.trim().slice(0, sinir) : '');
 
 export function ayarDogrula(ham, alan = BU_ALAN) {
   const hatalar = [];
@@ -274,65 +256,6 @@ export function aramaHavuzu(ayar) {
   });
   return h;
 }
-
-// Mega menüde grup listesinin alt satırı: sayfası olan modül "bölüm"dür, sayfasız modül tek sayfadır.
-export function grupOzet(g) {
-  const m = g.moduller, b = m.filter((x) => x.sayfalar.length).length, s = m.reduce((t, x) => t + (x.sayfalar.length || 1), 0);
-  return (b ? m.length + ' bölüm, ' : '') + s + ' sayfa';
-}
-
-// Önizleme kartı için ürünün verdiği veri (README "Mega menü"). Metinler kısaltılır, en çok 4 sayı ve 60 noktalık eğri; geçersiz
-// değer atılır, bilinmeyen değer "—". Liste en çok 5 satır; `oran` 0-1 arası çubuk, `url` güvenli adres. iyi: true (yeşil) | false (kırmızı) | yok; renk tek başına anlatmaz, değişim metni yazılır.
-export function onizlemeCoz(x) {
-  x = x && typeof x === 'object' ? x : {};
-  const sayilar = (Array.isArray(x.sayilar) ? x.sayilar : []).map((y) => y && typeof y === 'object' ? {
-    ad: metin(y.ad, 40), deger: metin(y.deger, 24) || '—', degisim: metin(y.degisim, 16), iyi: y.iyi === true || y.iyi === false ? y.iyi : null
-  } : null).filter((y) => y && y.ad).slice(0, 4);
-  const egri = (Array.isArray(x.egri) ? x.egri : []).filter((n) => typeof n === 'number' && Number.isFinite(n)).slice(-60);
-  const l = x.liste && typeof x.liste === 'object' ? x.liste : {};
-  const ogeler = (Array.isArray(l.ogeler) ? l.ogeler : []).map((y) => y && typeof y === 'object' ? {
-    ad: metin(y.ad, 60), deger: metin(y.deger, 24), url: guvenliUrl(y.url) || '', iyi: y.iyi === true || y.iyi === false ? y.iyi : null,
-    oran: typeof y.oran === 'number' && y.oran >= 0 ? Math.min(y.oran, 1) : null
-  } : null).filter((y) => y && y.ad).slice(0, 5);
-  return { uyari: metin(x.uyari, 120), sayilar, egri: egri.length > 1 ? egri : [], egriAd: metin(x.egriAd, 60), not: metin(x.not, 120),
-    liste: ogeler.length ? { baslik: metin(l.baslik, 40) || 'Öne çıkanlar', ogeler } : null };
-}
-
-// Eğri: seri, w × h kutusuna ölçeklenmiş SVG yol verisi (üstte 2 px pay). Düz seri ortada yatay çizgidir.
-export function egriYol(seri, w = 100, h = 40) {
-  if (!seri || seri.length < 2) return '';
-  const en = Math.min(...seri), ek = Math.max(...seri), a = ek - en, y = (v) => (a ? h - 2 - ((v - en) / a) * (h - 4) : h / 2);
-  return seri.map((v, i) => (i ? 'L' : 'M') + +(i * w / (seri.length - 1)).toFixed(2) + ' ' + +y(v).toFixed(2)).join('');
-}
-
-// Boş sorgu: sık sayfalar + eylemler. Dolu: her sözcük ad ve yolda (Türkçe küçük harf).
-export function aramaSuz(havuz, sorgu, sikUrller = [], sinir = ARAMA_SINIRI) {
-  const q = kucuk(sorgu).trim();
-  if (!q) {
-    const sik = [];
-    sikUrller.forEach((u) => { const x = havuz.find((y) => y.url === u && y.tur === 'Sayfalar'); if (x && !sik.includes(x)) sik.push(x); });
-    return sik.slice(0, 8).concat(havuz.filter((x) => x.tur === 'Eylemler')).slice(0, sinir);
-  }
-  const parca = q.split(/\s+/);
-  const bulunan = havuz.filter((x) => { const t = kucuk(x.ad + ' ' + x.yol); return parca.every((p) => t.includes(p)); });
-  bulunan.sort((a, b) => (kucuk(b.ad).startsWith(parca[0]) ? 1 : 0) - (kucuk(a.ad).startsWith(parca[0]) ? 1 : 0));
-  return bulunan.slice(0, sinir);
-}
-
-// Arama kaynağı (README): ≥2 karakter, 150 ms sonra; dönen işlev iptal eder.
-export function kaynakAra(kaynaklar, sorgu, kokenler, bitti) {
-  const q = String(sorgu || '').trim(), ac = new AbortController(), s = ac.signal;
-  if (q.length < 2 || !kaynaklar.length) return null;
-  const t = setTimeout(() => kaynaklar.forEach((k) => Promise.resolve().then(() => k.ara(q, s))
-    .then((r) => kaynakSonuc(r, k.ad, kokenler)).catch(() => null).then((r) => s.aborted || bitti(k, r))), KAYNAK_GECIKME);
-  return () => { clearTimeout(t); ac.abort(); };
-}
-export const kaynakSonuc = (l, tur, kokenler) => (Array.isArray(l) ? l : []).map((x) => x && {
-  tur, ad: metin(x.ad), yol: metin(x.yol), url: guvenliUrl(x.url, kokenler), simge: metin(x.simge || x.ad).charAt(0)
-}).filter((x) => x && x.ad && x.url).slice(0, KAYNAK_SINIRI);
-export const aramaBirlestir = (menu, kaynaklar, durum) => menu.concat(...kaynaklar.map((k) => durum.get(k.ad) || []));
-export const kaynakDurumu = (kaynaklar, durum) => kaynaklar.map((k) => (durum.get(k.ad) === 0 ? k.ad + ' aranıyor…'
-  : durum.get(k.ad) === null ? k.ad + ' alınamadı' : '')).filter(Boolean).join('. ');
 
 // Sekmeler: Genel bakış ilk ve kapatılamaz; sonra sabitler, sonra ötekiler (25 Kas 2026). Taşan en eski SABİT OLMAYAN düşer;
 // saklanan sekme yalnız aynı köken ve `izinli`.

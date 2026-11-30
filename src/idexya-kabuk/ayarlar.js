@@ -3,25 +3,11 @@
 // Ayar, içinde bulunduğu <idexya-kabuk> öğesinin doğrulanmış ayarından (kullanıcı, çıkış adresi, modül ayarları) okunur;
 // değişiklik kabuğun yöntemleriyle yapılır (gorunumYap, sabitle, darYap).
 import { OLCEK, OLCEK_YAZI, OLCEK_SATIR, olcekCoz, TEMA, TEMA_SIRASI, OS_ALANLARI, gorunumCoz, temaCoz, sinirBekle, saatMetni, saatOku, ayarDogrula } from './kabuk-cekirdek.js';
+import { D, h, oku, yaz, MQ } from './kabuk.js';
 
-const D = document;
-const oku = (k, v) => { try { const x = localStorage.getItem(k); return x === null ? v : JSON.parse(x); } catch (e) { return v; } };
-const yaz = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* gizli kip */ } };
-const MQ = matchMedia('(prefers-color-scheme: dark)'), AZ = matchMedia('(prefers-reduced-motion: reduce)');
+// Yardımcılar (h, oku, yaz, MQ) kabuk.js'ten gelir: Ayarlar sayfası kabuğun içinde çizilir, kabuk zaten yüklüdür (29 Kas 2026, küçültme).
+const AZ = matchMedia('(prefers-reduced-motion: reduce)');
 const MAC = /Mac|iP/.test(navigator.platform);
-
-function h(tag, a, ...c) {
-  const e = D.createElement(tag);
-  for (const k in a) {
-    const v = a[k];
-    if (v == null || v === false) continue;
-    if (k[0] === 'o' && k[1] === 'n') e.addEventListener(k.slice(2), v);
-    else if (k === 'class') e.className = v;
-    else e.setAttribute(k, v === true ? '' : v);
-  }
-  c.flat(3).forEach((x) => x != null && x !== false && e.append(x));
-  return e;
-}
 const ACIKLAMA = { acik: 'Her zaman açık', koyu: 'Her zaman koyu', sistem: 'Cihazının ayarını izler', zaman: 'Gündüz açık, gece koyu' };
 // Hazır düzenler: [ad, açıklama, değer, önizleme çizgisi]. Meta gibi = varsayılan.
 const DUZEN = [['Meta gibi', 'Varsayılan', { o: 100, yazi: 14, satir: 46, alt: true }, 5, 10], ['Daha çok veri', 'Sıkı satırlar', { o: 95, yazi: 13, satir: 38, alt: false }, 3, 6], ['Daha rahat', 'Büyük yazı', { o: 108, yazi: 15, satir: 54, alt: true }, 7, 15]];
