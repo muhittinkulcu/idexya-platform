@@ -41,6 +41,9 @@ if (process.argv.includes('--surum')) {
   await build({
     entryPoints: [path.join(KOK, 'src/scripts/yonetim/kabuk-giris.js')], bundle: true, format: 'iife', minify: true,
     target: ['chrome111', 'safari16.4', 'firefox115'], outfile: CIKTI, legalComments: 'none', logLevel: 'warning',
+    // Kabuk tembel CSS'i import.meta.url ile bulur; klasik betikte bu boştur ve kabuk bağlantı eklemez, CSS'i Yonetim.astro
+    // yükler (idexya-ortak#46). Uyarı beklenen durumdur.
+    logOverride: { 'empty-import-meta': 'silent' },
     banner: { js: '/* Idexya panel kabuğu: tools/panel-kabuk.mjs üretir, elle düzenlenmez. */' }
   });
   console.log(`panel kabuğu: public/panel-kabuk.js ${fs.statSync(CIKTI).size} bayt`);
