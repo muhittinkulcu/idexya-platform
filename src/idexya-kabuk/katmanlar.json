@@ -1138,7 +1138,7 @@
    "renk": "#2F55D4",
    "renkKoyu": "#7F9AF2",
    "ton": "#0D7F63",
-   "aciklama": "Sabah masası, analizler, öneri döngüsü ve asistan",
+   "aciklama": "Genel bakış, çalışma masası, değerlendirmeler, analizler ve öneri döngüsü",
    "gruplar": [
     {
      "baslik": "Yapay zekâ",
@@ -1147,11 +1147,31 @@
       {
        "ad": "Günlük",
        "url": "https://marketing.idexya.com/ai",
-       "aciklama": "Sabah masası ve uyarı merkezi.",
+       "aciklama": "Genel bakış, çalışma masası, değerlendirmeler ve uyarı merkezi.",
        "sayfalar": [
         {
-         "ad": "Sabah masası",
+         "ad": "Genel bakış",
          "url": "https://marketing.idexya.com/ai"
+        },
+        {
+         "ad": "Çalışma masası",
+         "url": "https://marketing.idexya.com/ai/desk"
+        },
+        {
+         "ad": "Değerlendirmeler",
+         "url": "https://marketing.idexya.com/ai/evaluations"
+        },
+        {
+         "ad": "Dosyalar",
+         "url": "https://marketing.idexya.com/ai/files"
+        },
+        {
+         "ad": "Gelecek ay planı",
+         "url": "https://marketing.idexya.com/ai/plan"
+        },
+        {
+         "ad": "Sabah özeti",
+         "url": "https://marketing.idexya.com/ai/morning"
         },
         {
          "ad": "Uyarı merkezi",

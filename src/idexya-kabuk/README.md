@@ -392,7 +392,7 @@ for f in kabuk.js kabuk-cekirdek.js kabuk-tembel.js ayarlar.js kabuk.css kabuk-t
 
 | Parça | Ne zaman yüklenir | Sınır | 29 Kas 2026 öncesi | Şimdi |
 |---|---|---|---|---|
-| `kabuk.js` + `kabuk-cekirdek.js` | her sayfada, ilk boyamada | ≤ 16 kB | 20.012 B (sınır 19 kB, kırıktı) | 16.350 B |
+| `kabuk.js` + `kabuk-cekirdek.js` | her sayfada, ilk boyamada | ≤ 16 kB | 20.012 B (sınır 19 kB, kırıktı) | 16.355 B |
 | `kabuk.css` | her sayfada, ilk boyamada | ≤ 9 kB | 10.018 B (sınır 10 kB) | 8.587 B |
 | `ayarlar.js` | yalnız Ayarlar sayfasında | ≤ 4,5 kB | 4.763 B (sınır 5 kB) | 4.556 B |
 | `kabuk-tembel.js` | boşta ya da ilk kullanımda | ≤ 5,5 kB | (yoktu) | 5.002 B |
