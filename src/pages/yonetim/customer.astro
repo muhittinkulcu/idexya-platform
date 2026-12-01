@@ -55,7 +55,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
 </dialog>
 <style is:global>
 .tk-pencere{max-width:560px;width:calc(100% - 32px);padding:22px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap, 5px);background:rgb(var(--card));color:var(--tx);box-sizing:border-box}
-.tk-pencere::backdrop{background:rgba(0,37,89,.35)}
+.tk-pencere::backdrop{background:color-mix(in srgb,var(--tx) 35%,transparent)}
 .tk-birak{position:relative;display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;padding:22px;border:2px dashed rgb(var(--line));border-radius:var(--ik-yaricap, 5px);background:var(--card2);color:var(--tx2);cursor:pointer}
 .tk-birak b{color:var(--head)}.tk-birak[data-ustunde]{border-color:var(--brand);background:var(--tint)}.tk-birak:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .tk-iki{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
@@ -63,7 +63,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
 .tk-tablo th{text-align:left;color:var(--tx2);font-weight:500;font-size:12px;padding:8px 10px;border-bottom:1px solid rgb(var(--line))}
 .tk-tablo td{padding:12px 16px;border-bottom:1px solid rgb(var(--line));vertical-align:middle}
 .tk-tablo .sayi{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.tk-kaynak{font-size:11.5px;color:var(--tx2);border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap, 5px);padding:1px 6px;white-space:nowrap}
+.tk-kaynak{font-size:12px;color:var(--tx2);border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap, 5px);padding:1px 6px;white-space:nowrap}
 .tk-menu{position:relative;display:inline-block}.tk-menu summary{list-style:none}.tk-menu summary::-webkit-details-marker{display:none}
 .tk-menu-ic{position:absolute;right:0;top:calc(100% + 4px);z-index:20;min-width:200px;display:flex;flex-direction:column;gap:2px;padding:6px;background:rgb(var(--card));border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap, 5px);box-shadow:0 20px 40px -18px var(--shadow)}
 .tk-menu-ic button{text-align:left;padding:8px 10px;border:0;border-radius:var(--ik-yaricap, 5px);background:transparent;color:var(--tx);font:inherit;font-size:13px;cursor:pointer}
@@ -76,7 +76,8 @@ import Yonetim from '../../layouts/Yonetim.astro';
   const id = new URLSearchParams(location.search).get('id') || '';
   const ust = document.querySelector('[data-ust]'), bilgi = document.querySelector('[data-bilgi]'), gunluk = document.querySelector('[data-gunluk]');
   const TUR = [['not', 'Not'], ['gorusme', 'Görüşme'], ['eposta', 'E-posta'], ['gorev', 'Görev']];
-  const TUR_RENK = { talep: '#1F4E8C', sistem: '#5F574F', not: '#B84406', gorusme: '#176041', eposta: '#6B3FA0', gorev: '#7A4E00', teklif: '#B84406' };
+  // Zaman çizelgesi noktaları ortak renklerden (19. tur, 1 Ara 2026); turuncu yalnız ana eylemde kalır.
+  const TUR_RENK = { talep: 'var(--info)', sistem: 'var(--tx3)', not: 'var(--warn)', gorusme: 'var(--ok)', eposta: 'rgb(var(--k-mor))', gorev: 'var(--warn)', teklif: 'var(--acc)' };
   let tur = 'not', m = null;
 
   function turCiz() {
@@ -90,7 +91,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
     document.querySelectorAll('[data-baslik]').forEach((b) => (b.textContent = ad));
     const asamaSatiri = el('div', { role: 'group', 'aria-label': 'Aşama', style: 'display: flex; gap: 6px; flex-wrap: wrap' }, ASAMALAR.map((a) => el('button', {
       type: 'button', class: 'dugme kucuk', 'aria-pressed': String(a.k === m.asama),
-      style: a.k === m.asama ? 'background: var(--fill); border-color: var(--fill); color: #FFFFFF' : '',
+      style: a.k === m.asama ? 'background: var(--tint); border-color: var(--btnline); color: var(--tintx); font-weight: 600' : '',
       onclick: async (o) => {
         if (a.k === m.asama) return;
         o.currentTarget.disabled = true;
@@ -99,6 +100,8 @@ import Yonetim from '../../layouts/Yonetim.astro';
     }, a.ad)));
     const iletisim = [m.ad && m.firma ? m.ad : null, m.eposta, m.telefon, m.kaynak ? 'Kaynak: ' + (KAYNAK[m.kaynak] || (m.kaynak === 'elle' ? 'Elle eklendi' : m.kaynak)) : null, 'Değer: ' + para(m.deger)].filter(Boolean).join(' · ');
     const yeniMi = prm('mevcut') === '1';
+    // Bant başlığı müşterinin adı olur (19. tur); kart yüklenene kadar "Müşteri kartı" yazar.
+    const bantBaslik = document.querySelector('h1 [data-baslik]'); if (bantBaslik && (m.firma || m.ad)) bantBaslik.textContent = m.firma || m.ad;
     ust.replaceChildren(
       yeniMi ? el('div', { class: 'uyari bilgi', role: 'status' }, 'Bu e-posta veya telefonla kayıtlı bir müşteri zaten vardı; yeni kart açılmadı, mevcut kart açıldı.') : '',
       m.arsiv ? el('div', { class: 'uyari', role: 'status', style: 'display: flex; gap: 10px; align-items: center; flex-wrap: wrap' },
@@ -113,7 +116,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
     ['firma', 'ad', 'eposta', 'telefon', 'sektor', 'paket'].forEach((k) => (bilgi.elements[k].value = m[k] || ''));
     bilgi.elements.deger.value = m.deger ?? '';
     gunluk.replaceChildren(...(veri.kayitlar.length ? veri.kayitlar.map((k) => el('li', { style: 'display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid rgb(var(--line))' },
-      el('span', { 'aria-hidden': 'true', style: `flex: none; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: ${TUR_RENK[k.tur] || '#5F574F'}` }),
+      el('span', { 'aria-hidden': 'true', style: `flex: none; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: ${TUR_RENK[k.tur] || 'var(--tx3)'}` }),
       el('div', { style: 'flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px' },
         el('div', { style: 'display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap' }, el('strong', { style: 'color: var(--head)' }, k.baslik), el('span', { style: 'font-size: 12px; color: var(--tx2)' }, tarih(k.zaman) + ' · ' + k.kim)),
         k.detay ? el('span', { style: 'white-space: pre-wrap; overflow-wrap: anywhere' }, k.detay) : '')))

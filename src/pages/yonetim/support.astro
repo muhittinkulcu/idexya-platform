@@ -63,7 +63,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
             el('div', { style: 'white-space: pre-wrap; overflow-wrap: anywhere' }, m.metin)))),
         el('label', { style: 'display: flex; flex-direction: column; gap: 6px; font-weight: 500' }, 'Yanıt', metin),
         el('div', { style: 'display: flex; gap: 8px; flex-wrap: wrap' },
-          el('button', { type: 'button', class: 'dugme ana', onclick: (o) => gonder(false, o.currentTarget) }, 'Yanıtla'),
+          el('button', { type: 'button', class: 'dugme', onclick: (o) => gonder(false, o.currentTarget) }, 'Yanıtla'),
           el('button', { type: 'button', class: 'dugme', onclick: (o) => gonder(true, o.currentTarget) }, 'Yanıtla ve kapat'),
           t.durum === 'kapali' ? el('button', { type: 'button', class: 'dugme', onclick: (o) => durumDegis('acik', o.currentTarget) }, 'Yeniden aç')
             : el('button', { type: 'button', class: 'dugme', onclick: (o) => durumDegis('kapali', o.currentTarget) }, 'Yanıtsız kapat')));

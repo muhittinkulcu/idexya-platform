@@ -3,22 +3,14 @@ import Yonetim from '../../layouts/Yonetim.astro';
 // Haftalık bülten editörü (worker/haftalik-bulten.js). Maddeler taslak girer; yalnız onaylananlar sayı yayınlandığında sitede görünür.
 ---
 <Yonetim aktif="haftalik-bulten" aciklama="AI ve dijital pazarlama gelişmelerini haftalık sayılar halinde derleyin. Araştırma taslakları buraya düşer; maddeleri inceleyip onayladığınızda ve sayıyı yayınladığınızda /tr/bulten/ sayfasında görünür.">
+<Fragment slot="eylemler"><a class="dugme" href="/tr/bulten/" target="_blank" rel="noopener">Sitede aç ↗</a><button type="button" class="dugme ana" data-yeni-sayi>Geçen haftanın sayısı</button></Fragment>
 <div class="hb-y" data-kok>
-  <div class="hb-y-ust">
-    <div role="tablist" aria-label="Görünüm" class="hb-y-sekme" data-sekmeler></div>
-    <span class="hb-y-bosluk"></span>
-    <a class="dugme" href="/tr/bulten/" target="_blank" rel="noopener">Sitede aç ↗</a>
-    <button type="button" class="dugme birincil" data-yeni-sayi>+ Geçen haftanın sayısı</button>
-  </div>
+  <div role="tablist" aria-label="Görünüm" data-sekmeler style="display: flex; gap: 4px; padding: 4px; border-radius: var(--ik-yaricap, 5px); background: var(--card2)"></div>
   <div data-gorunum></div>
 </div>
 <style is:global>
   .hb-y{display:flex;flex-direction:column;gap:16px}
   .hb-y-ust{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.hb-y-bosluk{flex:1}
-  .hb-y-sekme{display:flex;gap:4px;padding:4px;border-radius:var(--ik-yaricap, 5px);background:var(--track,var(--card2))}
-  .hb-y-sekme button{min-height:34px;padding:0 14px;border:0;border-radius:var(--ik-yaricap, 5px);background:transparent;color:var(--tx2);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
-  .hb-y-sekme button[aria-selected=true]{background:rgb(var(--card));color:var(--head);box-shadow:0 1px 3px var(--shadow)}
-  .dugme.birincil{background:var(--fill);border-color:var(--fill);color:#fff}
   .hb-y-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
   .hb-y-sayi{display:flex;flex-direction:column;gap:8px;padding:18px}
   .hb-y-sayi small{color:var(--acc);font-weight:500}.hb-y-sayi b{font-size:17px;color:var(--head);line-height:1.3}
@@ -28,7 +20,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
   .hb-y-editor{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;align-items:start}
   .hb-y-yan{position:sticky;top:90px;display:flex;flex-direction:column;gap:12px;padding:16px}
   .hb-y-yan h3{margin:0;font-size:14px;color:var(--head)}
-  .hb-y-sayac{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.hb-y-sayac div{padding:10px;border-radius:var(--ik-yaricap, 5px);background:var(--card2);text-align:center}.hb-y-sayac b{display:block;font-size:22px;color:var(--head)}.hb-y-sayac span{font-size:11.5px;color:var(--tx2)}
+  .hb-y-sayac{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.hb-y-sayac div{padding:10px;border-radius:var(--ik-yaricap, 5px);background:var(--card2);text-align:center}.hb-y-sayac b{display:block;font-size:22px;color:var(--head)}.hb-y-sayac span{font-size:12px;color:var(--tx2)}
   .hb-y-suzgec{display:flex;flex-wrap:wrap;gap:6px}
   .hb-y-cip{min-height:30px;padding:0 10px;border-radius:var(--ik-yaricap, 5px);border:1px solid rgb(var(--line));background:rgb(var(--card));color:var(--tx2);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer}
   .hb-y-cip[aria-pressed=true]{background:var(--tint);border-color:var(--btnline);color:var(--tintx)}
@@ -59,7 +51,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
   const DURUM = { taslak: 'Taslak', onayli: 'Onaylı', cikarildi: 'Çıkarıldı' };
   const GUVEN = { 'tek-kaynak': 'Yalnız ikincil kaynak', 'tarih-belirsiz': 'Tarih belirsiz' };
   let veri = null, sekme = 'sayilar', acik = null, suzgec = 'hepsi', duzenlenen = null, kreatif = false;
-  const konuAl = (id) => veri.konular.find((k) => k.id === id) || { ad: id, renk: '#888' };
+  const konuAl = (id) => veri.konular.find((k) => k.id === id) || { ad: id, renk: 'var(--tx3)' };
   const gunYaz = (g) => (g ? g.split('-').reverse().join('.') : '—');
 
   async function yukle() {
@@ -82,7 +74,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
       el('div', { class: 'hb-y-ilerle', title: `${s.onayli}/${s.madde} onaylı` }, el('i', { style: `width:${s.madde ? Math.round(s.onayli / s.madde * 100) : 0}%` })),
       el('div', { class: 'hb-y-satir' }, `${s.madde} madde · ${s.onayli} onaylı`, s.yayin_zamani ? ` · yayın ${tarih(s.yayin_zamani)}` : ''),
       el('div', { class: 'hb-y-eylem' },
-        el('button', { type: 'button', class: 'dugme kucuk birincil', onclick: () => sayiAc(s.id) }, 'Aç ve düzenle'),
+        el('button', { type: 'button', class: 'dugme kucuk', onclick: () => sayiAc(s.id) }, 'Aç ve düzenle'),
         el('a', { class: 'dugme kucuk', href: `/tr/bulten/${s.slug}/?onizleme=1`, target: '_blank', rel: 'noopener' }, 'Önizle ↗'))))));
   }
 
@@ -100,7 +92,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
       try { await api('haftalik-bulten/sayi/' + sayi.id, { baslik: baslik.value, ozet: ozet.value }); genelHata(''); await yukle(); } catch (h) { genelHata(h.message); }
     } }, 'Başlık ve özeti kaydet');
     const yayinda = sayi.durum === 'yayinda';
-    const yayin = el('button', { type: 'button', class: 'dugme ' + (yayinda ? '' : 'birincil'), onclick: async () => {
+    const yayin = el('button', { type: 'button', class: 'dugme ' + (yayinda ? '' : 'ana'), onclick: async () => {
       const ileti = yayinda ? 'Bu sayı sitede yayından kaldırılsın mı?' : `Sayı #${sayi.no} yayınlansın mı? Yalnız onaylı ${say('onayli')} madde sitede görünecek.`;
       if (!confirm(ileti)) return;
       try { await api(`haftalik-bulten/sayi/${sayi.id}/durum`, { durum: yayinda ? 'taslak' : 'yayinda' }); genelHata(''); await yukle(); } catch (h) { genelHata(h.message); }
@@ -127,7 +119,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
         el('div', { class: 'hb-y-ust' },
           el('div', { class: 'hb-y-suzgec' }, ...[['hepsi', `Tümü ${maddeler.length}`], ['taslak', `Taslak ${say('taslak')}`], ['onayli', `Onaylı ${say('onayli')}`], ['cikarildi', `Çıkarılan ${say('cikarildi')}`]].map(([k, a]) => el('button', { type: 'button', class: 'hb-y-cip', 'aria-pressed': String(suzgec === k), onclick: () => { suzgec = k; ciz(); } }, a))),
           el('span', { class: 'hb-y-bosluk' }), topluOnay, iceAktar(sayi),
-          el('button', { type: 'button', class: 'dugme kucuk birincil', onclick: () => { duzenlenen = 'yeni'; ciz(); } }, '+ Madde ekle')),
+          el('button', { type: 'button', class: 'dugme kucuk ana', onclick: () => { duzenlenen = 'yeni'; ciz(); } }, '+ Madde ekle')),
         akis),
       el('aside', { class: 'kart hb-y-yan' },
         el('h3', {}, 'Yayın durumu'),
@@ -166,7 +158,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
       el('div', { class: 'hb-y-kaynak' }, ...kaynak.map((x) => el('a', { href: x.url, target: '_blank', rel: 'noopener' }, (x.ad || x.url) + ' ↗'))),
       m.not_ ? el('div', { class: 'hb-y-not' }, 'Editör notu: ' + m.not_) : null,
       el('div', { class: 'hb-y-eylem' },
-        m.durum !== 'onayli' ? el('button', { type: 'button', class: 'dugme kucuk birincil', onclick: () => durumDegis('onayli') }, '✓ Onayla') : el('button', { type: 'button', class: 'dugme kucuk', onclick: () => durumDegis('taslak') }, 'Onayı geri al'),
+        m.durum !== 'onayli' ? el('button', { type: 'button', class: 'dugme kucuk', onclick: () => durumDegis('onayli') }, '✓ Onayla') : el('button', { type: 'button', class: 'dugme kucuk', onclick: () => durumDegis('taslak') }, 'Onayı geri al'),
         el('button', { type: 'button', class: 'dugme kucuk', onclick: () => { duzenlenen = m.id; ciz(); } }, 'Düzenle'),
         m.durum !== 'cikarildi' ? el('button', { type: 'button', class: 'dugme kucuk', onclick: () => durumDegis('cikarildi') }, 'Bu sayıdan çıkar') : null,
         el('button', { type: 'button', class: 'dugme kucuk', onclick: async () => { if (!confirm('Madde kalıcı olarak silinsin mi?')) return; try { await api(`haftalik-bulten/madde/${m.id}/sil`, {}); await yukle(); } catch (h) { genelHata(h.message); } } }, 'Sil')));
@@ -205,7 +197,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
         el('label', { class: 'alan tam' }, 'Ne anlama geliyor?', f.ne_anlama),
         el('div', { class: 'alan tam' }, 'Kaynaklar (ilki birincil kaynak olmalı)', kaynakKutu),
         el('label', { class: 'alan tam' }, 'Editör notu', f.not)),
-      el('div', { class: 'hb-y-eylem' }, el('button', { type: 'button', class: 'dugme birincil', onclick: kaydet }, 'Kaydet'), el('button', { type: 'button', class: 'dugme', onclick: () => { duzenlenen = null; ciz(); } }, 'Vazgeç')));
+      el('div', { class: 'hb-y-eylem' }, el('button', { type: 'button', class: 'dugme ana', onclick: kaydet }, 'Kaydet'), el('button', { type: 'button', class: 'dugme', onclick: () => { duzenlenen = null; ciz(); } }, 'Vazgeç')));
   }
 
   function konularCiz() {

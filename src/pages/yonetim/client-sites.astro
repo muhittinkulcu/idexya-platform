@@ -14,7 +14,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
 <form class="kart ss-form" data-form novalidate>
   <label class="alan">Müşteri<select name="musteri_id" data-musteri required><option value="">Müşteri seçin</option></select></label>
   <label class="alan">Site adresi<input name="adres" type="url" required placeholder="https://www.ornek.com/" autocomplete="off"></label>
-  <button type="submit" class="dugme ana" style="min-height: 42px">Siteyi ekle</button>
+  <button type="submit" class="dugme ana" style="min-height:36px">Siteyi ekle</button>
   <span role="status" data-form-durum style="grid-column: 1 / -1; font-size: 14px; color: var(--err)"></span>
 </form>
 <div style="display: flex; justify-content: flex-end"><button type="button" class="dugme kucuk" data-arsiv aria-pressed="false">Arşivi göster</button></div>
@@ -60,14 +60,14 @@ import Yonetim from '../../layouts/Yonetim.astro';
             el('span', { style: 'display: flex; gap: 8px; align-items: center; flex-wrap: wrap', 'data-toplu-yer': '' },
               el('a', { href: h.adres, target: '_blank', rel: 'noopener noreferrer', style: 'font-weight: 500; font-size: 16px; overflow-wrap: anywhere' }, new URL(h.adres).hostname + ' ↗'),
               el('span', { class: 'cip ' + d[1] }, d[0]), h.arsiv ? el('span', { class: 'cip' }, 'Arşivde') : h.aktif ? null : el('span', { class: 'cip' }, 'Durduruldu'),
-              ...(etiketler[h.id] || []).map((e) => el('span', { class: 'cip', style: 'font-size: 11px' }, e))),
+              ...(etiketler[h.id] || []).map((e) => el('span', { class: 'cip', style: 'font-size:12px' }, e))),
             // Müşteri adı müşteri kartına gider; diğer değerlerin ayrıntı sayfası yok, düz metin kalır.
             el('span', { style: 'font-size: 13px; color: var(--tx2)' }, h.musteri_id ? el('a', { href: '/customer?id=' + encodeURIComponent(h.musteri_id) }, musteriAd) : musteriAd, ' · ', [
               s ? `son kontrol ${tarih(s.zaman)}` : 'henüz kontrol edilmedi',
               s && s.http ? `HTTP ${s.http} · ${sure(s.sure)}` : null,
               h.alan_bitis ? `alan adı bitişi ${h.alan_bitis.split('-').reverse().join('.')}${gun !== null ? ` (${gun} gün)` : ''}` : null].filter(Boolean).join(' · '))),
           el('span', { style: 'display: flex; gap: 6px; flex-wrap: wrap' },
-            el('button', { type: 'button', class: 'dugme ana kucuk', onclick: (o) => islem(h, 'kontrol', o.currentTarget) }, 'Şimdi kontrol et'),
+            el('button', { type: 'button', class: 'dugme kucuk', onclick: (o) => islem(h, 'kontrol', o.currentTarget) }, 'Şimdi kontrol et'),
             h.arsiv ? null : el('button', { type: 'button', class: 'dugme kucuk', onclick: (o) => islem(h, h.aktif ? 'durdur' : 'baslat', o.currentTarget) }, h.aktif ? 'Durdur' : 'Başlat'),
             h.arsiv ? null : el('button', { type: 'button', class: 'dugme kucuk', onclick: (o) => islem(h, 'arsivle', o.currentTarget) }, 'Arşivle'))),
         s && s.sorunlar.length ? el('ul', { class: 'ss-liste' }, ...s.sorunlar.map((x) => el('li', { style: `color: ${x.onem === 'kritik' ? 'var(--err)' : 'var(--warn)'}` }, x.metin))) : s ? el('span', { style: 'font-size: 14px; color: var(--ok)' }, 'Sorun bulunmadı.') : null,

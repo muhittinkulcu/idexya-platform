@@ -17,11 +17,12 @@
 <style is:global>
 :root{--tx:#16181B;--tx2:#5E6166;--line:#E2DDD5;--brand:#F07A23;--acc:#B84406;--head:#002559}
 *{box-sizing:border-box}
-html,body{margin:0;background:#EEEAE4;color:var(--tx);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.5}
+html,body{margin:0;background:#F6F7F9;color:var(--tx);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.5}
 [hidden]{display:none!important}
-.arac{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 16px;background:rgba(238,234,228,.95);border-bottom:1px solid var(--line)}
+.arac{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 16px;background:rgba(255,255,255,.96);border-bottom:1px solid #E6E9EE}
 .arac span{font-size:13px;color:var(--tx2)}
-.dugme{min-height:40px;display:inline-flex;align-items:center;justify-content:center;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:#FFFFFF;color:var(--tx);font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+/* Ekrandaki araç çubuğu IDOS ölçüsünde (19. tur, 1 Ara 2026); A4 belgenin kendi düzeni değişmez. */
+.dugme{min-height:36px;font-size:13.5px;display:inline-flex;align-items:center;justify-content:center;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:#FFFFFF;color:var(--tx);font:inherit;font-weight:500;cursor:pointer;text-decoration:none}
 .dugme.ana{border:0;background:var(--acc);color:#FFFFFF}
 .dugme:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 .hata{max-width:210mm;margin:16px auto;padding:12px 14px;border-radius:14px;background:#FBE2DF;color:#A62A20}

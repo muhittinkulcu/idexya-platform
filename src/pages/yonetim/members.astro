@@ -4,7 +4,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
 <Yonetim baslik="Üyeler ve yetkiler" aktif="uyeler" yol="Üyelik" aciklama="Siteden gelen üyelik talepleri burada onaylanır. Her üyeye hangi bölümün hangi yetkiyle açılacağını tek tek seçersiniz; onaysız üye hiçbir bölüm görmez. Üyelik yönetim paneline ve IDOS'a erişim vermez.">
 <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
 <div role="tablist" aria-label="Üye durumu" data-sekmeler style="display: flex; gap: 4px; padding: 4px; border-radius: var(--ik-yaricap, 5px); background: var(--card2); border: 1px solid rgb(var(--line)); flex-wrap: wrap"></div>
-<label style="flex: 1 1 240px; display: flex"><span style="position: absolute; left: -10000px">Üye ara</span><input type="search" data-ara placeholder="Ad, e-posta veya firma ara…" style="flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 1px solid rgb(var(--line)); border-radius: var(--ik-yaricap, 5px); background: rgb(var(--card)); color: var(--tx); font: inherit"></label>
+<label style="flex: 1 1 240px; display: flex"><span style="position: absolute; left: -10000px">Üye ara</span><input type="search" data-ara placeholder="Ad, e-posta veya firma ara…" style="flex: 1; min-width: 0; min-height:36px; padding: 0 12px; border: 1px solid rgb(var(--line)); border-radius: var(--ik-yaricap, 5px); background: rgb(var(--card)); color: var(--tx); font: inherit"></label>
 </div>
 <div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start">
 <section aria-label="Üye listesi" class="kart" data-liste style="flex: 2 1 340px; overflow: hidden"></section>
@@ -66,9 +66,9 @@ import Yonetim from '../../layouts/Yonetim.astro';
         el('option', { value: '' }, 'Kapalı'), Object.entries(katalog.yetkiler).map(([k, ad]) => el('option', { value: k, selected: atanan[md.k] && atanan[md.k].yetki === k }, ad)));
       secimler[md.k] = sec;
       return el('div', { style: 'display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid rgb(var(--line))' },
-        el('span', { style: 'display: flex; flex-direction: column; min-width: 0; flex: 1 1 220px' }, el('strong', { style: 'color: var(--head)' }, md.ad, md.hazir ? '' : el('span', { style: 'margin-left: 8px; font-size: 11px; font-weight: 500; color: var(--tx2)' }, 'Yakında')), el('span', { style: 'font-size: 12px; color: var(--tx2)' }, md.aciklama + (atanan[md.k] ? ` · ${tarih(atanan[md.k].verildi)} tarihinde açıldı` : ''))), sec);
+        el('span', { style: 'display: flex; flex-direction: column; min-width: 0; flex: 1 1 220px' }, el('strong', { style: 'color: var(--head)' }, md.ad, md.hazir ? '' : el('span', { style: 'margin-left: 8px; font-size:12px; font-weight: 500; color: var(--tx2)' }, 'Yakında')), el('span', { style: 'font-size: 12px; color: var(--tx2)' }, md.aciklama + (atanan[md.k] ? ` · ${tarih(atanan[md.k].verildi)} tarihinde açıldı` : ''))), sec);
     });
-    const modulKaydet = el('button', { type: 'button', class: 'dugme ana', onclick: async (o) => {
+    const modulKaydet = el('button', { type: 'button', class: 'dugme', onclick: async (o) => {
       const istek = Object.fromEntries(Object.entries(secimler).map(([k, s]) => [k, s.value || null]));
       o.currentTarget.disabled = true;
       try { const r = await api(`uyeler/${encodeURIComponent(u.id)}/moduller`, { moduller: istek }); await yenile(r.degisen.length ? 'Yetkiler kaydedildi.' : 'Değişiklik yok.'); } catch (h) { bildir('Kaydedilemedi: ' + h.message, 'hata'); o.currentTarget.disabled = false; }
@@ -93,8 +93,8 @@ import Yonetim from '../../layouts/Yonetim.astro';
     const baslik = (t) => el('h3', { style: 'margin: 0; font-size: 15px; color: var(--head)' }, t);
     ayr.replaceChildren(
       el('div', { style: 'display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap' }, el('strong', { style: 'font-size: 18px; color: var(--head)' }, u.ad), el('span', { class: 'cip ' + CIP[u.durum], style: 'align-self: flex-start' }, katalog.durumlar[u.durum])),
-      el('div', { style: 'display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; font-size: 13px' }, bilgiler.map(([a, d]) => el('div', { style: 'padding: 10px 12px; border-radius: var(--ik-yaricap, 5px); background: var(--card2); display: flex; flex-direction: column; min-width: 0' }, el('span', { style: 'font-size: 11px; color: var(--tx2)' }, a), el('span', { style: 'font-weight: 500; overflow-wrap: anywhere' }, d)))),
-      u.neden ? el('div', { style: 'padding: 12px 14px; border-radius: var(--ik-yaricap, 5px); border: 1px solid rgb(var(--line)); white-space: pre-wrap; overflow-wrap: anywhere' }, el('span', { style: 'display: block; font-size: 11px; color: var(--tx2)' }, 'Üyelik nedeni'), u.neden) : '',
+      el('div', { style: 'display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; font-size: 13px' }, bilgiler.map(([a, d]) => el('div', { style: 'padding: 10px 12px; border-radius: var(--ik-yaricap, 5px); background: var(--card2); display: flex; flex-direction: column; min-width: 0' }, el('span', { style: 'font-size:12px; color: var(--tx2)' }, a), el('span', { style: 'font-weight: 500; overflow-wrap: anywhere' }, d)))),
+      u.neden ? el('div', { style: 'padding: 12px 14px; border-radius: var(--ik-yaricap, 5px); border: 1px solid rgb(var(--line)); white-space: pre-wrap; overflow-wrap: anywhere' }, el('span', { style: 'display: block; font-size:12px; color: var(--tx2)' }, 'Üyelik nedeni'), u.neden) : '',
       dugmeler.length ? el('div', { style: 'display: flex; gap: 8px; flex-wrap: wrap' }, dugmeler) : '',
       mesaj,
       el('div', { style: 'display: flex; flex-direction: column' }, baslik('Açık bölümler ve yetkiler'), u.durum !== 'onayli' ? el('span', { style: 'font-size: 12px; color: var(--warn); padding-top: 4px' }, 'Üye onaylanmadan seçilen bölümler ona görünmez.') : '', modulSatir, el('div', { style: 'padding-top: 10px' }, modulKaydet)),

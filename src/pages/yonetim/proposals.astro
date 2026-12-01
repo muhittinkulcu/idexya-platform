@@ -158,9 +158,9 @@ import Yonetim from '../../layouts/Yonetim.astro';
     }
     const bloklar = teklifBloklari(t);
     const ileri = new Date(Date.now() + 3 * 3600000 + 30 * 86400000).toISOString().slice(0, 10);
-    const vade = el('input', { type: 'date', value: ileri, 'aria-label': 'Vade tarihi', style: 'min-height: 38px; padding: 0 10px; border: 1px solid rgb(var(--line)); border-radius: var(--ik-yaricap, 5px); background: rgb(var(--card)); color: var(--tx); font: inherit' });
+    const vade = el('input', { type: 'date', value: ileri, 'aria-label': 'Vade tarihi', style: 'min-height:36px; padding: 0 10px; border: 1px solid rgb(var(--line)); border-radius: var(--ik-yaricap, 5px); background: rgb(var(--card)); color: var(--tx); font: inherit' });
     return el('span', { style: 'display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap' }, vade,
-      el('button', { type: 'button', class: 'dugme ana', onclick: async (o) => {
+      el('button', { type: 'button', class: 'dugme', onclick: async (o) => {
         const vadeMetni = vade.value ? 'vadesi ' + gun(vade.value) : 'vadesiz';
         const soru = bloklar.length > 1
           ? `${t.no} için muhasebeye ${vadeMetni} iki ayrı bekleyen gelir kaydı eklensin mi?\n\n` + bloklar.map((b) => `· ${GELIR_ETIKET[b.tur]}: ${tutar(b.toplam)} (KDV dâhil)`).join('\n') + '\n\nİki tutar toplanmaz; her biri ayrı kayıt olur.'
@@ -249,7 +249,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
         secici.kutu, adKutu, turKutu,
         el('label', { class: 'alan', style: 'flex: 1 1 90px; min-width: 0' }, 'Adet', g('adet', 'number', k.adet ?? 1, { min: '0.01', step: '0.01', inputmode: 'decimal' })),
         el('label', { class: 'alan', style: 'flex: 1 1 130px; min-width: 0' }, 'Birim fiyat (TL)', fiyat),
-        el('div', { style: 'flex: 1 1 120px; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: var(--head)' }, 'Tutar', el('span', { 'data-tutar': '', style: 'min-height: 42px; display: flex; align-items: center; font-weight: 500; font-variant-numeric: tabular-nums' }, tutar(0))),
+        el('div', { style: 'flex: 1 1 120px; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: var(--head)' }, 'Tutar', el('span', { 'data-tutar': '', style: 'min-height:36px; display: flex; align-items: center; font-weight: 500; font-variant-numeric: tabular-nums' }, tutar(0))),
         el('button', { type: 'button', class: 'dugme kucuk', 'data-kaldir': '', onclick: () => { li.remove(); kalemDegisti(); } }, 'Kaldır')),
       turEtiket,
       el('label', { class: 'alan' }, 'Açıklama (isteğe bağlı)', el('textarea', { name: 'aciklama', rows: '2', maxlength: '1000', style: 'resize: vertical', placeholder: 'Kapsam, süre, teslim edilecekler…' }, k.aciklama || '')));
