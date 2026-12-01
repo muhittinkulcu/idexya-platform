@@ -13,7 +13,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
   async function yukle() {
     let r;
     try { r = await api('yedek'); genelHata(''); } catch (h) { genelHata('Yedek bilgisi alınamadı: ' + h.message); return; }
-    const al = el('button', { type: 'button', class: 'dugme ana', disabled: !r.kurulu, onclick: async (o) => {
+    const al = el('button', { type: 'button', class: 'dugme', disabled: !r.kurulu, onclick: async (o) => {
       const d = o.currentTarget; d.disabled = true; d.textContent = 'Yedek alınıyor…';
       try { await api('yedek/al', {}); await yukle(); } catch (h) { genelHata(h.message); d.disabled = false; d.textContent = 'Şimdi yedek al'; }
     } }, 'Şimdi yedek al');

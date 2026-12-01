@@ -7,9 +7,10 @@ import Yonetim from '../../layouts/Yonetim.astro';
 import BannerStil from '../../components/BannerStil.astro';
 ---
 <Yonetim baslik="Banner stüdyosu" aktif="bannerlar" yol="Web sitesi" aciklama="Sitedeki duyuru şeritlerini, görsel bannerları, açılır pencereleri ve köşe kutularını buradan oluşturun. Kaydettiğiniz değişiklik en geç bir dakika içinde sitede görünür; yeniden yayınlama gerekmez.">
+<Fragment slot="eylemler"><button type="button" class="dugme ana" data-yeni>Yeni banner</button></Fragment>
 <BannerStil />
 <div data-gorunum="liste">
-  <div class="bs-kpi" data-kpi></div>
+  <div class="kpi-sira" data-kpi></div>
   <section class="kart bs-harita-kart" aria-labelledby="bs-h">
     <div class="bs-bas"><h2 id="bs-h">Sitedeki yerleşim</h2><span>Bir alana tıklayınca o alandaki bannerlar listelenir.</span></div>
     <div class="bs-harita" data-harita></div>
@@ -18,7 +19,6 @@ import BannerStil from '../../components/BannerStil.astro';
     <div class="bs-cipler" role="group" aria-label="Türe göre süz" data-tur-suz></div>
     <select data-durum-suz aria-label="Duruma göre süz"><option value="">Bütün durumlar</option><option value="yayinda">Yayında</option><option value="zamanli">Zamanlanmış</option><option value="taslak">Taslak</option><option value="duraklatildi">Duraklatıldı</option><option value="bitti">Süresi doldu</option></select>
     <input type="search" data-ara placeholder="Banner ara…" aria-label="Banner ara">
-    <button type="button" class="dugme ana" data-yeni>+ Yeni banner</button>
   </div>
   <div data-liste class="bs-liste"></div>
 </div>
@@ -169,7 +169,7 @@ import BannerStil from '../../components/BannerStil.astro';
     const say = (k) => tum.filter((b) => durumKodu(b) === k).length;
     const g = tum.reduce((t, b) => t + b.istatistik.gosterim, 0), tk = tum.reduce((t, b) => t + b.istatistik.tiklama, 0);
     $('[data-kpi]').replaceChildren(...[['Yayında', say('yayinda')], ['Zamanlanmış', say('zamanli')], ['Taslak', say('taslak')], ['Gösterim (30 gün)', g.toLocaleString('tr-TR')], ['Tıklama (30 gün)', tk.toLocaleString('tr-TR')], ['Tıklama oranı', g ? (tk / g * 100).toFixed(1).replace('.', ',') + '%' : '—']]
-      .map(([a, n]) => el('div', { class: 'kart' }, el('span', {}, a), el('b', {}, String(n)))));
+      .map(([a, n]) => el('div', { class: 'kpi' }, el('span', { class: 'kpi-ad' }, a), el('b', {}, String(n)))));
     $('[data-tur-suz]').replaceChildren(...[['', 'Tümü'], ...Object.entries(TUR).map(([k, v]) => [k, v.ad])].map(([k, a]) => el('button', { type: 'button', 'aria-pressed': String(suzTur === k), onclick: () => { suzTur = k; suzKonum = ''; ozetCiz(); listeCiz(); } }, a, el('small', {}, String(k ? tum.filter((b) => b.tur === k).length : tum.length)))));
     // Yerleşim haritası
     const aktif = (k) => tum.filter((b) => b.konum === k && ['yayinda', 'zamanli'].includes(durumKodu(b))).length;
@@ -378,15 +378,13 @@ import BannerStil from '../../components/BannerStil.astro';
 </script>
 
 <style is:global>
-  .bs-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
-  .bs-kpi .kart{padding:14px 16px;display:flex;flex-direction:column;gap:4px}.bs-kpi span{font-size:12.5px;color:var(--tx2)}.bs-kpi b{font-size:24px;color:var(--head)}
   .bs-bas{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}.bs-bas h2{margin:0;font-size:16px;color:var(--head)}.bs-bas span{font-size:13px;color:var(--tx2)}
   .bs-harita-kart{padding:18px;margin-bottom:16px}
   .bs-harita{display:flex;justify-content:center}
   .bs-sayfa{position:relative;width:min(560px,100%);padding:10px 10px 46px;border-radius:var(--ik-yaricap, 5px);background:var(--bg);border:1px solid rgb(var(--line));display:flex;flex-direction:column;gap:6px}
-  .bs-alan{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:24px;padding:4px 10px;border:1.5px dashed color-mix(in srgb,var(--brand) 55%,rgb(var(--line)));border-radius:var(--ik-yaricap, 5px);background:color-mix(in srgb,var(--brand) 6%,transparent);color:var(--tx2);font:inherit;font-size:11.5px;font-weight:500;cursor:pointer}
+  .bs-alan{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:24px;padding:4px 10px;border:1.5px dashed color-mix(in srgb,var(--brand) 55%,rgb(var(--line)));border-radius:var(--ik-yaricap, 5px);background:color-mix(in srgb,var(--brand) 6%,transparent);color:var(--tx2);font:inherit;font-size:12px;font-weight:500;cursor:pointer}
   .bs-alan:hover,.bs-alan.secili{background:color-mix(in srgb,var(--brand) 16%,transparent);color:var(--acc);border-style:solid}
-  .bs-alan b{min-width:18px;height:18px;padding:0 5px;border-radius:var(--ik-yaricap, 5px);background:var(--fill);color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center}
+  .bs-alan b{min-width:18px;height:18px;padding:0 5px;border-radius:var(--ik-yaricap, 5px);background:var(--acc);color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
   .bs-alan.h-kart{min-height:46px}.bs-alan.h-ince{min-height:26px}
   .bs-menu{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:var(--ik-yaricap, 5px);background:rgb(var(--card));border:1px solid rgb(var(--line))}.bs-menu i{width:40px;height:8px;border-radius:var(--ik-yaricap, 5px);background:var(--brand)}.bs-menu span{width:28px;height:6px;border-radius:3px;background:rgb(var(--line))}
   .bs-acilis{display:flex;flex-direction:column;gap:5px;padding:12px 10px}.bs-acilis span{height:10px;border-radius:var(--ik-yaricap, 5px);background:rgb(var(--line));width:70%}.bs-acilis .kisa{width:40%}
@@ -397,11 +395,11 @@ import BannerStil from '../../components/BannerStil.astro';
   .bs-alan.h-popup{position:absolute;left:34%;top:64%;transform:translate(-50%,-50%);width:130px;min-height:52px;background:color-mix(in srgb,rgb(var(--card)) 90%,transparent);border-style:solid}
   .bs-alan.h-kose{position:absolute;bottom:42px;width:92px;min-height:44px;background:rgb(var(--card))}.bs-alan.h-sag{right:-14px}.bs-alan.h-sol{left:-14px}
   .bs-arac{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-  .bs-arac select,.bs-arac input{min-height:40px;padding:0 12px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap, 5px);background:rgb(var(--card));color:var(--tx);font:inherit}
+  .bs-arac select,.bs-arac input{min-height:36px;padding:0 12px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap, 5px);background:rgb(var(--card));color:var(--tx);font:inherit}
   .bs-arac input{flex:1 1 200px}.bs-arac .dugme.ana{margin-left:auto}
   .bs-cipler{display:flex;gap:4px;padding:4px;border-radius:var(--ik-yaricap, 5px);background:var(--card2,rgb(var(--card)));border:1px solid rgb(var(--line));flex-wrap:wrap}
   .bs-cipler button{min-height:32px;padding:0 12px;border:0;border-radius:var(--ik-yaricap, 5px);background:transparent;color:var(--tx);font:inherit;font-size:13.5px;font-weight:500;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
-  .bs-cipler button small{font-size:11.5px;color:var(--tx2)}.bs-cipler button[aria-pressed=true]{background:rgb(var(--card));box-shadow:0 2px 8px var(--shadow);color:var(--acc)}
+  .bs-cipler button small{font-size:12px;color:var(--tx2)}.bs-cipler button[aria-pressed=true]{background:rgb(var(--card));box-shadow:0 2px 8px var(--shadow);color:var(--acc)}
   .bs-liste{display:flex;flex-direction:column;gap:10px}
   .bs-satir{display:grid;grid-template-columns:220px minmax(0,1fr) auto auto;gap:18px;align-items:center;padding:14px 16px}
   .bs-mini{position:relative;height:84px;border-radius:var(--ik-yaricap, 5px);overflow:hidden;background:var(--bg);border:1px solid rgb(var(--line));pointer-events:none}
@@ -411,7 +409,7 @@ import BannerStil from '../../components/BannerStil.astro';
   .bs-mini-kose>.bn{transform:scale(.42);width:238%;bottom:auto!important}
   .bs-bilgi{display:flex;flex-direction:column;gap:4px;min-width:0}.bs-ust-satir{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.bs-ust-satir strong{color:var(--head);font-size:16px}
   .bs-alt{font-size:13px;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .bs-ist{margin:0;display:grid;grid-template-columns:repeat(4,auto);gap:4px 16px}.bs-ist dt{font-size:11.5px;color:var(--tx2)}.bs-ist dd{margin:0;font-weight:500;color:var(--head);font-variant-numeric:tabular-nums}
+  .bs-ist{margin:0;display:grid;grid-template-columns:repeat(4,auto);gap:4px 16px}.bs-ist dt{font-size:12px;color:var(--tx2)}.bs-ist dd{margin:0;font-weight:500;color:var(--head);font-variant-numeric:tabular-nums}
   .bs-eylem{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:220px}
   .bs-h2{margin:22px 0 12px;font-size:18px;color:var(--head)}
   .bs-turler{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
@@ -433,11 +431,11 @@ import BannerStil from '../../components/BannerStil.astro';
   .bs-panel{display:flex;flex-direction:column;gap:14px}
   .bs-grup{padding:18px;border-radius:var(--ik-yaricap, 5px);background:rgb(var(--card));border:1px solid rgb(var(--line));display:flex;flex-direction:column;gap:12px}
   .bs-grup h3{margin:0;font-size:15px;color:var(--head)}
-  .bs-grup input:not([type=checkbox]):not([type=color]),.bs-grup select,.bs-grup textarea{min-height:40px;padding:8px 12px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap, 5px);background:var(--bg);color:var(--tx);font:inherit;font-weight:400;box-sizing:border-box;width:100%}
+  .bs-grup input:not([type=checkbox]):not([type=color]),.bs-grup select,.bs-grup textarea{min-height:36px;padding:8px 12px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap, 5px);background:var(--bg);color:var(--tx);font:inherit;font-weight:400;box-sizing:border-box;width:100%}
   .bs-grup textarea{resize:vertical;line-height:1.5}
   .bs-ipucu{font-size:12.5px;font-weight:400;color:var(--tx2);line-height:1.45}
   .bs-iki{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.bs-uc{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-  .bs-uc input[type=color]{width:100%;height:42px;padding:3px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap, 5px);background:var(--bg)}
+  .bs-uc input[type=color]{width:100%;height:36px;padding:3px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap, 5px);background:var(--bg)}
   .bs-ogeler{display:flex;flex-direction:column;gap:8px}.bs-oge{display:grid;grid-template-columns:52px minmax(0,1fr) auto auto;gap:6px;align-items:center}
   .bs-emoji{text-align:center;font-size:18px!important;padding:0!important}
   .bs-segment{display:inline-flex;flex-wrap:wrap;gap:3px;padding:3px;border-radius:var(--ik-yaricap, 5px);background:var(--card2,var(--bg));border:1px solid rgb(var(--line));align-self:flex-start}
@@ -447,7 +445,7 @@ import BannerStil from '../../components/BannerStil.astro';
   .bs-anahtar input{position:absolute;opacity:0;width:1px;height:1px}
   .bs-anahtar-g{width:44px;height:24px;border-radius:999px;background:rgb(var(--line));position:relative;transition:background .2s}
   .bs-anahtar-g::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
-  .bs-anahtar input:checked+.bs-anahtar-g{background:var(--fill)}.bs-anahtar input:checked+.bs-anahtar-g::after{transform:translateX(20px)}
+  .bs-anahtar input:checked+.bs-anahtar-g{background:var(--ok)}.bs-anahtar input:checked+.bs-anahtar-g::after{transform:translateX(20px)}
   .bs-anahtar input:focus-visible+.bs-anahtar-g{outline:2px solid var(--brand);outline-offset:2px}
   .bs-anahtar>span:last-child{display:flex;flex-direction:column;gap:2px}.bs-anahtar b{font-size:14px;color:var(--head)}.bs-anahtar small{font-size:12.5px;color:var(--tx2)}
   .bs-temalar{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
@@ -475,9 +473,9 @@ import BannerStil from '../../components/BannerStil.astro';
   .bs-gunler{display:flex;gap:6px;flex-wrap:wrap}.bs-gunler button{min-width:48px;min-height:36px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap, 5px);background:rgb(var(--card));color:var(--tx2);font:inherit;font-weight:500;cursor:pointer}.bs-gunler button[aria-pressed=true]{background:var(--fill);border-color:var(--fill);color:#fff}
   .bs-onizle{position:sticky;top:84px;display:flex;flex-direction:column;gap:10px}
   .bs-onizle-ust{display:flex;justify-content:space-between;align-items:center;gap:8px}.bs-onizle-ust b{color:var(--head)}
-  .bs-cerceve{border-radius:var(--ik-yaricap, 5px);border:1px solid rgb(var(--line));background:#E9E4DC;padding:14px;display:flex;justify-content:center;overflow:hidden}
+  .bs-cerceve{border-radius:var(--ik-yaricap, 5px);border:1px solid rgb(var(--line));background:var(--raised);padding:14px;display:flex;justify-content:center;overflow:hidden}
   .bs-sahte{position:relative;width:100%;min-height:440px;border-radius:var(--ik-yaricap, 5px);background:var(--bg);overflow:hidden;display:flex;flex-direction:column;container-type:inline-size;--kap:100%;--kenar:14px}
-  .bs-cerceve.tel .bs-sahte{width:360px;min-height:560px;border-radius:var(--ik-yaricap, 5px);border:8px solid #111}
+  .bs-cerceve.tel .bs-sahte{width:360px;min-height:560px;border-radius:var(--ik-yaricap, 5px);border:8px solid var(--tx)}
   .bs-s-menu{display:flex;gap:10px;align-items:center;padding:12px 14px;background:rgb(var(--card));border-bottom:1px solid rgb(var(--line))}.bs-s-menu b{color:var(--head);font-size:14px}.bs-s-menu span{width:36px;height:7px;border-radius:var(--ik-yaricap, 5px);background:rgb(var(--line))}.bs-s-menu i{margin-left:auto;width:60px;height:22px;border-radius:var(--ik-yaricap, 5px);background:var(--fill)}
   .bs-s-acilis,.bs-s-metin{display:flex;flex-direction:column;gap:8px;padding:18px 14px}.bs-s-acilis span,.bs-s-metin span{height:9px;border-radius:var(--ik-yaricap, 5px);background:rgb(var(--line))}.bs-s-acilis .u{height:18px;width:80%;background:color-mix(in srgb,var(--head) 30%,rgb(var(--line)))}.bs-s-acilis .u2{height:18px;width:55%;background:color-mix(in srgb,var(--head) 30%,rgb(var(--line)))}.bs-s-acilis .k,.bs-s-metin .k{width:60%}.bs-s-metin .u{height:14px;width:50%}
   .bs-s-yuva{padding:10px 14px}
@@ -494,7 +492,7 @@ import BannerStil from '../../components/BannerStil.astro';
   .bs-kontrol-liste li::before{content:"";width:9px;height:9px;border-radius:50%;flex:none}
   .bs-kontrol-liste .ok::before{background:var(--ok)}.bs-kontrol-liste .hata::before{background:var(--err)}.bs-kontrol-liste .bekle::before{background:var(--warn,#C68A00)}
   .bs-cubuk{position:sticky;bottom:12px;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border-radius:var(--ik-yaricap, 5px);background:rgb(var(--card));border:1px solid rgb(var(--line));box-shadow:0 14px 40px var(--shadow)}
-  .bs-oncelik{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--tx2)}.bs-oncelik input{width:70px;min-height:38px;padding:0 8px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap, 5px);background:var(--bg);color:var(--tx);font:inherit}
+  .bs-oncelik{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--tx2)}.bs-oncelik input{width:70px;min-height:36px;padding:0 8px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap, 5px);background:var(--bg);color:var(--tx);font:inherit}
   .bs-mesaj{flex:1;font-size:13.5px;color:var(--tx2)}.bs-mesaj.ok{color:var(--ok)}.bs-mesaj.hata{color:var(--err)}
   .bs-medya{max-width:760px;width:calc(100% - 32px);padding:0;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap, 5px);background:rgb(var(--card));color:var(--tx)}
   .bs-medya-bas{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid rgb(var(--line))}

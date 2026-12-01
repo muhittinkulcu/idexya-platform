@@ -8,7 +8,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
 </Fragment>
 <section class="kart ozet-kutusu" data-ozet-kutusu hidden></section>
 <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
-<label style="flex: 1 1 260px; display: flex"><span class="gizli" style="position: absolute; left: -10000px">Müşteri ara</span><input type="search" data-ara placeholder="Firma, kişi, e-posta veya telefon ara…" style="flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 1px solid rgb(var(--line)); border-radius: var(--ik-yaricap, 5px); background: rgb(var(--card)); color: var(--tx); font: inherit"></label>
+<label style="flex: 1 1 260px; display: flex"><span class="gizli" style="position: absolute; left: -10000px">Müşteri ara</span><input type="search" data-ara placeholder="Firma, kişi, e-posta veya telefon ara…" style="flex: 1; min-width: 0; min-height:36px; padding: 0 12px; border: 1px solid rgb(var(--line)); border-radius: var(--ik-yaricap, 5px); background: rgb(var(--card)); color: var(--tx); font: inherit"></label>
 <div role="group" aria-label="Görünüm" style="display: flex; gap: 4px; padding: 4px; border-radius: var(--ik-yaricap, 5px); background: var(--card2); border: 1px solid rgb(var(--line))"><button type="button" class="dugme kucuk" data-gorunum="pano">Pano</button><button type="button" class="dugme kucuk" data-gorunum="liste">Liste</button></div>
 <button type="button" class="dugme kucuk" data-arsiv aria-pressed="false">Arşivi göster</button>
 </div>
@@ -81,7 +81,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
     if (!tum.length) { alan.replaceChildren(el('div', { class: 'kart bos' }, arsivMod ? 'Arşivde müşteri yok.' : 'CRM’de henüz müşteri yok. Talepler sayfasından bir talebi CRM’e alın veya “Yeni müşteri” ile elle ekleyin.')); return; }
     // Arşiv yalnız liste görünümünde gösterilir; toplu seçim de liste tablosundadır.
     if (gorunum === 'liste' || arsivMod) {
-      const cip = (e) => el('span', { class: 'cip', style: 'font-size: 11px' }, e);
+      const cip = (e) => el('span', { class: 'cip', style: 'font-size:12px' }, e);
       alan.replaceChildren(el('div', { class: 'kart', style: 'overflow-x: auto' }, el('table', { style: 'width: 100%; min-width: 720px; border-collapse: collapse; font-size: 13px' },
         el('thead', {}, el('tr', { style: 'text-align: left; color: var(--tx2); font-size: 12px' }, ['Müşteri', 'İletişim', 'Aşama', 'Tahmini aylık değer', 'Son hareket'].map((b, i) => el('th', { style: `padding: 12px 16px; font-weight: 500${i === 3 ? '; text-align: right' : ''}` }, b)))),
         el('tbody', {}, gor.map((m) => el('tr', { style: 'border-top: 1px solid rgb(var(--line))', 'data-id': m.id, 'data-ad': baslik(m) },

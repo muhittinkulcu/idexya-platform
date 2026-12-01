@@ -31,7 +31,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
               el('input', { type: 'checkbox', checked: dâhil[m.id], onchange: (o) => { dâhil[m.id] = o.currentTarget.checked; } }), 'Birleştir'));
       }));
     };
-    const birlestir = el('button', { type: 'button', class: 'dugme ana', onclick: async (o) => {
+    const birlestir = el('button', { type: 'button', class: 'dugme', onclick: async (o) => {
       const tutulan = g.musteriler.find((m) => m.id === tut);
       const gidecek = g.musteriler.filter((m) => m.id !== tut && dâhil[m.id]);
       if (!gidecek.length) { bildir('Birleştirilecek en az bir kart işaretleyin.', 'hata'); return; }

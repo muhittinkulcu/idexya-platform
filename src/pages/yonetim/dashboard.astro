@@ -21,7 +21,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
   .bk-halka circle{fill:none;stroke-width:10;stroke-linecap:round;transition:stroke-dasharray .6s ease,stroke-dashoffset .6s ease}
   .bk-iz{stroke:var(--track,rgb(var(--line)))}
   .bk-dolu{stroke:var(--brand);stroke-dasharray:0 400}
-  .bk-gec{stroke:#E0A100;stroke-dasharray:0 400}
+  .bk-gec{stroke:var(--warn);stroke-dasharray:0 400}
   .bk-temiz .bk-dolu{stroke:var(--ok)}
   .bk-ic{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
   .bk-ic b{font-size:42px;font-weight:400;letter-spacing:-.02em;line-height:1;color:var(--head)}
@@ -30,7 +30,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
   .bk-yan{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:14px}
   .bk-durum{margin:0;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--ik-yaricap, 5px);background:var(--card2);font-size:14px;color:var(--tx)}
   .bk-durum i{width:8px;height:8px;border-radius:50%;flex:none;background:var(--brand)}
-  .bk-durum[data-tur=iyi] i{background:var(--ok)}.bk-durum[data-tur=gec]{background:var(--warnb,var(--card2));color:var(--warn,var(--tx))}.bk-durum[data-tur=gec] i{background:#E0A100}
+  .bk-durum[data-tur=iyi] i{background:var(--ok)}.bk-durum[data-tur=gec]{background:var(--warnb,var(--card2));color:var(--warn,var(--tx))}.bk-durum[data-tur=gec] i{background:var(--warn)}
   .bk-sayilar{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .bk-sayilar div:first-child{grid-column:1 / -1;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:10px}
   .bk-sayilar div:first-child dt{flex-basis:100%}
@@ -38,7 +38,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
   .bk-sayilar div{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:var(--ik-yaricap, 5px);border:1px solid rgb(var(--line));min-width:0}
   .bk-sayilar dt{font-size:12px;color:var(--tx2)}
   .bk-sayilar dd{margin:0;font-size:20px;font-weight:500;color:var(--head);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .bk-sayilar small{font-size:11px;color:var(--tx2)}
+  .bk-sayilar small{font-size:12px;color:var(--tx2)}
   /* Satış hunisi */
   .hn{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
   .hn-satir{display:grid;grid-template-columns:minmax(110px,150px) minmax(0,1fr) 64px;align-items:center;gap:14px}
@@ -50,7 +50,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
   .hn-kay .hn-ad i,.hn-kay .hn-iz span{background:var(--tx2);opacity:.55}
   .hn-kaz{margin-top:6px;padding-top:12px;border-top:1px dashed rgb(var(--line))}
   .hn-sayi{display:flex;align-items:baseline;justify-content:flex-end;gap:6px}
-  .hn-sayi b{font-size:16px;color:var(--head)}.hn-sayi small{font-size:11px;color:var(--tx2)}
+  .hn-sayi b{font-size:16px;color:var(--head)}.hn-sayi small{font-size:12px;color:var(--tx2)}
   .hn-bos{font-size:13px;color:var(--tx2);padding-top:4px}
   @media (prefers-reduced-motion:reduce){.bk-halka circle,.hn-iz span{transition:none}}
   .modul-arac{display:flex;gap:6px}
@@ -71,17 +71,17 @@ import Yonetim from '../../layouts/Yonetim.astro';
   .cubuk-alan{position:relative;height:220px;margin-left:34px}
   .cubuk-izgara{position:absolute;inset:0;pointer-events:none}
   .cubuk-izgara div{position:absolute;left:0;right:0;border-top:1px solid var(--track)}
-  .cubuk-izgara span{position:absolute;left:-34px;width:28px;text-align:right;transform:translateY(-50%);font-size:11px;color:var(--tx2)}
+  .cubuk-izgara span{position:absolute;left:-34px;width:28px;text-align:right;transform:translateY(-50%);font-size:12px;color:var(--tx2)}
   .cubuklar{position:absolute;inset:0;display:flex;align-items:flex-end;gap:2px}
   .cubuk{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;cursor:default;outline-offset:0}
   .cubuk:hover .yigin,.cubuk:focus-visible .yigin{filter:brightness(1.08)}
   .cubuk:hover{background:color-mix(in oklab,var(--track) 55%,transparent)}
   .yigin{display:flex;flex-direction:column-reverse;gap:2px;min-height:2px;border-radius:var(--ik-yaricap, 5px) var(--ik-yaricap, 5px) 0 0;overflow:hidden}
   .onceki-cizgi{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-  .x-eksen{position:relative;height:18px;margin-left:34px;font-size:11px;color:var(--tx2)}
+  .x-eksen{position:relative;height:18px;margin-left:34px;font-size:12px;color:var(--tx2)}
   .x-eksen span{position:absolute;transform:translateX(-50%);white-space:nowrap}
   .bos-not{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 20px;color:var(--tx2);font-size:14px;pointer-events:none}
-  .isi{display:grid;grid-template-columns:34px repeat(24,minmax(0,1fr));gap:2px;font-size:11px;color:var(--tx2)}
+  .isi{display:grid;grid-template-columns:34px repeat(24,minmax(0,1fr));gap:2px;font-size:12px;color:var(--tx2)}
   .isi span{display:flex;align-items:center}
   .isi i{display:block;aspect-ratio:1;border-radius:3px;background:var(--track);min-height:8px}
   .isi i[data-n]:hover{outline:2px solid var(--head);outline-offset:-1px}
@@ -235,7 +235,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
           el('button', { type: 'button', 'aria-label': AD[k] + ' yukarı', onclick: tasi(-1) }, '↑'),
           el('button', { type: 'button', 'aria-label': AD[k] + ' aşağı', onclick: tasi(1) }, '↓'),
           el('button', { type: 'button', onclick: () => { d.tam = d.tam.includes(k) ? d.tam.filter((x) => x !== k) : [...d.tam, k]; kaydet(); yerlestir(); } }, d.tam.includes(k) ? 'Yarım' : 'Tam'),
-          el('button', { type: 'button', 'aria-label': AD[k] + ' gizle', onclick: () => { d.gizli.push(k); kaydet(); yerlestir(); }, style: 'color: var(--err)' }, '✕')));
+          el('button', { type: 'button', 'aria-label': AD[k] + ' gizle', onclick: () => { d.gizli.push(k); kaydet(); yerlestir(); }, style: 'color: var(--tx3)' }, '✕')));
       }
     });
     pano.classList.toggle('duzen', duzen);
@@ -358,7 +358,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
     har.replaceChildren();
     if (!o.sonKayitlar.length) har.append(el('div', { class: 'bos' }, 'Henüz hareket yok. Siteden gelen ilk talep CRM’e alındığında burada görünür.'));
     o.sonKayitlar.forEach((k) => har.append(el('a', { href: '/customer?id=' + encodeURIComponent(k.musteri_id), style: 'display: flex; gap: 12px; align-items: center; padding: 11px 2px; border-top: 1px solid rgb(var(--line)); text-decoration: none; color: inherit' },
-      el('span', { style: 'width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; background: ' + (k.tur === 'talep' ? 'var(--fill)' : k.tur === 'sistem' ? 'var(--ok)' : 'var(--info)') }),
+      el('span', { style: 'width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; background: ' + (k.tur === 'talep' ? 'var(--acc)' : k.tur === 'sistem' ? 'var(--ok)' : 'var(--info)') }),
       el('span', { style: 'flex: 1; display: flex; flex-direction: column; min-width: 0' }, el('strong', { style: 'color: var(--head)' }, k.firma || k.ad || '—'), el('span', { style: 'font-size: 13px; color: var(--tx2)' }, k.baslik + ' · ' + k.kim)),
       el('span', { style: 'font-size: 12px; color: var(--tx2); white-space: nowrap' }, once(k.zaman)))));
   }

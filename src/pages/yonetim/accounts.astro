@@ -8,7 +8,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
 </Fragment>
 <style is:global>
   .hs-arac{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  .hs-arac input,.hs-arac select{min-height:40px;padding:0 12px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap, 5px);background:rgb(var(--card));color:var(--tx);font:inherit;min-width:0;max-width:100%;box-sizing:border-box}
+  .hs-arac input,.hs-arac select{min-height:36px;padding:0 12px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap, 5px);background:rgb(var(--card));color:var(--tx);font:inherit;min-width:0;max-width:100%;box-sizing:border-box}
   .hs-form{padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;align-items:end}
   .hs-form .genis{grid-column:1/-1}
   .hs-grup{display:flex;flex-direction:column}
@@ -134,7 +134,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
             el('td', {}, el('span', { class: 'cip ' + (CIP[k.durum] || '') }, v.durumlar[k.durum] || k.durum), el('div', { style: 'font-size: 12px; color: var(--tx2); margin-top: 4px' }, v.erisimTurleri[k.erisim_turu] || k.erisim_turu)),
             el('td', { style: 'font-size: 13px; overflow-wrap: anywhere; max-width: 200px' }, k.erisim_sahibi || '—'),
             el('td', { style: 'font-size: 13px; white-space: nowrap' }, k.verilis ? gun(k.verilis) : '—', k.kaldirilma ? el('div', { style: 'color: var(--tx2)' }, 'kaldırıldı ' + gun(k.kaldirilma)) : null,
-              el('div', { style: 'font-size: 11px; color: var(--tx2)', title: 'Son güncelleme' }, zaman(k.guncelleme))),
+              el('div', { style: 'font-size:12px; color: var(--tx2)', title: 'Son güncelleme' }, zaman(k.guncelleme))),
             el('td', { style: 'white-space: nowrap; text-align: right' },
               el('button', { type: 'button', class: 'dugme kucuk', onclick: () => formAc(k) }, 'Düzenle'), ' ',
               el('button', { type: 'button', class: 'dugme kucuk', onclick: (o) => sil(k, o.currentTarget) }, 'Sil'))))))));

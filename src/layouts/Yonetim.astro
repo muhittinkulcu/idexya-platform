@@ -121,7 +121,7 @@ a{color:var(--acc)}a:hover{color:var(--tintx)}
 .yonetim{color:var(--tx);font-size:14px;line-height:1.6}
 .baslik-font,.sayfa h2{letter-spacing:-.015em}
 .yonetim b,.yonetim strong,.yonetim th,.yonetim h2,.yonetim h3,.yonetim h4,.yonetim dt{font-weight:var(--w-vurgu)}
-.ikon{width:38px;height:38px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap);background:rgb(var(--card));color:var(--head);cursor:pointer;padding:0}
+.ikon{width:36px;height:36px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap);background:rgb(var(--card));color:var(--head);cursor:pointer;padding:0}
 .ikon:hover{background:var(--card2)}
 .ikon[aria-pressed=true]{background:var(--tint);color:var(--tintx);border-color:var(--btnline)}
 /* A kuralı: tablo sayfalama (src/scripts/yonetim/tablo-sayfa.js). Yazdırırken bütün satırlar çıkar. */
@@ -154,7 +154,7 @@ tr[data-sayfa-gizli]{display:none}
 .toplu-cubuk input[type=text]{width:140px}
 .toplu-cubuk .toplu-mesaj{color:var(--head)}
 @media print{.toplu-cubuk,.toplu-tumu,.toplu-hucre,.toplu-kart-kutu{display:none!important}}
-.dugme{min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 16px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap);background:rgb(var(--card));color:var(--head);font:inherit;font-weight:400;cursor:pointer;text-decoration:none;box-sizing:border-box}
+.dugme{min-height:36px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 16px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap);background:rgb(var(--card));color:var(--head);font:inherit;font-weight:400;cursor:pointer;text-decoration:none;box-sizing:border-box}
 .dugme:hover{background:var(--card2);color:var(--head)}
 .dugme.ana{border:0;background:var(--fill);color:#FFFFFF;font-weight:500}
 .dugme.ana:hover{background:var(--fill);filter:brightness(1.08);color:#FFFFFF}
@@ -167,7 +167,7 @@ tr[data-sayfa-gizli]{display:none}
 .cip.yeni{background:var(--infob);color:var(--info)}.cip.crm,.cip.kazanildi{background:var(--okb);color:var(--ok)}.cip.spam,.cip.kaybedildi{background:var(--errb);color:var(--err)}
 .cip.gorusme,.cip.teklif,.cip.goruldu{background:var(--warnb);color:var(--warn)}
 .alan{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:400;color:var(--head)}
-.alan input,.alan select,.alan textarea{min-height:42px;padding:8px 12px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap);background:rgb(var(--card));color:var(--tx);font:inherit;box-sizing:border-box;width:100%}
+.alan input,.alan select,.alan textarea{min-height:36px;padding:6px 12px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap);background:rgb(var(--card));color:var(--tx);font:inherit;box-sizing:border-box;width:100%}
 .bos{padding:36px 20px;text-align:center;color:var(--tx2)}
 /* Özet kutusu (imzalı görünüm 3. adım, IDOS ile aynı): sayfanın tek cümlelik özeti, solda simge, sağda tek ana eylem. Karar gerektiren sayı turuncu (--karar). */
 /* Zengin görünüm (9. tur, 25 Kas 2026; IDOS index.css ile aynı): --k modülün ya da konunun rengi (üçlü). Bant rengi ortak menüden
@@ -181,7 +181,7 @@ html[data-tema=koyu] :is(.kare,.avatar,.bant,.renkli){--kz:color-mix(in srgb,rgb
 .kare-kucuk{width:28px;height:28px}.kare-kucuk svg{width:15px;height:15px}
 .kare-buyuk{width:48px;height:48px;border-radius:14px}.kare-buyuk svg{width:25px;height:25px}
 .kare-dolu,html[data-tema=koyu] .kare-dolu{background:rgb(var(--k,var(--k-mavi)));color:rgb(var(--beyaz))}
-.avatar{display:grid;place-items:center;flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:rgb(var(--k,var(--k-mavi)));color:rgb(var(--beyaz));font-size:11.5px;font-weight:var(--w-vurgu);box-shadow:0 0 0 2px rgb(var(--card))}
+.avatar{display:grid;place-items:center;flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:rgb(var(--k,var(--k-mavi)));color:rgb(var(--beyaz));font-size:12px;font-weight:var(--w-vurgu);box-shadow:0 0 0 2px rgb(var(--card))}
 .bant-yuva .ozet-kutusu{padding:0}.bant-yuva :is(.ozet-simge,.ozet-etiket){display:none}
 /* Konum satırı ve başlık bandı (IDOS ile birebir, 28 Kas 2026): UstCubuk.tsx konum yolu + ikon araçlar (32 px), ui.tsx Sayfa
    bandı (index.css .bant, .bant-ic, .bant-yuva). Ölçüler canlı IDOS'tan: bant 24/28, h1 29 (dar 24)/600/-.025em, simge 48, alt 13.5. */
@@ -242,9 +242,9 @@ html[data-tema=koyu] :is(.kare,.avatar,.bant,.renkli){--kz:color-mix(in srgb,rgb
 .yonetim .sayfa select:not(.alan *):not(.toplu-cubuk *):not(.tablo-sayfa *),.yonetim .sayfa input[type=search]:not(.alan *):not(.toplu-cubuk *){height:36px;min-height:36px;padding:0 10px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap);background-color:rgb(var(--card));color:var(--tx);font:inherit;font-size:13.5px;box-sizing:border-box}
 .yonetim .sayfa select:not(.alan *):not(.toplu-cubuk *):not(.tablo-sayfa *):hover{border-color:var(--tx3)}
 .yonetim .sayfa :is(select,input[type=search]):focus{outline:0;border-color:var(--brand)}
-/* Durum sekmeleri ve görünüm seçimi (IDOS MusteriDurumu.tsx): çerçeveli gri zemin, 32 px düğme, sayı tx3. */
+/* Durum sekmeleri ve görünüm seçimi (IDOS MusteriDurumu.tsx): çerçeveli gri zemin, dıştan 36 px (19. tur), sayı tx3. */
 .yonetim [role=tablist][data-sekmeler][style*="padding: 4px"],.yonetim [role=group][style*="padding: 4px"],.gv-grup{display:inline-flex!important;flex-wrap:wrap;gap:0!important;padding:2px!important;border:1px solid rgb(var(--line))!important;border-radius:var(--ik-yaricap)!important;background:var(--raised)!important;width:max-content;max-width:100%}
-.yonetim [role=tablist][data-sekmeler][style*="padding: 4px"]>button,.yonetim [role=group][style*="padding: 4px"]>button,.gv-grup>button{height:32px!important;min-height:32px!important;padding:0 12px!important;border:0!important;border-radius:var(--ik-yaricap-kucuk)!important;background:transparent!important;box-shadow:none!important;color:var(--tx2)!important;font-size:12.5px!important;font-weight:500!important}
+.yonetim [role=tablist][data-sekmeler][style*="padding: 4px"]>button,.yonetim [role=group][style*="padding: 4px"]>button,.gv-grup>button{height:30px!important;min-height:30px!important;padding:0 12px!important;border:0!important;border-radius:var(--ik-yaricap-kucuk)!important;background:transparent!important;box-shadow:none!important;color:var(--tx2)!important;font-size:13px!important;font-weight:500!important}
 .yonetim [role=tablist][data-sekmeler][style*="padding: 4px"]>button:hover,.yonetim [role=group][style*="padding: 4px"]>button:hover,.gv-grup>button:hover{color:var(--tx)!important}
 .yonetim [role=tablist][data-sekmeler][style*="padding: 4px"]>[aria-selected=true],.yonetim [role=group][style*="padding: 4px"]>[aria-pressed=true],.gv-grup>[aria-pressed=true]{background:rgb(var(--card))!important;color:var(--tx)!important;box-shadow:0 1px 2px rgba(0,0,0,.06)!important}
 .yonetim [role=tablist][data-sekmeler]>button>span{opacity:1!important;color:var(--tx3);font-variant-numeric:tabular-nums}
@@ -331,7 +331,7 @@ html[data-tema=koyu] :is(.kare,.avatar,.bant,.renkli){--kz:color-mix(in srgb,rgb
 .yeni-menu{position:relative}
 .yeni-menu summary{list-style:none;cursor:pointer}.yeni-menu summary::-webkit-details-marker{display:none}
 .yeni-liste{position:absolute;right:0;top:calc(100% + 8px);z-index:60;width:320px;padding:8px;border-radius:var(--ik-yaricap);background:rgb(var(--card));border:1px solid rgb(var(--line));box-shadow:0 24px 60px var(--shadow);display:flex;flex-direction:column}
-.yeni-liste b{padding:8px 10px 4px;font-size:11.5px;font-weight:500;color:var(--tx2)}
+.yeni-liste b{padding:8px 10px 4px;font-size:12px;font-weight:500;color:var(--tx2)}
 .yeni-liste a{display:flex;flex-direction:column;gap:1px;padding:8px 10px;border-radius:var(--ik-yaricap);text-decoration:none;color:var(--tx)}
 .yeni-liste a:hover,.yeni-liste a:focus-visible{background:var(--card2,var(--bg))}
 .yeni-liste strong{font-size:14px;color:var(--head)}.yeni-liste span{font-size:12.5px;color:var(--tx2)}

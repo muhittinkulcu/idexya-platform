@@ -160,7 +160,7 @@ export function reklamTablosu(r, yenile) {
     const kutu = el('div', { class: 'rt-hesap' });
     const goster = () => kutu.replaceChildren(
       el('span', { class: 'rt-hesap-ad' }, o.ad || el('span', { class: 'rt-soluk' }, 'Adsız hesap'),
-        ...(etiketler[o.platform + ':' + o.hesap] || []).map((e) => el('span', { class: 'cip', style: 'font-size: 11px; margin-left: 6px' }, e))),
+        ...(etiketler[o.platform + ':' + o.hesap] || []).map((e) => el('span', { class: 'cip', style: 'font-size:12px; margin-left: 6px' }, e))),
       el('span', { class: 'rt-kimlik' }, el('code', {}, o.hesap),
         el('button', { type: 'button', class: 'rt-mini', title: 'Kimliği kopyala', 'aria-label': 'Hesap kimliğini kopyala', onclick: () => navigator.clipboard?.writeText(o.hesap) }, '⧉'),
         el('button', { type: 'button', class: 'rt-mini', title: 'Panelde görünen adı değiştir', 'aria-label': 'Hesap adını düzenle', onclick: duzenle }, '✎')));

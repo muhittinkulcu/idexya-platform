@@ -98,12 +98,12 @@ import Yonetim from '../../layouts/Yonetim.astro';
     };
     const dugmeler = [];
     if (t.durum === 'yeni') {
-      dugmeler.push(el('button', { type: 'button', class: 'dugme ana', onclick: (o) => islem('crm', o.currentTarget) }, 'CRM’e al'));
+      dugmeler.push(el('button', { type: 'button', class: 'dugme', onclick: (o) => islem('crm', o.currentTarget) }, 'CRM’e al'));
       dugmeler.push(el('button', { type: 'button', class: 'dugme', onclick: (o) => islem('spam', o.currentTarget) }, 'Spam olarak ayır'));
     } else if (t.durum === 'spam') {
       dugmeler.push(el('button', { type: 'button', class: 'dugme', onclick: (o) => islem('geri', o.currentTarget) }, 'Spam değil, geri al'));
     } else if (t.musteri_id) {
-      dugmeler.push(el('a', { class: 'dugme ana', href: '/customer?id=' + encodeURIComponent(t.musteri_id) }, 'Müşteri kartını aç'));
+      dugmeler.push(el('a', { class: 'dugme', href: '/customer?id=' + encodeURIComponent(t.musteri_id) }, 'Müşteri kartını aç'));
     }
     if (ek.sohbet) dugmeler.push(el('a', { class: 'dugme', href: '/assistant?id=' + encodeURIComponent(ek.sohbet) }, 'Asistan sohbetini oku'));
     if (t.eposta) dugmeler.push(el('a', { class: 'dugme', href: 'mailto:' + t.eposta }, 'E-postayla yanıtla'));
@@ -113,7 +113,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
         el('div', { style: 'display: flex; flex-direction: column; gap: 2px' }, el('strong', { style: 'font-size: 18px; color: var(--head)' }, t.ad || '—'), el('span', { style: 'font-size: 13px; color: var(--tx2)' }, (KAYNAK[t.kaynak] || t.kaynak) + ' · ' + tarih(t.olusturma))),
         el('span', { class: 'cip ' + t.durum, style: 'align-self: flex-start' }, TALEP_DURUM[t.durum] || t.durum)),
       el('div', { style: 'display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; font-size: 13px' },
-        alanlar.map(([ad, d]) => el('div', { style: 'padding: 10px 12px; border-radius: var(--ik-yaricap, 5px); background: var(--card2); display: flex; flex-direction: column; min-width: 0' }, el('span', { style: 'font-size: 11px; color: var(--tx2)' }, ad), el('span', { style: 'font-weight: 500; overflow-wrap: anywhere' }, d)))),
+        alanlar.map(([ad, d]) => el('div', { style: 'padding: 10px 12px; border-radius: var(--ik-yaricap, 5px); background: var(--card2); display: flex; flex-direction: column; min-width: 0' }, el('span', { style: 'font-size:12px; color: var(--tx2)' }, ad), el('span', { style: 'font-weight: 500; overflow-wrap: anywhere' }, d)))),
       el('div', { style: 'padding: 12px 14px; border-radius: var(--ik-yaricap, 5px); border: 1px solid rgb(var(--line)); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere' }, t.mesaj || ek.not || 'Mesaj yazılmamış.'),
       el('div', { style: 'display: flex; gap: 8px; flex-wrap: wrap' }, dugmeler),
       durumYaz

@@ -16,7 +16,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
 </section>
 <section class="kart" data-duzenleyici style="padding: 24px; display: flex; flex-direction: column; gap: 12px" aria-live="polite"><div class="bos">Yükleniyor…</div></section>
 <div class="kart si-cubuk" style="padding: 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; position: sticky; bottom: 12px; z-index: 5; box-shadow: 0 10px 30px var(--shadow)">
-<input data-not maxlength="120" placeholder="Değişiklik notu (isteğe bağlı)" aria-label="Değişiklik notu" style="flex: 1 1 240px; min-height: 42px; padding: 0 12px; border: 1px solid rgb(var(--line)); border-radius: var(--ik-yaricap, 5px); background: rgb(var(--card)); color: var(--tx); font: inherit">
+<input data-not maxlength="120" placeholder="Değişiklik notu (isteğe bağlı)" aria-label="Değişiklik notu" style="flex: 1 1 240px; min-height:36px; padding: 0 12px; border: 1px solid rgb(var(--line)); border-radius: var(--ik-yaricap, 5px); background: rgb(var(--card)); color: var(--tx); font: inherit">
 <button type="button" class="dugme ana" data-yayinla>Yayınla</button>
 <button type="button" class="dugme" data-indir>Yedek indir (JSON)</button>
 <span data-kayit-durum role="status" style="font-size: 14px; color: var(--tx2)"></span>
@@ -28,7 +28,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
 </dialog>
 <style is:global>
   .si-alan{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
-  .si-alan input,.si-alan textarea,.si-alan select{min-height:40px;padding:8px 12px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap, 5px);background:rgb(var(--card));color:var(--tx);font:inherit;font-weight:400}
+  .si-alan input,.si-alan textarea,.si-alan select{min-height:36px;padding:8px 12px;border:1px solid rgb(var(--line));border-radius:var(--ik-yaricap, 5px);background:rgb(var(--card));color:var(--tx);font:inherit;font-weight:400}
   .si-alan textarea{min-height:80px;resize:vertical;line-height:1.5}
   .si-alan small{font-weight:400;color:var(--tx2)}
   .si-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}

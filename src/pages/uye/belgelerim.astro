@@ -68,7 +68,7 @@ import UyeCerceve from '../../components/UyeCerceve.astro';
     $('[data-teklif-bolum]').hidden = false; $('[data-belge-bolum]').hidden = false;
     $('[data-teklifler]').replaceChildren(...(teklifler.length ? teklifler.map((t) => {
       const kap = el('div', { class: 'bm-detay', hidden: true, id: 'td-' + t.id });
-      const dugme = el('button', { type: 'button', class: 'uye-dugme ikincil', style: 'min-height: 44px; font-size: 15px', 'aria-expanded': 'false', 'aria-controls': 'td-' + t.id }, 'Ayrıntıları gör');
+      const dugme = el('button', { type: 'button', class: 'uye-dugme ikincil', style: 'min-height: 36px; font-size: 13.5px', 'aria-expanded': 'false', 'aria-controls': 'td-' + t.id }, 'Ayrıntıları gör');
       dugme.addEventListener('click', () => detay(t, kap, dugme));
       const bekliyor = t.durum === 'gonderildi' && !(t.gecerlilik && t.gecerlilik < bugun);
       return el('article', { class: 'uye-kart', style: 'gap: 14px; box-shadow: none' + (bekliyor ? '; border-color: var(--brand)' : '') },
