@@ -149,7 +149,13 @@ html[data-tema=koyu]{--ik-rozet-z:rgba(240,122,35,.18);--ik-rozet-y:#F7A866;--ik
 .ik-sekme-satir{display:flex;align-items:center;gap:8px;padding:6px 24px;background:var(--ik-yuzey);border-bottom:1px solid var(--ik-cizgi)}
 .ik-sekmeler{flex:1;min-width:0;display:flex;align-items:center;gap:6px;overflow:auto hidden;scrollbar-width:none;position:relative}.ik-sekmeler::-webkit-scrollbar{display:none}
 .ik-sekme{--tz:color-mix(in srgb,var(--t,var(--ik-vurgu)) 12%,var(--ik-yuzey));--ty:color-mix(in srgb,var(--t,var(--ik-vurgu)) 86%,var(--ik-metin));display:flex;align-items:center;flex:0 0 auto;height:36px;padding:0 6px;border-radius:var(--ik-yaricap);white-space:nowrap}
-.ik-sekme:hover{background:var(--ik-gomuk)}.ik-sekme.ik-secili{background:var(--tz)}
+/* Sekmeler modül renginde (20. tur, A; Muhittin, 1 Ara 2026): sol menüdeki gibi her sekme kendi modülünün açık renginde, simge
+   modül renginde; seçili sekme modülün dolu renginde, yazı ve simge beyaz. */
+.ik-sekme{background:var(--tz)}.ik-sekme a{color:var(--ik-metin)}
+.ik-sekme:not(.ik-secili):hover{background:color-mix(in srgb,var(--t,var(--ik-vurgu)) 22%,var(--ik-yuzey))}
+.ik-sekme.ik-secili{background:var(--t,var(--ik-vurgu))}.ik-sekme.ik-secili :is(a,.ik-sekme-kapat,.ik-sekme-sabitle){color:#FFFFFF!important}
+.ik-sekme.ik-secili :is(.ik-sekme-kapat,.ik-sekme-sabitle):hover{background:rgb(255 255 255 / .18)}
+html[data-tema=koyu] .ik-sekme{--tz:color-mix(in srgb,var(--t,var(--ik-vurgu)) 22%,var(--ik-yuzey))}
 /* Chrome gibi sekmeler (Muhittin, 27 Kas 2026): sekme açıldıkça hepsi eşit daralır (en çok 200, en az 120 piksel; adın ilk sözcüğü okunur), sığmayınca kayar.
    Sabit sekme ve ana ekran daralmaz, solda kalır. Dar sekmede × yalnız seçili sekmede ve üstüne gelince görünür. Sürüklenen sekme
    tutma imleciyle, bırakılacak yer solunda çizgiyle belli olur. */
