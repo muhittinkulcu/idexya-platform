@@ -153,7 +153,7 @@ for (const d of SAYFALAR) {
   const msd = ms.querySelector('.ms-dugme');
   k(`${d}: müşteri ${kps.musteri ? 'süzer' : 'soluk ve açıklamalı'}`, kps.musteri ? msd.getAttribute('data-suzulur') === 'evet' : msd.getAttribute('data-suzulur') === 'hayir' && msd.title === 'Bu sayfa müşteriye göre süzülmez; seçim sonraki sayfalara taşınır.');
   k(`${d}: platform ${kps.platform ? 'süzer' : 'soluk ve açıklamalı'}`, kps.platform ? ps.getAttribute('data-suzulur') === 'evet' : ps.getAttribute('data-suzulur') === 'hayir' && ps.title === 'Bu sayfa platforma göre süzülmez; seçim sonraki sayfalara taşınır.');
-  k(`${d}: tarih ${kps.donem ? 'süzer' : 'soluk ve açıklamalı'}`, kps.donem ? ds.getAttribute('data-suzulur') === 'evet' : ds.getAttribute('data-suzulur') === 'hayir' && ds.querySelector('.ds-dugme').title.includes('Bu sayfa tarih aralığına göre değişmez; seçim sonraki sayfalara taşınır.'));
+  k(`${d}: tarih ${kps.donem ? 'süzer' : 'soluk ve açıklamalı'}`, kps.donem ? ds.getAttribute('data-suzulur') === 'evet' : ds.getAttribute('data-suzulur') === 'hayir' && ds.querySelector('.ik-ta-dugme').title.includes('Bu sayfa tarih aralığına göre değişmez; seçim sonraki sayfalara taşınır.'));
 }
 
 // Seçim: platform ve dönem ortak anahtara (IDOS biçiminde) yazılır; soluk seçici de seçer.
@@ -167,21 +167,22 @@ localStorage.clear();
   k('soluk platform seçicisi de seçer: idx-platform = meta_ads', localStorage.getItem('idx-platform') === 'meta_ads' && ps.cocuklar[1].getAttribute('aria-checked') === 'true');
   ps.cocuklar[0].click();
   k('Tümü seçilince anahtar silinir', localStorage.getItem('idx-platform') === null);
-  const dugme = ds.querySelector('.ds-dugme');
-  k('tarih düğmesi "GG.AA.YYYY – GG.AA.YYYY"', /^\d{2}\.\d{2}\.\d{4} – \d{2}\.\d{2}\.\d{4}$/.test(ds.querySelector('.ds-metin').textContent));
+  // Ortak tarih seçici (idexya-ortak kabuk-tarih.js; IDOS geliştirme standardı §4, 2 Ara 2026).
+  const dugme = ds.querySelector('.ik-ta-dugme');
+  k('tarih düğmesi "GG.AA.YYYY – GG.AA.YYYY"', /^\d{2}\.\d{2}\.\d{4} – \d{2}\.\d{2}\.\d{4}$/.test(ds.querySelector('.ik-ta-metin').textContent));
   dugme.click();
-  k('açılır kutuda boş öğe yazısı (null) yok', !ds.querySelector('.ds-acilir').textContent.includes('null'));
+  k('açılır kutuda boş öğe yazısı (null) yok', !ds.querySelector('.ik-ta-pencere').textContent.includes('null'));
   const hazir = ds.querySelectorAll('[role=radio]').map((b) => b.textContent);
-  k('hazır dönemler ve özel aralık', ['Son 7 gün', 'Son 14 gün', 'Son 28 gün', 'Son 30 gün', 'Son 90 gün', 'Bu ay', 'Geçen ay', 'Özel aralık'].every((x) => hazir.includes(x)));
+  k('hazır dönemler IDOS ile aynı (Meta sırası, Maksimum ve Özel dahil)', ['Bugün', 'Dün', 'Son 7 gün', 'Geçen çeyrek', 'Bugün ve dün', 'Son 14 gün', 'Son 28 gün', 'Son 30 gün', 'Son 90 gün', 'Bu hafta', 'Geçen hafta', 'Bu ay', 'Geçen ay', 'Bu çeyrek', 'Bu yıl', 'Geçen yıl', 'Maksimum', 'Özel'].every((x) => hazir.includes(x)));
   ds.querySelectorAll('[role=radio]').find((b) => b.textContent === 'Son 7 gün').click();
-  ds.querySelector('.ds-guncelle').click();
+  ds.querySelector('.ik-ta-ana').click();
   k('Güncelle: idx-donem = {"d":"7"}', localStorage.getItem('idx-donem') === '{"d":"7"}');
   dugme.click();
-  const [bas, bit] = ds.querySelectorAll('input');
+  const [bas, bit] = ds.querySelectorAll('input').filter((x) => x.getAttribute('type') === 'date');
   bas.value = '2026-11-01'; bas.dispatchEvent(new Event('change'));
   bit.value = '2026-11-15'; bit.dispatchEvent(new Event('change'));
-  ds.querySelector('.ds-guncelle').click();
-  k('özel aralık IDOS biçiminde yazılır', localStorage.getItem('idx-donem') === '{"d":"ozel","d1":"2026-11-01","d2":"2026-11-15"}' && ds.querySelector('.ds-metin').textContent === '01.11.2026 – 15.11.2026');
+  ds.querySelector('.ik-ta-ana').click();
+  k('özel aralık IDOS biçiminde yazılır', localStorage.getItem('idx-donem') === '{"d":"ozel","d1":"2026-11-01","d2":"2026-11-15"}' && ds.querySelector('.ik-ta-metin').textContent === '01.11.2026 – 15.11.2026');
 }
 {
   // Muhasebe: ay görünümü; ay seçimi döneme yazılır.

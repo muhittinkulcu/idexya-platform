@@ -16,7 +16,7 @@
 set -euo pipefail
 
 DOSYALAR=(README.md ajan-sozlesmesi.md guvenlik-cekirdegi.md urun-ilkeleri.md yazim-cekirdegi.md arayuz-kabugu.md)
-KABUK_DOSYALAR=(kabuk.js kabuk-cekirdek.js kabuk-tembel.js kabuk-tembel.css ayarlar.js kabuk.css katmanlar.json kedi.webp README.md)
+KABUK_DOSYALAR=(kabuk.js kabuk-cekirdek.js kabuk-tembel.js kabuk-tembel.css kabuk-tarih.js kabuk-tarih.css ayarlar.js kabuk.css katmanlar.json kedi.webp README.md)
 KOK="$(git rev-parse --show-toplevel)"
 KONTROL=0
 [[ "${1:-}" == "--kontrol" ]] && KONTROL=1

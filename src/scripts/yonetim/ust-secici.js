@@ -9,6 +9,7 @@
 // `.yonetim` üzerindeki data-platform-suzgec ve data-donem-suzgec ("evet" ya da aylık sayfa için "ay") ile bildirir.
 // Metinler textContent ile yazılır; satır içi stil ve innerHTML yok.
 import { PLATFORM_ANAHTARI, DONEM_ANAHTARI } from '../../idexya-kabuk/kabuk-cekirdek.js';
+import { tarihSeciciKur } from '../../idexya-kabuk/kabuk-tarih.js';
 import { HAZIR, bugunIst, donemHesapla, donemMetni, donemAyi, aySecimi, ayGorunumu, ayKaydir, tarihYaz } from '../../data/donem.js';
 import { PLATFORM_OLAY, DONEM_OLAY, PLATFORM_AD, seciliPlatform, platformSec, donemKaydi, donemSec } from './kapsam.js';
 
@@ -60,6 +61,16 @@ function platformKur(yuva, suzulur) {
 // --- Tarih aralığı --------------------------------------------------------------------------------------------------------
 function donemKur(yuva, kip) {
   const suzulur = kip === 'evet' || kip === 'ay', ayKip = kip === 'ay';
+  // Aralık görünümü ortak tarih seçicidir (IDOS geliştirme standardı §4, 2 Ara 2026): IDOS'takiyle aynı Popüler listesi,
+  // iki aylık takvim, Maksimum. Panel sayfaları değişim göstermez (kiyas: false). Muhasebe'nin ay görünümü aşağıda kalır.
+  if (!ayKip) {
+    const kutu = h('div', { 'data-donem-secici': '', 'data-suzulur': suzulur ? 'evet' : 'hayir', 'data-kip': 'aralik' });
+    yuva.append(kutu);
+    const secici = tarihSeciciKur(kutu, { durum: donemKaydi(), kiyas: false, maksimum: true, etkisiz: suzulur ? '' : DONEM_SUZULMEZ,
+      degisti: (x) => donemSec(x.d === 'ozel' ? { d: 'ozel', d1: x.d1, d2: x.d2 } : { d: x.d }) });
+    document.addEventListener(DONEM_OLAY, () => secici.guncelle(donemKaydi()));
+    return;
+  }
   const metin = h('span', { class: 'ds-metin' });
   const dugme = h('button', { type: 'button', class: 'ds-dugme', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': 'Tarih aralığı' },
     takvim(), metin, suzulur ? null : h('span', { class: 'ds-nokta', role: 'img', 'aria-label': 'Bu sayfa tarih aralığına göre değişmez' }), ok());

@@ -19,6 +19,7 @@ değiştirilmez (yapım kuralı 1).
 | `kabuk-cekirdek.js` | DOM'a dokunmayan saf işlevler: ayar doğrulama, arama havuzu, sekme kuralları, görünüm, ortak müşteri/platform/dönem | evet |
 | `kabuk-tembel.js`, `kabuk-tembel.css` | Tembel parça (29 Kas 2026): mega menü, önizleme kartı, arama sonuçları, kedi sürükleme ve bunların saf işlevleri (`sutunBol`, `grupOzet`, `onizlemeCoz`, `egriYol`, `aramaSuz`, `kaynakAra`…). `kabuk.js` ikisini göreli adresle (`import('./kabuk-tembel.js')`, `new URL('./kabuk-tembel.css', import.meta.url)`) boşta ya da ilk kullanımda bir kez yükler; Vite/Astro ayrı parça olarak yayar. Kabuğu klasik betik olarak paketleyen ürün (esbuild `iife`, `import.meta.url` yok; Website/CRM `panel-kabuk.js`) `kabuk-tembel.css`'i `kabuk.css`'in hemen ardından kendisi yükler; JS paketin içine girer | evet |
 | `ayarlar.js` | `<idexya-ayarlar>`: ortak Ayarlar sayfasının içeriği (aşağıda "Ayarlar sayfası") | evet |
+| `kabuk-tarih.js`, `kabuk-tarih.css` | Ortak tarih seçici (2 Ara 2026, geliştirme standardı §4): IDOS seçicisinin çatıdan bağımsız karşılığı. `tarihSeciciKur(yuva, { durum, degisti, maksimum, kiyas, etkisiz })`; saf işlevler `donemHesapla`, `karsilastirmaDonemi`, `HAZIR`, `MAKSIMUM` | evet |
 | `kabuk.css` | İlk boyamadaki stiller (mega menü ve önizleme kartı `kabuk-tembel.css`'te), renk değişkenleri, açık/koyu, hareketler, telefon düzeni | evet |
 | `README.md` | Bu belge | evet |
 | `katmanlar.json` | Sol menünün 13 maddesi (ad, simge, adres, renk, gruplar, modüller, sayfalar); sol menü ve arama için | evet |
