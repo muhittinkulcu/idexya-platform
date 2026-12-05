@@ -177,6 +177,15 @@ class IdexyaKabuk extends HTMLElement {
       // Çok sekme tek satırda kayar (Muhittin, 25 Kas 2026): fare tekerleği, oklar ya da parmak; oklar yalnız taşınca görünür.
       const n = this.sekmeNav, dg = (ad, yol, is) => h('button', { type: 'button', class: 'ik-sekme-ok', 'aria-label': ad, title: ad, onclick: is }, svg(yol, 14, 2));
       const kay = (y) => () => n.scrollBy({ left: y * n.clientWidth * .7, behavior: azHareket() ? 'auto' : 'smooth' });
+      // Kısa sekmeler (Muhittin, 2 Ara 2026): tam ad, üzerine gelince sekmenin üstünde çıkan baloncukta yazar.
+      const balon = h('div', { class: 'ik-sekme-balon', role: 'tooltip', hidden: true }); this.sekmeBalon = balon;
+      const balonAc = (e) => { const a = e.target.closest && e.target.closest('.ik-sekme a[data-tam]'); if (!a) return; if (!balon.isConnected) document.body.append(balon);
+        balon.textContent = a.dataset.tam; balon.hidden = false; const r = a.closest('.ik-sekme').getBoundingClientRect(), b = balon.getBoundingClientRect();
+        const ust = r.top - b.height - 8; balon.classList.toggle('ik-alt', ust < 4);
+        balon.style.top = (ust < 4 ? r.bottom + 8 : ust) + 'px'; balon.style.left = Math.max(8, Math.min(innerWidth - b.width - 8, r.left + r.width / 2 - b.width / 2)) + 'px'; };
+      const balonKapat = () => { balon.hidden = true; };
+      n.addEventListener('pointerover', balonAc); n.addEventListener('focusin', balonAc);
+      n.addEventListener('pointerleave', balonKapat); n.addEventListener('focusout', balonKapat); n.addEventListener('scroll', balonKapat, { passive: true });
       n.addEventListener('wheel', (e) => { if (!e.deltaX && !e.ctrlKey && n.scrollWidth > n.clientWidth) { n.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
       this.sekmeSatir = h('div', { class: 'ik-sekme-satir' }, dg('Sola kaydır', ['M15 6l-6 6 6 6'], kay(-1)), n, dg('Sağa kaydır', SAG, kay(1)),
         this.grupDugme = dg('Sekmeleri grupla', ['M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4z', 'M14 16.5h6M17 13.5v6'], () => { const g = this.sekmeGrup; yaz('idx-sekme-grup', { acik: !g.acik, kapali: g.kapali }); this.sekmeCiz(); }));
@@ -444,8 +453,7 @@ class IdexyaKabuk extends HTMLElement {
     const genel = this.genelSekme();
     const u = this.a.etkin.sayfaUrl || this.a.etkin.modulUrl || genel.url;
     // Açık sayfalar az yer kaplar (Muhittin, 25 Kas 2026): yalnız sayfanın adı; aynı ad iki sekmede ise tam yol. Tam ad ipucundadır.
-    const kisa = (ad) => ad.split(' › ').pop(), adi = (s) => (this.sekmeler.filter((y) => kisa(y.ad) === kisa(s.ad)).length < 2 ? kisa(s.ad) : s.ad !== kisa(s.ad) ? s.ad
-      : ((x) => (x && s.url !== genel.url ? x.yol.split(' › ')[0] + ' › ' : ''))(this.havuz.find((y) => y.url === s.url)) + s.ad);
+    const kisa = (ad) => ad.split(' › ').pop(), adi = (s) => kisa(s.ad);
     const yazS = (l) => { this.sekmeler = l; yaz('idx-sekme', l); this.sekmeCiz(); }, odak = (x) => { const l = [...this.sekmeNav.querySelectorAll('a,[data-g]')].find((y) => [y.getAttribute('href'), y.dataset.g].includes(x)) || this.sekmeNav.querySelector('a'); if (l) l.focus(); };
     const maddesi = (url) => { const y = this.havuz.find((q) => q.url === url), ad = y && y.yol.split(' › ')[0]; return this.a.katmanlar.find((q) => q.ad === ad || q.url === url); };
     const duz = (ad, x, sekme) => h('button', { type: 'button', class: 'ik-sekme-' + (x === 'kapat' ? x : 'sabitle'), 'aria-label': ad, title: ad, onclick: sekme }, x === 'kapat' ? '×' : [svg(x ? SIMGE[x] : I.raptiye, 17, 1.9), svg(I.raptiye, 16, 2)]);
@@ -467,7 +475,7 @@ class IdexyaKabuk extends HTMLElement {
       },
       // Solda modülün simgesi: üzerine gelince raptiye olur, basınca sabitler; sabit sekmede hep raptiye. Adın üstüne düğme binmez.
       i ? duz(s.ad + (s.sabit ? ' sekmesini çöz' : ' sekmesini sabitle'), k && k.simge, sabitle) : null,
-      h('a', { href: s.url, 'data-ik-git': '', title: ad, 'aria-label': ad, 'aria-current': sec ? 'page' : null, draggable: 'false' }, adi(s)),
+      h('a', { href: s.url, 'data-ik-git': '', 'data-tam': (s.ad.includes(' › ') || !k || !i ? s.ad : k.ad + ' › ' + s.ad) + (s.sabit ? ' (sabit)' : ''), 'aria-label': ad, 'aria-current': sec ? 'page' : null, draggable: 'false' }, adi(s)),
       i && !s.sabit ? duz(s.ad + ' sekmesini kapat', 'kapat', () => { const r = sekmeKapat(this.sekmeler, s.url, genel, u, this.gorulen); yazS(r.liste); if (r.git) this.git(r.git); else odak(); }) : null);
     };
     // Gruplama: sabit olmayan sekmeler modülüne göre toplanır; grup kapanınca yalnız etkin sekmesi görünür.

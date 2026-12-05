@@ -159,12 +159,15 @@ html[data-tema=koyu] .ik-sekme{--tz:color-mix(in srgb,var(--t,var(--ik-vurgu)) 2
 /* Chrome gibi sekmeler (Muhittin, 27 Kas 2026): sekme açıldıkça hepsi eşit daralır (en çok 200, en az 120 piksel; adın ilk sözcüğü okunur), sığmayınca kayar.
    Sabit sekme ve ana ekran daralmaz, solda kalır. Dar sekmede × yalnız seçili sekmede ve üstüne gelince görünür. Sürüklenen sekme
    tutma imleciyle, bırakılacak yer solunda çizgiyle belli olur. */
-.ik-sekme:not(.ik-sabit):not(:first-child){flex:0 1 200px;min-width:120px;container-type:inline-size}
-.ik-sekme:not(.ik-sabit):not(:first-child) a{flex:1;min-width:0;max-width:none}
-.ik-sekme.ik-secili:not(.ik-sabit):not(:first-child){flex-shrink:0}
+/* Kısa sekmeler (Muhittin, 2 Ara 2026): bütün sekmeler aynı ve kısa (136 piksel); renk modülü, yalnız sayfa adı yazar,
+   tam ad (modül › sayfa) üzerine gelince sekmenin üstündeki baloncukta. × yalnız seçili sekmede ve üstüne gelince. */
+.ik-sekme{flex:0 0 136px;width:136px;container-type:inline-size}
+.ik-sekme a{flex:1;min-width:0;max-width:none}
+.ik-sekme-balon{position:fixed;z-index:2147483000;max-width:320px;padding:6px 10px;border-radius:var(--ik-yaricap);background:var(--ik-metin);color:var(--ik-yuzey);font:500 13px/1.35 var(--ik-yazi,'Inter',system-ui,-apple-system,sans-serif);box-shadow:0 8px 24px rgb(0 0 0 / .18);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ik-sekme-balon[hidden]{display:none}
 .ik-sekme[draggable=true]{cursor:grab}.ik-sekme[draggable=true]:active{cursor:grabbing}
 .ik-sekme.ik-surukleniyor{opacity:.45}.ik-sekme.ik-birak{box-shadow:inset 2px 0 0 var(--ik-vurgu)}
-@container (max-width:140px){.ik-sekme:not(.ik-secili):not(:hover):not(:focus-within) .ik-sekme-kapat{display:none}.ik-sekme a{padding:0 4px}}
+@container (max-width:160px){.ik-sekme:not(.ik-secili):not(:hover):not(:focus-within) .ik-sekme-kapat{display:none}.ik-sekme a{padding:0 4px}}
 .ik-sekme a{max-width:230px;padding:0 10px 0 6px;overflow:hidden;text-overflow:ellipsis;font-size:14px;line-height:36px;color:var(--ik-ikincil)}
 .ik-sekme a:first-child{padding:0 10px}.ik-sekme:hover a{color:var(--ik-metin)}.ik-sekme.ik-secili a{color:var(--ty);font-weight:var(--w-orta)}
 :is(.ik-sekme-kapat,.ik-sekme-sabitle,.ik-sekme-ok){display:grid;place-items:center;flex:none;width:26px;height:26px;padding:0;border:0;border-radius:var(--ik-yaricap);background:transparent;color:var(--ik-ikincil)!important;font-size:18px;line-height:1}
