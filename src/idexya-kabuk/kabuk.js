@@ -580,10 +580,10 @@ class IdexyaKabuk extends HTMLElement {
     };
     this.sekmePanelKapat();
     this.sekmeNav.replaceChildren(...Array.from(gruplar.values(), (g) => {
-      const d = h('button', { type: 'button', class: 'ik-sekme-grup', 'data-grup': g.anahtar,
+      const d = h('button', { type: 'button', class: 'ik-sekme-grup', 'data-grup': g.anahtar, title: g.ad, 'aria-label': `${g.ad}: ${g.sayfalar.length} açık sayfa`,
         css: g.ton ? { '--t': g.ton } : null, 'aria-controls': 'ik-sekme-panel', 'aria-expanded': 'false',
         'data-etkin': g.sayfalar.some((s) => s.url === u),
-        onpointerenter: (e) => { if (e.pointerType === 'mouse') { clearTimeout(this.sekmeBekle); if (this.sekmeAcik !== d) ciz(g, d); } },
+        onpointerenter: (e) => { if (e.pointerType === 'mouse') { clearTimeout(this.sekmeBekle); if (g.anahtar !== 'ana' && this.a.katmanlar.some((x) => x.anahtar === g.anahtar)) { this.sekmePanelKapat(); sonra(() => this.sekmeUcan(g, d)); } else if (this.sekmeAcik !== d) ciz(g, d); } },
         onpointerleave: (e) => { if (e.pointerType === 'mouse') this.sekmeAyril(); },
         onclick: (e) => {
           if (this.sekmeAcik === d && e.pointerType && e.pointerType !== 'mouse') this.sekmePanelKapat();
@@ -592,7 +592,7 @@ class IdexyaKabuk extends HTMLElement {
         onkeydown: (e) => {
           if (e.key === 'ArrowDown') { e.preventDefault(); ciz(g, d); this.sekmePanel.querySelector('a')?.focus(); }
         }
-      }, SIMGE[g.simge] && h('i', { class: 'ik-sekme-simge' }, svg(SIMGE[g.simge], 12, 2.2)), g.ad, h('span', {}, String(g.sayfalar.length)), svg(['M6 9l6 6 6-6'], 13));
+      }, SIMGE[g.simge] ? h('span', { class: 'ik-kare ik-sekme-kare' }, svg(SIMGE[g.simge], 17, 1.8)) : g.ad, h('span', { class: 'ik-sekme-sayi' }, String(g.sayfalar.length)));
       g.dugme = d;
       return d;
     }));
@@ -703,7 +703,7 @@ class IdexyaKabuk extends HTMLElement {
   ucanBirak() { clearTimeout(this._acZ); clearTimeout(this._ucanZ); this._ucanZ = setTimeout(() => { if (!this.ucan || !this.ucan.contains(D.activeElement)) this.ucanKapat(); }, 260); }
   ucanKapat() {
     clearTimeout(this._ucanZ); clearTimeout(this._acZ); clearTimeout(this._onzZ); clearTimeout(this._gZ); this._istek = null;
-    if (this.ucan) this.ucan.hidden = true;
+    if (this.ucan) { this.ucan.hidden = true; this.ucan.classList.remove('ik-ucan-sekme'); }
     (this.rayDugmeleri || []).forEach((x) => x.setAttribute('aria-expanded', 'false'));
     this.ucanGrup = null;
   }

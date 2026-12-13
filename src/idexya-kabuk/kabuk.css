@@ -162,8 +162,8 @@ html[data-tema=koyu]{--ik-rozet-z:rgba(240,122,35,.18);--ik-rozet-y:#F7A866;--ik
 .ik-sekme-grup:is(:hover,[aria-expanded=true]){background:var(--ik-gomuk);color:var(--ik-metin)}
 .ik-sekme-grup[data-etkin]{color:var(--ik-metin);box-shadow:inset 0 -2px 0 var(--t,var(--ik-vurgu))}
 .ik-sekme-simge{display:grid;place-items:center;width:18px;height:18px;border-radius:var(--ik-yaricap-kucuk);background:color-mix(in srgb,var(--t,var(--ik-vurgu)) 14%,transparent);color:var(--t,var(--ik-vurgu))}
-.ik-sekme-grup span{min-width:1ch;font-size:12px;font-weight:400;color:var(--ik-ikincil);text-align:center;font-variant-numeric:tabular-nums}
-.ik-sekme-grup[aria-expanded=true] svg,.ik-sekme-satir:not(.ik-kapali)>button[aria-controls=ik-sekmeler] svg{transform:rotate(180deg)}
+.ik-sekme-grup .ik-sekme-sayi{min-width:1ch;font-size:12px;font-weight:400;color:var(--ik-ikincil);text-align:center;font-variant-numeric:tabular-nums}
+.ik-sekme-satir:not(.ik-kapali)>button[aria-controls=ik-sekmeler] svg{transform:rotate(180deg)}
 .ik-sekme-arac{width:32px;height:32px;padding:0;border-radius:var(--ik-yaricap)}
 .ik-sekme-arac:is(:hover,[aria-pressed=true]),.ik-sekme-panel footer button:hover:enabled{background:var(--ik-gomuk)}
 .ik-sekme-panel{position:absolute;top:100%;width:min(320px,100%);padding:6px;border:1px solid var(--ik-cizgi);border-radius:var(--ik-yaricap);background:var(--ik-yuzey);box-shadow:var(--ik-golge)}
@@ -388,3 +388,6 @@ html[data-hareket=az]::view-transition-group(*),html[data-hareket=az]::view-tran
 /* Sık kullanılanlar maddesi menünün sonunda, üstünde ince çizgiyle ayrılır (27 Kas 2026). */
 .ik-agac [data-sik],.ik-ray [data-sik]{position:relative;margin-top:17px}.ik-agac [data-sik]::after,.ik-ray [data-sik]::after{content:'';position:absolute;left:8px;right:8px;top:-9px;border-top:1px solid var(--ik-cizgi);pointer-events:none}
 .ik-sira-dugme[aria-pressed=true]{background:var(--ik-yumusak);color:var(--ik-vurgu)}
+.ik-sekme-grup .ik-sekme-kare{width:32px;height:32px;flex:none}
+.ik-sekme-grup{position:relative;gap:0;padding:0 6px}
+.ik-sekme-grup .ik-sekme-sayi{position:absolute;top:2px;right:0;min-width:16px;height:16px;padding:0 4px;border-radius:var(--ik-yaricap-kart);background:var(--ik-yuzey);box-shadow:0 0 0 1px var(--ik-cizgi);font-size:10.5px;line-height:16px}

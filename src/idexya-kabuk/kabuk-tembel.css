@@ -70,3 +70,5 @@
 .ik-sira-alt button{min-height:32px;padding:0 10px;border-radius:var(--ik-yaricap);font:inherit;font-size:13px;cursor:pointer}
 .ik-sira-ikincil{border:1px solid var(--ik-cizgi);background:var(--ik-yuzey);color:var(--ik-metin)}
 .ik-sira-kaydet{border:0;background:var(--ik-vurgu);color:#fff}
+
+.ik-ucan.ik-ucan-sekme{width:min(980px,calc(100vw / var(--ik-olcek,1) - var(--ucan-sol,0px) - 20px));height:auto;max-height:min(560px,calc(100dvh / var(--ik-olcek,1) - var(--ucan-ust,0px) - 20px))}
