@@ -2,11 +2,23 @@
 
 // Tek gezinme (Muhittin, talimat 4.2): sol menü 12 maddedir (20 Kas 2026: Web ve Commerce → Web Site Yönetimi + E-Ticaret); "katman" artık sol menünün bir maddesidir (modül). Sıra katmanlar.json'dadır.
 export const KATMAN_ANAHTARLARI = ['genel', 'musteriler', 'gorevler', 'marketing', 'crm', 'web', 'eticaret', 'creative', 'marketplace', 'ai', 'akademi', 'raporlar', 'ayarlar'];
+// Ürüne özel madde: ortak listede (katmanlar.json) yoktur, yalnız onu taşıyan ürün ayarına koyar. Finans (Muhasebe) yalnız
+// IDOS'ta ve yalnız kişisel süper yöneticinin ayarında gelir (Muhittin, 12 Ara 2026); yetkiyi ürün verir, kabuk yalnız tanır.
+export const URUN_KATMANLARI = ['finans'];
 // Madde simgesi katmanlar.json'da (`simge`, SIMGE adı) verilir; yoksa ya da bilinmiyorsa bu varsayılan.
 export const KATMAN_SIMGE = {
   genel: 'ev', musteriler: 'kisiler', gorevler: 'onay', marketing: 'megafon', crm: 'huni', web: 'dunya', eticaret: 'sepet', creative: 'palet',
-  marketplace: 'magaza', ai: 'yildiz', raporlar: 'belge', ayarlar: 'ayar'
+  marketplace: 'magaza', ai: 'yildiz', raporlar: 'belge', ayarlar: 'ayar', finans: 'belge'
 };
+/** Sol menünün kişisel sırası (Muhittin, 13 Ara 2026: "soldakilerin yerini düzenle / kaydet"). Kayıttaki anahtarlar önce,
+ * kayıtta olmayan (sonradan eklenen ya da yetkiyle gelen) maddeler varsayılan sıralarıyla sonra. Bilinmeyen anahtar yok sayılır. */
+export function menuSirasi(katmanlar, sira) {
+  if (!Array.isArray(sira) || !sira.length) return katmanlar;
+  const yer = new Map(sira.filter((a) => typeof a === 'string').map((a, i) => [a, i]));
+  const ilk = katmanlar.filter((k) => yer.has(k.anahtar)).sort((a, b) => yer.get(a.anahtar) - yer.get(b.anahtar));
+  return [...ilk, ...katmanlar.filter((k) => !yer.has(k.anahtar))];
+}
+export const GRUP_TON = ['#1A6FE0', '#B85C08', '#6B4BD8', '#0D7F63', '#C02F6D'];
 export const SEKME_SINIRI = 8;
 
 // Grup ve katman simgeleri; bilinmeyen ad `izgara` olur (katmanda varsayılan KATMAN_SIMGE).
@@ -141,7 +153,7 @@ export function ayarDogrula(ham, alan = BU_ALAN) {
   const kokenler = ham2.filter(acik).map((k) => k && koken(O(k.url))).filter(Boolean).concat(OS_ALANLARI.map((x) => 'https://' + x));
   const U = (x) => guvenliUrl(O(x), kokenler);
   ham2.forEach((k, ki) => {
-    if (!k || !KATMAN_ANAHTARLARI.includes(k.anahtar)) { hatalar.push('katman ' + ki + ': bilinmeyen anahtar'); return; }
+    if (!k || !(KATMAN_ANAHTARLARI.includes(k.anahtar) || URUN_KATMANLARI.includes(k.anahtar))) { hatalar.push('katman ' + ki + ': bilinmeyen anahtar'); return; }
     if (!acik(k)) return;
     if (katmanlar.some((x) => x.anahtar === k.anahtar)) { hatalar.push(k.anahtar + ': iki kez'); return; }
     const url = U(k.url);
@@ -271,11 +283,6 @@ export function sekmeListesi(liste, genel, izinli) {
 export function sekmeEkle(liste, sekme, genel, sinir = SEKME_SINIRI, izinli) {
   const l = sekmeListesi(liste, genel, izinli);
   if (!sekme || !guvenliUrl(sekme.url)) return l;
-  // Tek sekme (modülün `sekme` adı; Reklam yöneticisi, 25 Kas 2026): aynı gruptan açık sekme varsa adresi yenilenir, ötekiler düşer.
-  if (sekme.ayni) {
-    const a = l.filter((x, j) => j && sekme.ayni.includes(x.url)), s = a.find((x) => x.sabit) || a[0];
-    if (s) { const url = sekme.url, t = l.filter((x) => x === s || !a.includes(x)); s.ad = metin(sekme.ad); s.url = url; return t; }
-  }
   if (l.some((x) => x.url === sekme.url)) return l;
   l.push({ ad: metin(sekme.ad) || sekme.url, url: sekme.url });
   for (let i; l.length > sinir && (i = l.findIndex((x, j) => j && !x.sabit && j < l.length - 1)) > 0;) l.splice(i, 1);
@@ -291,14 +298,6 @@ export function sekmeKapat(liste, url, genel, etkinUrl, izinli) {
   return { liste: l, git };
 }
 
-// Sabitle ya da çöz; liste kendi sırasına oturur.
-export const sekmeSabit = (liste, url, genel, izinli) => sekmeListesi(sekmeListesi(liste, genel, izinli).map((x, i) => (i && x.url === url ? { ad: x.ad, url, sabit: !x.sabit } : x)), genel);
-// `url` sekmesini `hedef` sekmesinin yerine taşır; Genel bakış ve sabit/sabit olmayan sınırı geçilmez.
-export function sekmeTasi(liste, url, hedef, genel, izinli) {
-  const l = sekmeListesi(liste, genel, izinli), a = l.findIndex((x) => x.url === url), b = l.findIndex((x) => x.url === hedef);
-  if (a > 0 && b > 0 && !l[a].sabit === !l[b].sabit) l.splice(b, 0, l.splice(a, 1)[0]);
-  return l;
-}
 
 // Kişisel ölçek (idx-olcek; Muhittin, 25 Kas 2026: "Meta'nınki gibi, dilersem Ayarlar'dan değiştireyim"). o: yüzde, yazi: tablo
 // punto, satir: tablo satırı px. Ayrı kayıttır: eski kabuk sürümü idx-gorunum'daki tanımadığı alanı siler.

@@ -256,7 +256,9 @@ const kaldir = kabuk.aramaKaynagiEkle({
 
 - Kabuk kaynağı yalnız sorgu **en az 2 karakter** iken, yazma durduktan **150 ms** sonra çağırır. Yeni tuş, Esc ya da
   aramanın kapanması önceki isteği `AbortController` ile iptal eder; iptal edilen isteğin yanıtı çizilmez.
-- Sonuçlar menü sonuçlarının **altında**, kaynağın adıyla kendi grubunda, kaynağın verdiği sırayla, **en çok 8** satır.
+- Sorgu varken kaynak sonuçları menü sonuçlarının **üstünde** (25. tur, 8 Ara 2026: müşteriler ve hesaplar önce, sayfalar ve
+  eylemler sonra). İstisna: bir sayfanın adı ya da yolunun bir parçası sorguyla başlıyorsa ("meta") sayfalar önce kalır ve Enter o sayfaya gider. Boş sorguda yalnız sık sayfalar ve eylemler görünür. Her kaynak kendi adıyla kendi grubunda, kaynakların
+  eklenme sırasıyla, kaynağın verdiği sırayla, **en çok 8** satır.
   Klavye (↑ ↓ Enter) menü ve kaynak sonuçlarını tek liste olarak gezer; tıklama ve Enter `idexya-kabuk:git` olayını yayar.
 - Her sonuç doğrulanır: `ad` ve `yol` metindir (textContent, 120 karakter), `url` `guvenliUrl`'den geçer (aynı köken ya da
   katman kökenleri); adı ya da geçerli adresi olmayan satır atılır. `simge` verilmezse adın ilk harfi.
@@ -302,12 +304,23 @@ ayarından okur. Bölümler (yalnız gerçekten çalışan ayarlar; karşılığ
 Bağlantılar `idexya-kabuk:git` yayar (tek sayfa uygulama kendi yönlendiricisiyle gider). "Oturumu kapat" profil menüsündeki
 çıkışla aynı `idx-` kayıtlarını siler.
 
+## Açık sayfalar
+
+Sekme çubuğu açık sayfaları modül renkleriyle gruplar. Modül adının yanında açık sayfa sayısı görünür.
+Fareyle üzerine gelince veya dokunmatikte basınca liste açılır. Klavyede Enter veya aşağı ok listeye girer,
+Esc düğmeye döner. «Yeni sayfa» modüldeki açık olmayan menü adreslerini gösterir. «Tümünü kapat» bu modülün
+sayfalarını kapatır. Açık sayfa kapatılırsa kabuk komşu sayfaya, etkin modül kapatılırsa Genel bakışa gider.
+
+İğne düğmesi varsayılan sabit görünümle kaydırınca gizlenen görünüm arasında geçer. Yanındaki ok çubuğu
+kapatır ve yeniden açar. Genel bakış ilk sırada kalır.
+
 ## Sayfa parçaları ve hareketler
 
 Kabuk sayfa içeriğine dokunmaz; ama sözleşmedeki ortak parçaların sınıfları `kabuk.css` içindedir, ürün
 bunları kullanır (bkz. `demo.html`):
 
-`ik-sayfa-bas` (konum + başlık + eylemler), `ik-konum`, `ik-eylemler`, `ik-dugme`, `ik-dugme-ana`,
+`ik-baslik-bandi` (kompakt sayfa başlığı), `ik-baslik-kimlik` (simge ve metin), `ik-baslik-metin` (başlık ve açıklama),
+`ik-baslik-eylem` (eylemler), `ik-sayfa-bas` (konum + başlık + eylemler), `ik-konum`, `ik-eylemler`, `ik-dugme`, `ik-dugme-ana`,
 `ik-suzgec`, `ik-suzgec-not`, `ik-sayfa` (içerik alanı), `ik-ozet`, `ik-kartlar`, `ik-kart`, `ik-kart-bas`,
 `ik-kart-arac`, `ik-kart-deger`, `ik-kart-alt`, `ik-kart-son`, `ik-egri` (+ `ik-cizgi-ciz`, `ik-alan-dol`,
 `ik-uc-nokta`), `ik-tablo-kart`, `ik-tablo-bas`, `ik-kaydir`, `ik-tablo`, `ik-sayi`, `ik-durum[data-tur=ok|uyari|hata|bilgi]`.
@@ -337,10 +350,10 @@ anahtarlarını (kabuğun ve ürünün oturum kayıtları) siler.
 
 | Anahtar | İçerik |
 |---|---|
-| `idx-sekme` (tek sekme) | Modülde `sekme` adı varsa (katmanlar.json) aynı adlı modüllerin bütün sayfaları tek sekmede durur; sekmenin adresi son sayfadır |
 | `idx-gorunum` | `{ tema: acik\|koyu\|sistem\|zaman, zamanAcik: 420, zamanKoyu: 1140, azHareket: false }` (zaman: gün içindeki dakika) |
 | `idx-olcek` | `{ o: 85–120, yazi: 12–16, satir: 34\|38\|46\|54, kurus, alt, golge, cizgi, simge }`; varsayılan Meta ölçeği (100, 14, 46). Kabuk `<html>` üzerinde `zoom`, `--ik-olcek`, `--ik-tablo-yazi`, `--ik-tablo-satir` ve `data-ik-olcek` (açık anahtarlar) yazar. Ürün tablosu bu değişkenleri okur; ekran yüksekliği `calc(100dvh / var(--ik-olcek,1))`, ekran ölçüsünden stil yazan kod ölçeğe böler |
-| `idx-sekme` | Açık sekmeler `[{ ad, url }]`, en çok 8 (tek liste; ilk sekme ana ekran; adı bilinmeyen adres sekme olmaz) |
+| `idx-sekme` | Açık sekmeler `[{ ad, url, sabit? }]`, ilk sekme ana ekran; adı bilinmeyen adres saklanmaz. 16 sayfada en eski sabit olmayan sayfa düşer. |
+| `idx-sekme-gorunum` | Sekme çubuğu tercihleri `{ sabit: true, gizli: false }` |
 | `idx-yan-dar` | Yan menü daraltılmış mı |
 | `idx-ust-sabit` | Üst çubuk sabit mi |
 | `idx-musteri` | Ortak aktif müşteri: IDOS `client_id` (düz metin, ad değil). Üç modül aynı seçimi okur ve yazar; `kabuk-cekirdek.js` `musteriOku(localStorage)` / `musteriYaz(localStorage, id)`. Başka sekmedeki değişiklik `storage` olayıyla gelir. Ürün kendi kimliğini (Creative marka, Website/CRM kartı) IDOS kimliğine çevirir; eşi olmayan kayıt anahtara yazılmaz |
@@ -393,11 +406,13 @@ for f in kabuk.js kabuk-cekirdek.js kabuk-tembel.js ayarlar.js kabuk.css kabuk-t
 
 | Parça | Ne zaman yüklenir | Sınır | 29 Kas 2026 öncesi | Şimdi |
 |---|---|---|---|---|
-| `kabuk.js` + `kabuk-cekirdek.js` | her sayfada, ilk boyamada | ≤ 16 kB | 20.012 B (sınır 19 kB, kırıktı) | 16.355 B |
-| `kabuk.css` | her sayfada, ilk boyamada | ≤ 9 kB | 10.018 B (sınır 10 kB) | 8.587 B |
+| `kabuk.js` + `kabuk-cekirdek.js` | her sayfada, ilk boyamada | ≤ 17 kB (13 Ara 2026) | 20.012 B (sınır 19 kB, kırıktı) | 16.792 B |
+| `kabuk.css` | her sayfada, ilk boyamada | ≤ 9 kB | 10.018 B (sınır 10 kB) | 8.841 B |
 | `ayarlar.js` | yalnız Ayarlar sayfasında | ≤ 4,5 kB | 4.763 B (sınır 5 kB) | 4.556 B |
-| `kabuk-tembel.js` | boşta ya da ilk kullanımda | ≤ 5,5 kB | (yoktu) | 5.002 B |
-| `kabuk-tembel.css` | `kabuk-tembel.js` ile birlikte | ≤ 2,5 kB | (yoktu) | 2.216 B |
+| `kabuk-tembel.js` | boşta ya da ilk kullanımda | ≤ 6,5 kB (13 Ara 2026) | (yoktu) | 6.268 B |
+| `kabuk-tembel.css` | `kabuk-tembel.js` ile birlikte | ≤ 2,5 kB | (yoktu) | 2.447 B |
+
+13 Ara 2026: Muhittin'in onayıyla ilk yük JS sınırı 17 kB'a, tembel JS sınırı 6,5 kB'a çıktı (sekme katmanları, menü sırası, hesap menüsü).
 
 Sayılar küçültülmüş + gzip (Node `gzipSync`). Eski sınırlar: JS 15 → 17 kB (20 Kas 2026: mega menü, sol menüde hesap,
 sürüklenen asistan), 17 → 18 → 19 kB (25 Kas 2026: sekme sabitleme ve gruplama, kişisel ölçek); CSS 10 kB; ayarlar.js 5 kB.

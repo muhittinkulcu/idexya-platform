@@ -57,3 +57,16 @@
 }
 @keyframes ik-ucan{from{opacity:0;transform:translateX(-10px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes ik-u{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+
+/* Sol menü sırası düzenleme (13 Ara 2026) */
+.ik-sira-duzen{flex:1;min-height:0;min-width:0;box-sizing:border-box;overflow-x:hidden;display:flex;flex-direction:column;gap:8px;padding:10px 12px;overflow:auto}
+.ik-sira-duzen p{margin:0 4px}
+.ik-sira-duzen ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.ik-sira-satir{box-sizing:border-box;min-width:0;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 8px;border:1px dashed var(--ik-cizgi);border-radius:var(--ik-yaricap);background:var(--ik-yuzey);cursor:grab}
+.ik-sira-satir .ik-kok-ad{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ik-sira-ok{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:var(--ik-yaricap);background:none;color:var(--ik-ikincil);cursor:pointer}
+.ik-sira-ok:hover:enabled{background:var(--ik-gomuk);color:var(--ik-metin)}.ik-sira-ok:disabled{opacity:.3;cursor:default}
+.ik-sira-alt{position:sticky;bottom:0;display:flex;gap:6px;justify-content:flex-end;padding-top:8px;background:var(--ik-yuzey)}
+.ik-sira-alt button{min-height:32px;padding:0 10px;border-radius:var(--ik-yaricap);font:inherit;font-size:13px;cursor:pointer}
+.ik-sira-ikincil{border:1px solid var(--ik-cizgi);background:var(--ik-yuzey);color:var(--ik-metin)}
+.ik-sira-kaydet{border:0;background:var(--ik-vurgu);color:#fff}
