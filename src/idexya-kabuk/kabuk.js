@@ -1,7 +1,7 @@
 // <idexya-kabuk>: ortak kabuk. Kurallar README.md: innerHTML ve dış istek yok, veri textContent ile.
 import {
   SIMGE, TEMA, temaCoz, sonrakiTema, sinirBekle, ayarDogrula, etkinBul, etkinKatman, katmanRozeti, aramaHavuzu,
-  sekmeEkle, sekmeKapat, sekmeSabit, sekmeTasi, gorunumCoz, olcekCoz, sayiBicim, saatKisa, rozetSay, guvenliUrl, osAdresi, durumCoz, kediKonum, OS_ALANLARI, sikSay, sikSirala } from './kabuk-cekirdek.js';
+  sekmeEkle, sekmeKapat, sekmeListesi, gorunumCoz, olcekCoz, sayiBicim, saatKisa, rozetSay, guvenliUrl, osAdresi, durumCoz, kediKonum, OS_ALANLARI, sikSay, sikSirala, menuSirasi } from './kabuk-cekirdek.js';
 
 export const D = document;
 const R = D.documentElement;
@@ -67,6 +67,7 @@ const I = {
   zaman: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 7v5l3 2'], menu: ['M4 6h16M4 12h16M4 18h16'],
   daralt: ['M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M9 4v16'],
   cikis: ['M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3', 'M10 17l5-5-5-5', 'M15 12H4'],
+  kalem: ['M12 20h9', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'],
   ayar: SIMGE.ayar
 };
 // Tembel parça (Muhittin, 29 Kas 2026: "Küçült"): mega menü, önizleme kartı ve arama sonuçları kabuk-tembel.js ile
@@ -172,24 +173,8 @@ class IdexyaKabuk extends HTMLElement {
     this.icerik = h('div', { class: 'ik-icerik' }, icerik);
     const ana = h('main', { class: 'ik-ana' });
     if (menuVar) {
-      this.sekmeNav = h('nav', { class: 'ik-sekmeler', 'aria-label': 'Açık sayfalar' });
       this.yan = h('aside', { id: 'ik-yan', class: 'ik-yan', 'aria-label': 'IDOS menüsü' });
-      // Çok sekme tek satırda kayar (Muhittin, 25 Kas 2026): fare tekerleği, oklar ya da parmak; oklar yalnız taşınca görünür.
-      const n = this.sekmeNav, dg = (ad, yol, is) => h('button', { type: 'button', class: 'ik-sekme-ok', 'aria-label': ad, title: ad, onclick: is }, svg(yol, 14, 2));
-      const kay = (y) => () => n.scrollBy({ left: y * n.clientWidth * .7, behavior: azHareket() ? 'auto' : 'smooth' });
-      // Kısa sekmeler (Muhittin, 2 Ara 2026): tam ad, üzerine gelince sekmenin üstünde çıkan baloncukta yazar.
-      const balon = h('div', { class: 'ik-sekme-balon', role: 'tooltip', hidden: true }); this.sekmeBalon = balon;
-      const balonAc = (e) => { const a = e.target.closest && e.target.closest('.ik-sekme a[data-tam]'); if (!a) return; if (!balon.isConnected) document.body.append(balon);
-        balon.textContent = a.dataset.tam; balon.hidden = false; const r = a.closest('.ik-sekme').getBoundingClientRect(), b = balon.getBoundingClientRect();
-        const ust = r.top - b.height - 8; balon.classList.toggle('ik-alt', ust < 4);
-        balon.style.top = (ust < 4 ? r.bottom + 8 : ust) + 'px'; balon.style.left = Math.max(8, Math.min(innerWidth - b.width - 8, r.left + r.width / 2 - b.width / 2)) + 'px'; };
-      const balonKapat = () => { balon.hidden = true; };
-      n.addEventListener('pointerover', balonAc); n.addEventListener('focusin', balonAc);
-      n.addEventListener('pointerleave', balonKapat); n.addEventListener('focusout', balonKapat); n.addEventListener('scroll', balonKapat, { passive: true });
-      n.addEventListener('wheel', (e) => { if (!e.deltaX && !e.ctrlKey && n.scrollWidth > n.clientWidth) { n.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
-      this.sekmeSatir = h('div', { class: 'ik-sekme-satir' }, dg('Sola kaydır', ['M15 6l-6 6 6 6'], kay(-1)), n, dg('Sağa kaydır', SAG, kay(1)),
-        this.grupDugme = dg('Sekmeleri grupla', ['M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4z', 'M14 16.5h6M17 13.5v6'], () => { const g = this.sekmeGrup; yaz('idx-sekme-grup', { acik: !g.acik, kapali: g.kapali }); this.sekmeCiz(); }));
-      new ResizeObserver(() => this.sekmeTasma()).observe(n);
+      this.sekmeKur();
       ana.append(this.sekmeSatir);
     }
     ana.append(this.icerik);
@@ -225,7 +210,7 @@ class IdexyaKabuk extends HTMLElement {
     });
     this.giris.addEventListener('blur', (e) => { const r = e.relatedTarget; if (r && !this.sonuc.contains(r) && this.acik === 'arama') this.kapat(false); });
     this.sabitle(oku('idx-ust-sabit', true));
-    TEL.addEventListener('change', () => { if (this.yan) { this.kapat(false); this.cekmece(false); this.ucanKapat(); this.yanCiz(); } });
+    TEL.addEventListener('change', () => { if (this.yan) { this.kapat(false); this.cekmece(false); this.ucanKapat(); this.yanCiz(); this.sekmeOlc(); } });
     this.durumYap(a.durum); this.kullaniciYap(a.kullanici); this.temaCiz();
   }
   // Ürünün denetimlerinin yuvası (üst alan). Ürün içine kendi öğelerini koyar (React: createPortal); kabuk içine dokunmaz.
@@ -241,7 +226,7 @@ class IdexyaKabuk extends HTMLElement {
     if (!l || !this.contains(l) || this.icerik.contains(l)) return;
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (this.sonuc.contains(l)) this.giris.value = '';
-    this.kapat(false); this.cekmece(false); this.ucanKapat();
+    this.kapat(false); this.cekmece(false); this.ucanKapat(); this.sekmePanelKapat();
     if (l.classList.contains('ik-profil-cikis')) try { Object.keys(localStorage).forEach((k) => /^idx-(sekme|musteri|platform|donem|sik|yan-(kapali|acik|modul))/.test(k) && localStorage.removeItem(k)); Object.keys(sessionStorage).forEach((k) => /^idx-/.test(k) && sessionStorage.removeItem(k)); } catch (x) { /* gizli kip */ }
     const url = guvenliUrl(l.getAttribute('href'), this.a.kokenler);
     if (!url || !olay(this, 'git', { url }, true)) e.preventDefault();
@@ -287,7 +272,7 @@ class IdexyaKabuk extends HTMLElement {
 
   sabitle(v) {
     this.sabit = !!v; yaz('idx-ust-sabit', this.sabit);
-    this.ust.classList.toggle('ik-sabit', this.sabit);
+    this.ust.classList.toggle('ik-sabit', this.sabit); this.sekmeOlc();
     this.sabitDugme.setAttribute('aria-pressed', String(this.sabit));
     const t = this.sabit ? 'Üst çubuk sabit: kaydırınca da görünür. Serbest bırakmak için tıkla' : 'Üst çubuk serbest: sayfayla kayar. Sabitlemek için tıkla';
     this.sabitDugme.setAttribute('aria-label', t); this.sabitDugme.title = t;
@@ -353,13 +338,16 @@ class IdexyaKabuk extends HTMLElement {
     if (!this.hesapKap) return;
     const kul = this.a.kullanici || { ad: 'Kullanıcı', rol: '' }, dar = this.yan.classList.contains('ik-dar');
     const t = kul.ad + (kul.rol ? ', ' + kul.rol : '');
-    const kim = h('div', { class: 'ik-hesap-kim', title: dar ? t : null, 'aria-label': dar ? t : null, role: dar ? 'img' : null },
+    // Hesap düğmesi profil menüsünü açar (Muhittin, 13 Ara 2026: "i işlevsiz; açık olan kişinin profilini göstersin").
+    const kim = h('button', { type: 'button', class: 'ik-hesap-kim', title: t, 'aria-label': t + ': hesap menüsü',
+      'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-controls': 'ik-hesap-menu', onclick: (ev) => { const d = ev.currentTarget; sonra(() => this.hesapMenu(d)); } },
       h('span', { class: 'ik-hesap-harf', 'aria-hidden': 'true' }, kul.ad.charAt(0).toLocaleUpperCase('tr-TR')),
       dar ? null : h('span', { class: 'ik-hesap-yazi' }, h('span', { class: 'ik-hesap-ad' }, kul.ad), kul.rol ? h('span', { class: 'ik-hesap-rol' }, kul.rol) : null));
     const çıkış = this.a.cikisUrl ? h('a', { href: this.a.cikisUrl, 'data-ik-git': '', class: 'ik-profil-cikis ik-hesap-cikis', 'aria-label': 'Çıkış yap', title: 'Çıkış yap' },
       svg(I.cikis, 16)) : null;
     this.hesapKap.replaceChildren(...[kim, çıkış].filter(Boolean));
   }
+
 
   aramaAc() {
     if (this.acik === 'arama') return;
@@ -424,6 +412,7 @@ class IdexyaKabuk extends HTMLElement {
     if (this.ayarda && !this.e.ad) this.e.ad = 'Ayarlar';
     if (!this.e.ad && this.k && [this.a.etkin.sayfaUrl, this.a.etkin.modulUrl].includes(this.k.url)) this.e.ad = this.k.ad;
     if (this.yan) {
+      this.sekmePanelKapat();
       // Sekmeler tek listedir (idx-sekme): bütün maddeler tek gezinmede; ilk sekme ana ekrandır.
       const genel = this.genelSekme();
       // Tek adresin kökü sekme olmaz: operasyon merkezine geçer (25 Kas 2026).
@@ -431,77 +420,187 @@ class IdexyaKabuk extends HTMLElement {
       if (u) this.gorulen.add(u);
       if (u && u !== genel.url && this.e.ad) yaz('idx-sik', sikSay(oku('idx-sik', []), u, this.e.ad, Date.now()));
       // Adı bilinmeyen adres (menüde yok, ürün ad vermedi) sekme olmaz: sekmede ham adres görünmez.
-      this.sekmeler = sekmeEkle(oku('idx-sekme', []), u && u !== genel.url && this.e.ad ? this.sekmeYap(this.e.ad, u) : null, genel, 16, this.gorulen);
+      this.sekmeler = sekmeEkle(oku('idx-sekme', []), u && u !== genel.url && this.e.ad ? { ad: this.e.ad, url: u } : null, genel, 16, this.gorulen);
       yaz('idx-sekme', this.sekmeler);
       this.yanCiz(); this.sekmeCiz();
     } else this.sekmeler = [];
     this.sahneOynat();
   }
 
-  // Modülde `sekme` adı varsa aynı adlı modüllerin bütün sayfaları tek sekmede durur.
-  sekmeYap(ad, url) {
-    const l = this.k ? this.k.gruplar.flatMap((g) => g.moduller) : [], m = l.find((x) => x.sekme && (x.url === url || x.sayfalar.some((y) => y.url === url)));
-    return m ? { ad: m.sekme, url, ayni: l.filter((x) => x.sekme === m.sekme).flatMap((x) => [x.url, ...x.sayfalar.map((y) => y.url)]) } : { ad, url };
-  }
   genelSekme() { return { ad: 'Genel bakış', url: this.ana ? this.ana.url : '/' }; }
   get konum() {
     const g = this.k && this.e && this.k.gruplar[this.e.grup];
     return { katman: this.k ? this.k.ad : '', grup: g ? g.baslik : '', ad: this.e ? this.e.ad : '' };
   }
 
-  sekmeCiz() {
-    const genel = this.genelSekme();
-    const u = this.a.etkin.sayfaUrl || this.a.etkin.modulUrl || genel.url;
-    // Açık sayfalar az yer kaplar (Muhittin, 25 Kas 2026): yalnız sayfanın adı; aynı ad iki sekmede ise tam yol. Tam ad ipucundadır.
-    const kisa = (ad) => ad.split(' › ').pop(), adi = (s) => kisa(s.ad);
-    const yazS = (l) => { this.sekmeler = l; yaz('idx-sekme', l); this.sekmeCiz(); }, odak = (x) => { const l = [...this.sekmeNav.querySelectorAll('a,[data-g]')].find((y) => [y.getAttribute('href'), y.dataset.g].includes(x)) || this.sekmeNav.querySelector('a'); if (l) l.focus(); };
-    const maddesi = (url) => { const y = this.havuz.find((q) => q.url === url), ad = y && y.yol.split(' › ')[0]; return this.a.katmanlar.find((q) => q.ad === ad || q.url === url); };
-    const duz = (ad, x, sekme) => h('button', { type: 'button', class: 'ik-sekme-' + (x === 'kapat' ? x : 'sabitle'), 'aria-label': ad, title: ad, onclick: sekme }, x === 'kapat' ? '×' : [svg(x ? SIMGE[x] : I.raptiye, 17, 1.9), svg(I.raptiye, 16, 2)]);
-    const ciz = (s, i) => {
-      const k = maddesi(s.url), ad = s.ad + (s.sabit ? ' (sabit)' : ''), sec = s.url === u;
-      const sabitle = () => { yazS(sekmeSabit(this.sekmeler, s.url, genel, this.gorulen)); odak(s.url); };
-      return h('div', {
-        class: 'ik-sekme' + (sec ? ' ik-secili' : '') + (s.sabit ? ' ik-sabit' : ''), draggable: i ? 'true' : null, css: k ? { '--t': k.ton } : null,
-        ondragstart: (e) => { this.suruk = s.url; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); e.currentTarget.classList.add('ik-surukleniyor'); },
-        ondragend: (e) => { e.currentTarget.classList.remove('ik-surukleniyor'); this.sekmeNav.querySelectorAll('.ik-birak').forEach((x) => x.classList.remove('ik-birak')); },
-        ondragover: (e) => { if (this.suruk && i) { e.preventDefault(); if (this.suruk !== s.url) e.currentTarget.classList.add('ik-birak'); } },
-        ondragleave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.classList.remove('ik-birak'); },
-        ondrop: (e) => { e.preventDefault(); e.currentTarget.classList.remove('ik-birak'); if (this.suruk) yazS(sekmeTasi(this.sekmeler, this.suruk, s.url, genel, this.gorulen)); this.suruk = null; },
-        // Klavye: Alt + sol/sağ ok taşır.
-        onkeydown: (e) => {
-          const y = e.altKey && i && { ArrowLeft: -1, ArrowRight: 1 }[e.key], t = y && this.sekmeler[this.sekmeler.findIndex((q) => q.url === s.url) + y];
-          if (y) { e.preventDefault(); if (t) { yazS(sekmeTasi(this.sekmeler, s.url, t.url, genel, this.gorulen)); odak(s.url); } }
-        }
-      },
-      // Solda modülün simgesi: üzerine gelince raptiye olur, basınca sabitler; sabit sekmede hep raptiye. Adın üstüne düğme binmez.
-      i ? duz(s.ad + (s.sabit ? ' sekmesini çöz' : ' sekmesini sabitle'), k && k.simge, sabitle) : null,
-      h('a', { href: s.url, 'data-ik-git': '', 'data-tam': (s.ad.includes(' › ') || !k || !i ? s.ad : k.ad + ' › ' + s.ad) + (s.sabit ? ' (sabit)' : ''), 'aria-label': ad, 'aria-current': sec ? 'page' : null, draggable: 'false' }, adi(s)),
-      i && !s.sabit ? duz(s.ad + ' sekmesini kapat', 'kapat', () => { const r = sekmeKapat(this.sekmeler, s.url, genel, u, this.gorulen); yazS(r.liste); if (r.git) this.git(r.git); else odak(); }) : null);
-    };
-    // Gruplama: sabit olmayan sekmeler modülüne göre toplanır; grup kapanınca yalnız etkin sekmesi görünür.
-    const g = this.sekmeGrup, parca = [];
-    this.grupDugme.setAttribute('aria-pressed', g.acik);
-    this.sekmeler.forEach((s, i) => {
-      const k = g.acik && i && !s.sabit ? maddesi(s.url) || { anahtar: 'diger', ad: 'Diğer' } : null;
-      if (!k) return parca.push(ciz(s, i));
-      let p = parca.find((y) => y.k === k.anahtar);
-      if (!p) parca.push(p = { k: k.anahtar, m: k, l: [] });
-      p.l.push([s, i]);
+  sekmeKur() {
+    const asagi = ['M6 9l6 6 6-6'];
+    const dugme = (ad, yollar, onclick) => h('button', { type: 'button', class: 'ik-sekme-arac', 'aria-label': ad, title: ad, onclick }, svg(yollar, 16));
+    this.sekmeNav = h('nav', { id: 'ik-sekmeler', class: 'ik-sekmeler', 'aria-label': 'Açık sayfalar' });
+    this.sekmePanel = h('section', { id: 'ik-sekme-panel', class: 'ik-sekme-panel', hidden: true });
+    this.sekmePanel.addEventListener('pointerenter', () => clearTimeout(this.sekmeBekle));
+    this.sekmePanel.addEventListener('pointerleave', () => this.sekmeAyril());
+    this.sekmeNav.addEventListener('scroll', () => this.sekmeKonum?.(), { passive: true });
+    this.sekmeNav.addEventListener('wheel', (e) => {
+      if (!e.deltaX && !e.ctrlKey && this.sekmeNav.scrollWidth > this.sekmeNav.clientWidth) {
+        this.sekmeNav.scrollLeft += e.deltaY;
+        e.preventDefault();
+      }
+    }, { passive: false });
+    this.sekmePin = dugme('Sekme çubuğunu sabitle', I.raptiye, () => {
+      this.sekmeAyar.sabit = !this.sekmeAyar.sabit;
+      this.sekmeGorunum(true);
     });
-    this.sekmeNav.replaceChildren(...parca.flatMap((p) => {
-      if (!p.l) return [p];
-      const kapali = g.kapali.includes(p.k);
-      return [h('button', {
-        type: 'button', class: 'ik-sekme-grup', 'data-g': p.k, css: p.m.ton ? { '--t': p.m.ton } : null, 'aria-expanded': String(!kapali),
-        onclick: () => { yaz('idx-sekme-grup', { acik: true, kapali: kapali ? g.kapali.filter((y) => y !== p.k) : g.kapali.concat(p.k) }); this.sekmeCiz(); odak(p.k); }
-      }, p.m.ad, h('span', {}, String(p.l.length)))].concat(p.l.filter(([s]) => !kapali || s.url === u).map(([s, i]) => ciz(s, i)));
-    }));
-    this.sekmeTasma();
-    const sec = this.sekmeNav.querySelector('.ik-secili'), n = this.sekmeNav;
-    if (sec) { const x = sec.offsetLeft - n.offsetLeft; if (x < n.scrollLeft || x + sec.offsetWidth > n.scrollLeft + n.clientWidth) n.scrollLeft = x - 24; }
+    this.sekmeGizle = dugme('Sekme çubuğunu gizle', asagi, () => {
+      this.sekmeAyar.gizli = !this.sekmeAyar.gizli;
+      this.sekmeGorunum(true);
+    });
+    this.sekmeGizle.setAttribute('aria-controls', 'ik-sekmeler');
+    this.sekmeSatir = h('div', { class: 'ik-sekme-satir',
+      onfocusout: (e) => {
+        if (e.relatedTarget && !this.sekmeSatir.contains(e.relatedTarget)) this.sekmePanelKapat();
+      },
+      onkeydown: (e) => {
+        if (e.key === 'Escape' && this.sekmeAcik) {
+          e.stopPropagation(); e.preventDefault(); this.sekmePanelKapat(true);
+        }
+      }
+    }, this.sekmeNav, this.sekmePin, this.sekmeGizle, this.sekmePanel);
+    this.sekmeAyar = oku('idx-sekme-gorunum', {}) || {};
+    this.sekmeAyar = { sabit: this.sekmeAyar.sabit !== false, gizli: this.sekmeAyar.gizli === true };
+    this.sekmeGorunum();
+    new ResizeObserver(() => this.sekmeOlc()).observe(this.ust);
   }
-  get sekmeGrup() { const g = oku('idx-sekme-grup', null) || {}; return { acik: g.acik === true, kapali: Array.isArray(g.kapali) ? g.kapali.filter((y) => typeof y === 'string').slice(0, 20) : [] }; }
-  sekmeTasma() { this.sekmeSatir.classList.toggle('ik-tasar', this.sekmeNav.scrollWidth > this.sekmeNav.clientWidth + 1); }
+
+  sekmeOlc() {
+    if (!this.sekmeSatir) return;
+    this.sekmeSatir.style.setProperty('--ik-sekme-ust', (this.sabit && !TEL.matches ? this.ust.offsetHeight : 0) + 'px');
+    this.sekmeKonum?.();
+  }
+
+  sekmeGorunum(kaydet) {
+    const { sabit, gizli } = this.sekmeAyar;
+    this.sekmeSatir.classList.toggle('ik-kapali', gizli);
+    this.sekmeSatir.classList.remove('ik-kayarken-gizli');
+    this.sekmeNav.hidden = this.sekmePin.hidden = gizli;
+    this.sekmePin.setAttribute('aria-pressed', sabit);
+    this.sekmePin.title = sabit ? 'Sabit' : 'Kaydırınca gizlenir';
+    this.sekmeGizle.setAttribute('aria-expanded', !gizli);
+    this.sekmeGizle.title = gizli ? 'Sekme çubuğunu göster' : 'Sekme çubuğunu gizle';
+    this.sekmeGizle.setAttribute('aria-label', this.sekmeGizle.title);
+    this.sekmeY = scrollY;
+    this.sekmePanelKapat();
+    if (kaydet) yaz('idx-sekme-gorunum', this.sekmeAyar);
+  }
+
+  sekmePanelKapat(odak) {
+    clearTimeout(this.sekmeBekle);
+    const dugme = this.sekmeAcik;
+    this.sekmeAcik = null;
+    if (!dugme) return;
+    this.sekmePanel.hidden = true;
+    dugme.setAttribute('aria-expanded', false);
+    if (odak) dugme.focus();
+  }
+
+  sekmeAyril() {
+    if (!this.sekmePanel.contains(D.activeElement)) this.sekmeBekle = setTimeout(() => this.sekmePanelKapat(), 130);
+  }
+
+  sekmeCiz() {
+    const genel = this.genelSekme(), acik = this.sekmeAcik?.dataset.grup;
+    const u = this.a.etkin.sayfaUrl || this.a.etkin.modulUrl || genel.url;
+    const gruplar = new Map();
+    const adresler = new Map();
+    // Üst çubuk sol menünün mantığıyla: Katman > Modül > Sayfa (Muhittin, 13 Ara 2026). Çubukta yalnız açık sayfası olan
+    // katmanlar durur (Marketing artık Meta, Google Ads diye bölünmez); üzerine gelince açık sayfalar modül başlıkları altında.
+    const moduller = new Map();
+    for (const k of this.a.katmanlar) {
+      const katman = k.anahtar === 'web' ? { ...k, ad: 'Website' } : k;
+      for (const g of k.gruplar) for (const s of g.moduller) for (const x of [s, ...s.sayfalar]) { adresler.set(x.url, katman); moduller.set(x.url, g.baslik); }
+      adresler.set(k.url, katman);
+    }
+    // Ana sayfa grubu "Ana sayfa" adını alır; Marketing'in "Genel bakış" grubuyla karışmaz (Muhittin, 10 Ara 2026).
+    adresler.set(genel.url, { anahtar: 'ana', ad: 'Ana sayfa', ton: this.ana?.ton, simge: 'ev' });
+    const grup = (url) => adresler.get(url) || this.k || { anahtar: 'diger', ad: 'Diğer' };
+    for (const s of this.sekmeler) {
+      const g = grup(s.url);
+      if (!gruplar.has(g.anahtar)) gruplar.set(g.anahtar, { ...g, sayfalar: [] });
+      gruplar.get(g.anahtar).sayfalar.push(s);
+    }
+    const kaydet = (liste, git, anahtar) => {
+      this.sekmeler = liste;
+      yaz('idx-sekme', liste);
+      if (git || !anahtar) this.sekmePanelKapat();
+      this.sekmeCiz();
+      if (git) this.git(git);
+      else (this.sekmeAcik || this.sekmeNav.firstElementChild)?.focus();
+    };
+    const kapat = (s, g) => {
+      const r = sekmeKapat(this.sekmeler, s.url, genel, u, this.gorulen);
+      kaydet(r.liste, r.git, g.sayfalar.length > 1);
+    };
+    const link = (s, sec) => h('a', { href: s.url, 'data-ik-git': '', 'aria-current': sec ? 'page' : null, title: s.ad }, s.ad.split(' › ').pop());
+    const ciz = (g, dugme, yeni = false) => {
+      this.sekmePanelKapat();
+      this.sekmeAcik = dugme;
+      dugme.setAttribute('aria-expanded', true);
+      const p = this.sekmePanel;
+      p.hidden = false;
+      p.style.setProperty('--t', g.ton || '');
+      const acikAdresler = new Set(this.sekmeler.map((s) => s.url));
+      const adaylar = new Map();
+      for (const s of this.havuz) {
+        if (s.tur === 'Sayfalar' && grup(s.url).anahtar === g.anahtar && !acikAdresler.has(s.url)) adaylar.set(s.url, s);
+      }
+      const satir = (s) => h('li', { class: 'ik-sekme' + (s.url === u ? ' ik-secili' : '') }, link(s, s.url === u),
+        s.url !== genel.url && !yeni ? h('button', { type: 'button', class: 'ik-sekme-arac', 'aria-label': s.ad + ' sekmesini kapat', onclick: () => kapat(s, g) }, '×') : null);
+      const geri = () => { ciz(g, dugme); p.querySelector('footer button')?.focus(); };
+      // Modül başlığı yalnız katmanın adından farklıysa (ör. Marketing > Meta); tek modüllü katmanda başlık tekrar etmez.
+      const bolumle = (liste, grup) => {
+        const b = new Map();
+        for (const s of liste) { const m = moduller.get(s.url) || ''; if (!b.has(m)) b.set(m, []); b.get(m).push(s); }
+        return [...b].flatMap(([m, l]) => [m && m !== grup.ad && b.size > 1 ? h('li', { class: 'ik-sekme-bolum', role: 'presentation' }, m) : null, ...l.map(satir)]).filter(Boolean);
+      };
+      p.setAttribute('aria-label', g.ad);
+      p.replaceChildren(
+        h('p', {}, yeni ? 'Yeni sayfa' : g.ad + ' · ' + g.sayfalar.length + ' açık sayfa'),
+        h('ul', {}, bolumle(yeni ? [...adaylar.values()] : g.sayfalar, g)),
+        h('footer', {}, yeni ? h('button', { type: 'button', onclick: geri }, 'Geri') : [
+          h('button', { type: 'button', disabled: adaylar.size === 0, onclick: () => {
+            ciz(g, dugme, true); p.querySelector('a')?.focus();
+          } }, '+ Yeni sayfa'),
+          h('button', { type: 'button', disabled: g.anahtar === 'ana', onclick: () => {
+            const liste = sekmeListesi(this.sekmeler.filter((s) => !g.sayfalar.includes(s)), genel, this.gorulen);
+            kaydet(liste, g.sayfalar.some((s) => s.url === u) ? genel.url : null, false);
+          } }, 'Tümünü kapat')
+        ])
+      );
+      sonra(() => this.sekmeKonum());
+    };
+    this.sekmePanelKapat();
+    this.sekmeNav.replaceChildren(...Array.from(gruplar.values(), (g) => {
+      const d = h('button', { type: 'button', class: 'ik-sekme-grup', 'data-grup': g.anahtar,
+        css: g.ton ? { '--t': g.ton } : null, 'aria-controls': 'ik-sekme-panel', 'aria-expanded': 'false',
+        'data-etkin': g.sayfalar.some((s) => s.url === u),
+        onpointerenter: (e) => { if (e.pointerType === 'mouse') { clearTimeout(this.sekmeBekle); if (this.sekmeAcik !== d) ciz(g, d); } },
+        onpointerleave: (e) => { if (e.pointerType === 'mouse') this.sekmeAyril(); },
+        onclick: (e) => {
+          if (this.sekmeAcik === d && e.pointerType && e.pointerType !== 'mouse') this.sekmePanelKapat();
+          else { ciz(g, d); if (!e.detail) this.sekmePanel.querySelector('a')?.focus(); }
+        },
+        onkeydown: (e) => {
+          if (e.key === 'ArrowDown') { e.preventDefault(); ciz(g, d); this.sekmePanel.querySelector('a')?.focus(); }
+        }
+      }, SIMGE[g.simge] && h('i', { class: 'ik-sekme-simge' }, svg(SIMGE[g.simge], 12, 2.2)), g.ad, h('span', {}, String(g.sayfalar.length)), svg(['M6 9l6 6 6-6'], 13));
+      g.dugme = d;
+      return d;
+    }));
+    if (gruplar.has(acik)) {
+      const g = gruplar.get(acik);
+      ciz(g, g.dugme);
+    }
+  }
 
   kokRozet(k) { return h('span', { class: 'ik-rozet', 'aria-hidden': 'true', 'data-k': k.anahtar, 'data-ad': k.ad }); }
 
@@ -514,10 +613,16 @@ class IdexyaKabuk extends HTMLElement {
       type: 'button', class: 'ik-ikon ik-cerceve ik-masa ik-daralt', 'aria-label': dt, title: dt,
       onclick: () => { this.darYap(!this.dar); this.yan.querySelector('.ik-daralt').focus(); }
     }, svg(I.daralt, 16));
-    const bas = h('div', { class: 'ik-yan-bas' }, dar ? null : h('div', { class: 'ik-soluk ik-kucuk' }, 'Modül'),
-      h('div', { class: 'ik-yan-dugmeler' }, daralt));
+    // Menü sırasını düzenle (Muhittin, 13 Ara 2026): yalnız geniş menüde; sıra kişiye ve tarayıcıya özel (idx-yan-sira).
+    const duzen = dar || TEL.matches ? null : h('button', {
+      type: 'button', class: 'ik-ikon ik-cerceve ik-masa ik-sira-dugme', 'aria-label': 'Menü sırasını düzenle', title: 'Menü sırasını düzenle',
+      'aria-pressed': String(!!this.siraDuzen), onclick: () => sonra(() => { this.siraDuzen = this.siraDuzen ? null : this.menuKatmanlari().filter((x) => x.anahtar !== 'sik').map((x) => x.anahtar); this.yanCiz(); })
+    }, svg(I.kalem, 15));
+    const bas = h('div', { class: 'ik-yan-bas' }, dar ? null : h('div', { class: 'ik-soluk ik-kucuk' }, this.siraDuzen && !dar ? 'Menü sırası' : 'Modül'),
+      h('div', { class: 'ik-yan-dugmeler' }, duzen, daralt));
     // Ayarlar sol menüde bir maddedir. Ürünün Ayarlar sayfası ağaçta yoksa (ör. müşteri hesabında madde süzüldüyse) altta bağlantı kalır.
-    const ayarAgacta = !this.a.ayarlarUrl || kl.some((x) => x.url === this.a.ayarlarUrl || x.gruplar.some((g) => g.moduller.some((m) => m.url === this.a.ayarlarUrl || m.sayfalar.some((y) => y.url === this.a.ayarlarUrl))));
+    // Sık kullanılanlar sayılmaz: adresi ilk sık sayfadır, Ayarlar açılınca alttaki bağlantı kayboluyordu (10 Ara 2026).
+    const ayarAgacta = !this.a.ayarlarUrl || kl.some((x) => x.anahtar !== 'sik' && (x.url === this.a.ayarlarUrl || x.gruplar.some((g) => g.moduller.some((m) => m.url === this.a.ayarlarUrl || m.sayfalar.some((y) => y.url === this.a.ayarlarUrl)))));
     const alt = ayarAgacta ? null : h('div', { class: 'ik-yan-alt' }, h('a', {
       href: this.a.ayarlarUrl, 'data-ik-git': '', class: 'ik-yan-ayar' + (this.ayarda ? ' ik-secili' : ''), 'aria-current': this.ayarda ? 'page' : null,
       'aria-label': dar ? 'Ayarlar' : null, title: dar ? 'Ayarlar' : null
@@ -535,7 +640,9 @@ class IdexyaKabuk extends HTMLElement {
       onpointerdown: (ev) => { this._dokun = ev.pointerType !== 'mouse' && this.ucanGrup !== ki; },
       onkeydown: (ev) => { if (ev.key === 'ArrowRight') { ev.preventDefault(); this.ucanAc(ki, 1); } }
     });
-    if (dar) {
+    if (this.siraDuzen && !dar) {
+      govde = [this.siraCiz()];
+    } else if (dar) {
       this.rayDugmeleri = kl.map((x, ki) => h('button', {
           type: 'button', class: 'ik-ray-dugme' + (x === k ? ' ik-icinde' : ''), css: { '--t': x.ton }, 'data-sik': x.anahtar === 'sik' ? '' : null, 'aria-label': x.ad + (x.gruplar.length ? ': sayfaları göster' : ''), ...(x.gruplar.length ? tetik(ki) : {}),
           // Grubu olmayan madde (ör. Genel bakış) mega menü açmaz: tıklanınca sayfasına gider (29 Kas 2026).
@@ -546,7 +653,7 @@ class IdexyaKabuk extends HTMLElement {
       // Geniş menü: madde satırları; grupsuz madde (ör. bayrakla açılan) yalnız bağlantı.
       this.rayDugmeleri = kl.map((x, ki) => h('a', {
         href: x.url, 'data-ik-git': '', class: 'ik-kok-satir' + (x === k ? ' ik-etkin' : ''), css: { '--t': x.ton }, 'data-ik-yol': x.anahtar, 'data-sik': x.anahtar === 'sik' ? '' : null,
-        'aria-current': [this.a.etkin.sayfaUrl, this.a.etkin.modulUrl].includes(x.url) ? 'page' : null,
+        'aria-current': x.anahtar !== 'sik' && [this.a.etkin.sayfaUrl, this.a.etkin.modulUrl].includes(x.url) ? 'page' : null,
         ...(x.gruplar.length ? tetik(ki) : {}),
         onclick: (ev) => { if (x.gruplar.length && (this._dokun || TEL.matches && this.ucanGrup !== ki)) { this._dokun = 0; ev.preventDefault(); ev.stopPropagation(); this.ucanAc(ki); } }
       }, h('span', { class: 'ik-kok-simge ik-kare' }, svg(SIMGE[x.simge], 18, 1.8)), h('span', { class: 'ik-kok-ad' }, x.ad), this.kokRozet(x), x.gruplar.length ? svg(SAG, 13, 2, 'ik-kok-ok') : null));
@@ -581,11 +688,12 @@ class IdexyaKabuk extends HTMLElement {
     // Ad menüdeki tam addır (ör. "Meta › Genel bakış"), altında yeri; menüde olmayan adres listelenmez.
     const yer = new Map(this.havuz.filter((x) => x.tur === 'Sayfalar').map((x) => [x.url, x]));
     const l = sikSirala((oku('idx-sik', []) || []).filter((x) => x && yer.has(x.url) && Number(x.n) > 0)).slice(0, 8);
-    if (!l.length) return this.a.katmanlar;
+    const temel = menuSirasi(this.a.katmanlar, oku('idx-yan-sira', null));
+    if (!l.length) return temel;
     const sik = { anahtar: 'sik', ad: 'Sık kullanılanlar', simge: 'favori', ton: '#8A6D1F', url: l[0].url,
       gruplar: [{ baslik: 'En çok açtıkların', simge: 'favori', moduller: l.map((x) => { const y = yer.get(x.url), cift = l.filter((z) => yer.get(z.url).ad === y.ad).length > 1;
         return { ad: cift ? `${y.yol.split(' › ').pop()} › ${y.ad}` : y.ad, url: x.url, sayfalar: [], aciklama: `${y.yol} · ${x.n} kez açıldı` }; }) }] };
-    return [...this.a.katmanlar, sik];
+    return [...temel, sik];
   }
 
   // Önizleme müşteriye özeldir (müşteri ayrımı): müşteri ya da dönem değişince önbellek boşalır. Başka sekmedeki müşteri
@@ -638,5 +746,10 @@ class IdexyaKabuk extends HTMLElement {
     this._raf = requestAnimationFrame(adim);
   }
 }
+
+addEventListener('scroll', () => D.querySelectorAll('idexya-kabuk').forEach((k) => k.sekmeKaydir?.()), { passive: true });
+D.addEventListener('pointerdown', (e) => D.querySelectorAll('idexya-kabuk').forEach((k) => {
+  if (k.sekmeAcik && !k.sekmeSatir.contains(e.target)) k.sekmePanelKapat();
+}));
 
 if (!customElements.get('idexya-kabuk')) customElements.define('idexya-kabuk', IdexyaKabuk);

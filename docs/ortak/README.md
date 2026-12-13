@@ -23,6 +23,7 @@ Oluşturuldu: 3 Kas 2026, Muhittin'in onayıyla.
 | `urun-ilkeleri.md` | Her ekranda, raporda ve yapay zekâ metninde geçerli ilkeler |
 | `yazim-cekirdegi.md` | TDK Türkçe yazım, proje-bağımsız çekirdek |
 | `arayuz-kabugu.md` | Üç ürünün ortak arayüz iskeleti, renkleri ve parçaları |
+| `gelistirme-standardi.md` | IDOS geneli geliştirme standardı: tek kaynak, referans ekran, tarih seçici, denetim (2 Ara 2026) |
 | `kabuk/` | Ortak arayüz kabuğu bileşeni `<idexya-kabuk>` (JS + CSS); kullanım: `kabuk/README.md` |
 
 ## Nasıl kullanılır

@@ -2,13 +2,14 @@
 // seviyede olsun"): mega menü, önizleme kartı ve arama sonuçları ilk boyamada gerekmez. kabuk.js bu dosyayı ve
 // kabuk-tembel.css'i boşta ya da ilk kullanımda (menü maddesinin üzerine gelince, aramaya odaklanınca) yükler; yöntemler
 // IdexyaKabuk'a eklenir, davranış aynıdır. Kurallar kabuk.js ile aynı (README.md): innerHTML ve dış istek yok.
-import { SIMGE, guvenliUrl, kucuk, metin, sekmeEkle, sekmeSabit, kediKonum } from './kabuk-cekirdek.js';
+import { SIMGE, GRUP_TON, guvenliUrl, kucuk, metin, sekmeEkle, sekmeListesi, kediKonum } from './kabuk-cekirdek.js';
 // DOM yardımcıları kabuk.js'ten kur() ile gelir (içe aktarılmaz): saf işlevler Node'da da denenir.
 let D, h, svg, I, Z, TEL, yaz;
 export function kur(A) { ({ D, h, svg, I, Z, TEL, yaz } = A); return yontemler; }
 
-// Mega menüde grupların sırayla aldığı tonlar (Marketing'de Meta, Google Ads, Google Analytics, Search Console, Tag Manager).
-const GRUP_TON = ['#1A6FE0', '#B85C08', '#6B4BD8', '#0D7F63', '#C02F6D'];
+// Sabitle ya da çöz; liste kendi sırasına oturur.
+export const sekmeSabit = (liste, url, genel, izinli) => sekmeListesi(sekmeListesi(liste, genel, izinli).map((x, i) => (i && x.url === url ? { ad: x.ad, url, sabit: !x.sabit } : x)), genel);
+
 export const ARAMA_SINIRI = 14;
 export const KAYNAK_SINIRI = 8, KAYNAK_GECIKME = 150;
 
@@ -81,12 +82,85 @@ export function kaynakAra(kaynaklar, sorgu, kokenler, bitti) {
 export const kaynakSonuc = (l, tur, kokenler) => (Array.isArray(l) ? l : []).map((x) => x && {
   tur, ad: metin(x.ad), yol: metin(x.yol), url: guvenliUrl(x.url, kokenler), simge: metin(x.simge || x.ad).charAt(0)
 }).filter((x) => x && x.ad && x.url).slice(0, KAYNAK_SINIRI);
-export const aramaBirlestir = (menu, kaynaklar, durum) => menu.concat(...kaynaklar.map((k) => durum.get(k.ad) || []));
+// Sorgu varken kaynak sonuçları (müşteri, marka, hesap…) sayfalardan önce gelir (25. tur çizimi, Muhittin 8 Ara 2026: Müşteriler ›
+// Markalar › Reklam hesapları › Kampanyalar › Sayfalar › Eylemler). Ok tuşu sırası görünen sırayla aynıdır.
+// Sayfa ya da modül adı yazan ("meta", "görev") sayfaya gider: menüde adı ya da yolunun bir parçası ("Marketing › Meta")
+// sorguyla başlayan sayfa varsa sayfalar önce kalır. Öteki sorgularda (marka, müşteri, kimlik) kaynaklar önce gelir.
+export const kaynakOnceMi = (menu, sorgu) => {
+  const q = kucuk(sorgu).trim();
+  return !!q && !menu.some((x) => x.tur === 'Sayfalar' && [x.ad, ...String(x.yol || '').split('›')].some((p) => kucuk(p).trim().startsWith(q)));
+};
+export const aramaBirlestir = (menu, kaynaklar, durum, kaynakOnce = false) => {
+  const k = [].concat(...kaynaklar.map((x) => durum.get(x.ad) || []));
+  return kaynakOnce ? k.concat(menu) : menu.concat(k);
+};
 export const kaynakDurumu = (kaynaklar, durum) => kaynaklar.map((k) => (durum.get(k.ad) === 0 ? k.ad + ' aranıyor…'
   : durum.get(k.ad) === null ? k.ad + ' alınamadı' : '')).filter(Boolean).join('. ');
 
 // IdexyaKabuk'a eklenen yöntemler (kabuk.js yükleyince prototipe yazar).
 const yontemler = {
+  // Sıra düzenleme: her satırda yukarı/aşağı düğmeleri ve sürükle-bırak; Kaydet kalıcı yapar, Vazgeç bırakır, Varsayılan kaydı siler.
+  siraCiz() {
+    const l = this.siraDuzen, ad = new Map(this.a.katmanlar.map((x) => [x.anahtar, x]));
+    const tasi = (i, j) => { if (j < 0 || j >= l.length) return; l.splice(j, 0, l.splice(i, 1)[0]); this.yanCiz(); this.yan.querySelectorAll('.ik-sira-satir')[j]?.querySelector(j > i ? '[data-yon=asagi]' : '[data-yon=yukari]')?.focus(); };
+    let surukle = -1;
+    const satirlar = l.map((a, i) => { const x = ad.get(a); return x ? h('li', {
+      class: 'ik-sira-satir', css: { '--t': x.ton }, draggable: 'true',
+      ondragstart: (ev) => { surukle = i; ev.dataTransfer.effectAllowed = 'move'; }, ondragover: (ev) => ev.preventDefault(),
+      ondrop: (ev) => { ev.preventDefault(); if (surukle >= 0 && surukle !== i) tasi(surukle, i); surukle = -1; }
+    }, h('span', { class: 'ik-kok-simge ik-kare' }, svg(SIMGE[x.simge], 18, 1.8)), h('span', { class: 'ik-kok-ad' }, x.ad),
+      h('button', { type: 'button', class: 'ik-sira-ok', 'data-yon': 'yukari', disabled: i === 0, 'aria-label': x.ad + ': yukarı taşı', title: 'Yukarı', onclick: () => tasi(i, i - 1) }, svg(['M18 15l-6-6-6 6'], 14, 2)),
+      h('button', { type: 'button', class: 'ik-sira-ok', 'data-yon': 'asagi', disabled: i === l.length - 1, 'aria-label': x.ad + ': aşağı taşı', title: 'Aşağı', onclick: () => tasi(i, i + 1) }, svg(['M6 9l6 6 6-6'], 14, 2))) : null; });
+    const bitir = (kayit) => { if (kayit !== undefined) yaz('idx-yan-sira', kayit); this.siraDuzen = null; this.yanCiz(); this.yan.querySelector('.ik-sira-dugme')?.focus(); };
+    return h('div', { class: 'ik-sira-duzen' },
+      h('p', { class: 'ik-soluk ik-kucuk' }, 'Sürükleyin ya da oklarla taşıyın. Sıra yalnız sizin için ve bu tarayıcıda saklanır.'),
+      h('ul', { 'aria-label': 'Menü sırası' }, satirlar.filter(Boolean)),
+      h('div', { class: 'ik-sira-alt' },
+        h('button', { type: 'button', class: 'ik-sira-ikincil', onclick: () => { localStorage.removeItem('idx-yan-sira'); bitir(); } }, 'Varsayılan'),
+        h('button', { type: 'button', class: 'ik-sira-ikincil', onclick: () => bitir() }, 'Vazgeç'),
+        h('button', { type: 'button', class: 'ik-sira-kaydet', onclick: () => bitir([...l]) }, 'Kaydet')));
+  },
+  // Sol alttaki hesap düğmesi (13 Ara 2026): ad, rol, Ayarlar ve Çıkış; dışarı tıklayınca ya da Esc ile kapanır.
+  hesapMenu(d) {
+    let m = this.hesapKap.querySelector('.ik-hesap-menu');
+    if (!m) {
+      const kul = this.a.kullanici || { ad: 'Kullanıcı', rol: '' };
+      m = h('div', { id: 'ik-hesap-menu', class: 'ik-acilir ik-hesap-menu', hidden: true },
+        ...[h('div', { class: 'ik-profil-ad' }, kul.ad), kul.rol ? h('div', { class: 'ik-soluk' }, kul.rol) : null,
+          this.a.ayarlarUrl ? h('a', { href: this.a.ayarlarUrl, 'data-ik-git': '', class: 'ik-profil-ayar' }, svg(I.ayar, 14), 'Ayarlar') : null,
+          this.a.cikisUrl ? h('a', { href: this.a.cikisUrl, 'data-ik-git': '', class: 'ik-profil-cikis' }, 'Çıkış yap') : null].filter(Boolean));
+      this.hesapKap.append(m);
+    }
+    const ac = m.hidden;
+    m.hidden = !ac; d.setAttribute('aria-expanded', String(ac));
+    if (!ac) return;
+    m.querySelector('a')?.focus();
+    const kapat = (ev) => {
+      if (ev.type === 'keydown' ? ev.key !== 'Escape' : this.hesapKap.contains(ev.target)) return;
+      m.hidden = true; d.setAttribute('aria-expanded', 'false');
+      D.removeEventListener('pointerdown', kapat, true); D.removeEventListener('keydown', kapat, true);
+      if (ev.type === 'keydown') d.focus();
+    };
+    D.addEventListener('pointerdown', kapat, true); D.addEventListener('keydown', kapat, true);
+  },
+  sekmeKonum() {
+    if (!this.sekmeAcik) return;
+    const d = this.sekmeAcik.getBoundingClientRect(), n = this.sekmeNav.getBoundingClientRect();
+    if (d.right <= n.left || d.left >= n.right) return this.sekmePanelKapat();
+    const s = this.sekmeSatir.getBoundingClientRect(), p = this.sekmePanel.getBoundingClientRect();
+    this.sekmePanel.style.left = Math.max(0, Math.min(d.left - s.left, s.width - p.width)) / Z() + 'px';
+  },
+
+  sekmeKaydir() {
+    if (!this.sekmeAyar || this.sekmeAyar.sabit || this.sekmeAyar.gizli) return;
+    const y = Math.max(0, scrollY), fark = y - this.sekmeY;
+    if (y && Math.abs(fark) < 6) return;
+    this.sekmeY = y;
+    const gizle = fark > 0 && y > this.sekmeSatir.offsetHeight && !this.sekmeSatir.querySelector(':focus-visible');
+    if (gizle) this.sekmePanelKapat();
+    this.sekmeSatir.classList.toggle('ik-kayarken-gizli', gizle);
+  },
+
   // Asistan kedisini sürükle (Muhittin, 20 Kas 2026): kedi bırakıldığı yere yapışır (idx-asistan-konum, ekran oranı olarak);
   // 5 px'ten az kayma tıklamadır. Dinleyiciler yalnız sürükleme boyunca durur.
   kediTut(e, d) {
@@ -118,10 +192,10 @@ const yontemler = {
   aramaCiz(sakin) {
     const q = this.giris.value, kd = this.kDurum.textContent = kaynakDurumu(this.kaynaklar, this.kd);
     const sik = this.sekmeler.map((s) => s.url).concat(this.a.katmanlar.map((k) => (k.gruplar[0] && k.gruplar[0].moduller[0] || {}).url));
-    const b = this.bulunan = aramaBirlestir(aramaSuz(this.havuz, q, sik), this.kaynaklar, this.kd);
+    const m = aramaSuz(this.havuz, q, sik), once = kaynakOnceMi(m, q), b = this.bulunan = aramaBirlestir(m, this.kaynaklar, this.kd, once);
     this.secim = Math.min(this.secim || 0, Math.max(0, b.length - 1));
     this.sonuc.classList.toggle('ik-ara-sakin', !!sakin);
-    const grup = ['Sayfalar', 'Eylemler', ...this.kaynaklar.map((k) => k.ad)].map((tur) => {
+    const turler = this.kaynaklar.map((k) => k.ad), grup = (once ? [...turler, 'Sayfalar', 'Eylemler'] : ['Sayfalar', 'Eylemler', ...turler]).map((tur) => {
       const s = b.filter((x) => x.tur === tur);
       if (!s.length) return null;
       return [h('div', { class: 'ik-ara-grup', role: 'presentation' }, q.trim() ? tur : tur === 'Sayfalar' ? 'Sık kullanılan sayfalar' : tur),
@@ -268,7 +342,7 @@ const yontemler = {
   sabitleSekme(x) {
     const genel = this.genelSekme();
     this.gorulen.add(x.url);
-    this.sekmeler = sekmeSabit(sekmeEkle(this.sekmeler, this.sekmeYap(x.ad, x.url), genel, 16, this.gorulen), x.url, genel, this.gorulen);
+    this.sekmeler = sekmeSabit(sekmeEkle(this.sekmeler, { ad: x.ad, url: x.url }, genel, 16, this.gorulen), x.url, genel, this.gorulen);
     yaz('idx-sekme', this.sekmeler); this.sekmeCiz(); this.onzCiz(x);
   }
 };
