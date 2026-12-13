@@ -99,6 +99,22 @@ export const kaynakDurumu = (kaynaklar, durum) => kaynaklar.map((k) => (durum.ge
 
 // IdexyaKabuk'a eklenen yöntemler (kabuk.js yükleyince prototipe yazar).
 const yontemler = {
+  // 30. tur taslağı: üst sekme grubunun üzerine gelince sol menüdeki mega menünün aynısı, yalnız açık sayfalarla.
+  sekmeUcan(g, d) {
+    const acik = new Set(this.sekmeler.map((s) => s.url));
+    const k = this.a.katmanlar.find((x) => x.anahtar === g.anahtar);
+    if (!k) return;
+    const suz = { ...k, gruplar: k.gruplar.map((gr) => ({ ...gr, moduller: gr.moduller.map((m) => ({ ...m, sayfalar: m.sayfalar.filter((s) => acik.has(s.url)) }))
+      .filter((m) => acik.has(m.url) || m.sayfalar.length) })).filter((gr) => gr.moduller.length) };
+    const yedek = this._menu, dugmeler = this.rayDugmeleri;
+    this._menu = [suz]; this.rayDugmeleri = [d]; this.ucanGrup = -1;
+    this.ucanAc(0);
+    this._menu = yedek; this.rayDugmeleri = dugmeler;
+    const r = d.getBoundingClientRect(), u = this.ucan;
+    u.classList.add('ik-ucan-sekme');
+    u.style.setProperty('--ucan-ust', r.bottom / Z() + 6 + 'px');
+    u.style.setProperty('--ucan-sol', r.left / Z() + 'px');
+  },
   // Sıra düzenleme: her satırda yukarı/aşağı düğmeleri ve sürükle-bırak; Kaydet kalıcı yapar, Vazgeç bırakır, Varsayılan kaydı siler.
   siraCiz() {
     const l = this.siraDuzen, ad = new Map(this.a.katmanlar.map((x) => [x.anahtar, x]));
