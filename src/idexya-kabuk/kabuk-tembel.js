@@ -102,10 +102,15 @@ const yontemler = {
   // 30. tur taslağı: üst sekme grubunun üzerine gelince sol menüdeki mega menünün aynısı, yalnız açık sayfalarla.
   sekmeUcan(g, d) {
     const acik = new Set(this.sekmeler.map((s) => s.url));
-    const k = this.a.katmanlar.find((x) => x.anahtar === g.anahtar);
+    // Ana sayfa grubu da soldaki Genel bakış panelinin aynısını açar (Muhittin, 14 Ara 2026).
+    const k = this.a.katmanlar.find((x) => x.anahtar === (g.anahtar === 'ana' ? this.ana?.anahtar : g.anahtar));
     if (!k) return;
     const suz = { ...k, gruplar: k.gruplar.map((gr) => ({ ...gr, moduller: gr.moduller.map((m) => ({ ...m, sayfalar: m.sayfalar.filter((s) => acik.has(s.url)) }))
       .filter((m) => acik.has(m.url) || m.sayfalar.length) })).filter((gr) => gr.moduller.length) };
+    // Menüde modül olarak geçmeyen açık sayfa (ör. katmanın kendi sayfası) kendi başlığı altında gösterilir; panel boş kalmaz.
+    const gorunen = new Set(suz.gruplar.flatMap((gr) => gr.moduller.flatMap((m) => [m.url, ...m.sayfalar.map((x) => x.url)])));
+    const disarida = g.sayfalar.filter((s) => !gorunen.has(s.url));
+    if (disarida.length) suz.gruplar.unshift({ baslik: 'Açık sayfalar', simge: k.simge, moduller: disarida.map((s) => ({ ad: s.ad.split(' › ').pop(), url: s.url, sayfalar: [] })) });
     const yedek = this._menu, dugmeler = this.rayDugmeleri;
     this._menu = [suz]; this.rayDugmeleri = [d]; this.ucanGrup = -1;
     this.ucanAc(0);
