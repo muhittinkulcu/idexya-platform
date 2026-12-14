@@ -522,7 +522,8 @@ class IdexyaKabuk extends HTMLElement {
     }
     // Ana sayfa grubu "Ana sayfa" adını alır; Marketing'in "Genel bakış" grubuyla karışmaz (Muhittin, 10 Ara 2026).
     adresler.set(genel.url, { anahtar: 'ana', ad: 'Ana sayfa', ton: this.ana?.ton, simge: 'ev' });
-    const grup = (url) => adresler.get(url) || this.k || { anahtar: 'diger', ad: 'Diğer' };
+    // Genel bakış katmanının sayfaları da Ana sayfa grubundadır; çubukta iki ayrı ev simgesi çıkmaz (Muhittin, 14 Ara 2026).
+    const grup = (url) => { const g = adresler.get(url) || this.k || { anahtar: 'diger', ad: 'Diğer' }; return g.anahtar === this.ana?.anahtar ? adresler.get(genel.url) : g; };
     for (const s of this.sekmeler) {
       const g = grup(s.url);
       if (!gruplar.has(g.anahtar)) gruplar.set(g.anahtar, { ...g, sayfalar: [] });
@@ -543,6 +544,8 @@ class IdexyaKabuk extends HTMLElement {
     const link = (s, sec) => h('a', { href: s.url, 'data-ik-git': '', 'aria-current': sec ? 'page' : null, title: s.ad }, s.ad.split(' › ').pop());
     const ciz = (g, dugme, yeni = false) => {
       this.sekmePanelKapat();
+      // Büyük panel açıksa kapanır; iki açılır pencere üst üste binmez.
+      if (this.ucan && !this.ucan.hidden) this.ucanKapat?.();
       this.sekmeAcik = dugme;
       dugme.setAttribute('aria-expanded', true);
       const p = this.sekmePanel;
