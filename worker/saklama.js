@@ -20,7 +20,10 @@ export const KURALLAR = [
   { ad: 'Dönüşüm aktarım kayıtları (1 yıl)', sql: 'DELETE FROM donusum_aktarim WHERE zaman < ? OR talep_id NOT IN (SELECT id FROM talepler)', sure: YIL },
   { ad: 'Gerçek kullanıcı hız örnekleri (90 gün)', sql: 'DELETE FROM hiz_olcum WHERE gun < ?', sure: 90 * 86400000 },
   // Gizli referans sayfası açılışları (worker/referans.js): yalnız teklif, gün ve zaman; 12 ay sonra silinir. Müşteri kartındaki kayıt kalır.
-  { ad: 'Referans sayfası açılışları (12 ay)', sql: 'DELETE FROM referans_acilis WHERE zaman < ?', sure: YIL }
+  { ad: 'Referans sayfası açılışları (12 ay)', sql: 'DELETE FROM referans_acilis WHERE zaman < ?', sure: YIL },
+  // Müşteri teklif bağlantısı (worker/teklif-musteri.js): yanlış giriş zamanları 12 ay, süresi dolan oturumlar hemen.
+  { ad: 'Teklif bağlantısı yanlış girişleri (12 ay)', sql: 'DELETE FROM teklif_giris WHERE zaman < ?', sure: YIL },
+  { ad: 'Süresi dolmuş teklif oturumları', sql: 'DELETE FROM teklif_oturum WHERE bitis < ?', sure: 0 }
 ];
 
 export async function saklamaUygula(db, an = Date.now()) {

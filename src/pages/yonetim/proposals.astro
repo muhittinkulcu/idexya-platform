@@ -6,7 +6,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
 <Fragment slot="eylemler">
   <button type="button" class="dugme ana" data-yeni>+ Yeni teklif</button>
 </Fragment>
-<div class="uyari bilgi">Bu panel teklifi e-postayla <b>göndermez</b>. Teklifi “Yazdır / PDF” ile PDF olarak kaydedip müşteriye kendiniz iletin, sonra “Gönderildi olarak işaretle”yi seçin. İşaretleme, kabul ve ret müşteri kartının günlüğüne yazılır; gönderim ve kabulde müşterinin CRM aşaması da güncellenir.</div>
+<div class="uyari bilgi">Bu panel teklifi e-postayla <b>göndermez</b>. Teklifi “Yazdır / PDF” ile PDF olarak kaydedip müşteriye kendiniz iletin, sonra “Gönderildi olarak işaretle”yi seçin. Gönderilen teklif için “Müşteri bağlantısı” hazırlayabilirsiniz: müşteri teklifi telefonunun son dört hanesiyle açar, kabul eder, reddeder ya da değişiklik ister. İşaretleme, kabul ve ret müşteri kartının günlüğüne yazılır; gönderim ve kabulde müşterinin CRM aşaması da güncellenir.</div>
 <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between">
 <div role="tablist" aria-label="Teklif durumu" data-sekmeler style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: var(--ik-yaricap, 5px); background: var(--track, var(--card2)); max-width: 100%"></div>
 </div>
@@ -21,6 +21,9 @@ import Yonetim from '../../layouts/Yonetim.astro';
 <label class="alan">Müşteri<select name="musteri_id" required></select></label>
 <label class="alan" style="grid-column: span 2">Teklif başlığı<input name="baslik" maxlength="160" required placeholder="Ör. Kurumsal web sitesi ve SEO paketi"></label>
 <label class="alan">Geçerlilik tarihi<input name="gecerlilik" type="date"></label>
+<label class="alan">Başlangıç tarihi<input name="baslangic_tarihi" type="date"></label>
+<label class="alan">Sözleşme süresi (ay)<input name="sozlesme_ay" type="number" min="1" max="60" step="1" inputmode="numeric" placeholder="Ör. 12"></label>
+<label class="alan">Ödeme günü<input name="odeme_gunu" type="number" min="1" max="28" step="1" inputmode="numeric" placeholder="Ayın kaçı (1–28)"></label>
 <label class="alan">KDV oranı<select name="kdv_orani"><option value="20">%20</option><option value="10">%10</option><option value="1">%1</option><option value="0">%0 (KDV yok)</option></select></label>
 <label class="alan">İndirim (TL)<input name="indirim" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" aria-describedby="indirim-not"><small id="indirim-not" data-indirim-not hidden style="font-weight: 400; color: var(--tx2)">Aylık ve tek seferlik kalemler birlikteyken indirim uygulanmaz; indirimi kalem fiyatına yansıtın.</small></label>
 </div>
@@ -172,6 +175,25 @@ import Yonetim from '../../layouts/Yonetim.astro';
       } }, bloklar.length > 1 ? 'İki gelir kaydı oluştur' : 'Gelir kaydı oluştur'));
   }
 
+  // Müşteri bağlantısı (worker/teklif-musteri.js): müşteri telefonunun son dört hanesiyle açar. Panel bağlantıyı GÖNDERMEZ; yönetici kopyalayıp iletir.
+  function baglantiAlani(t, b) {
+    const iste = async (yenile) => {
+      if (yenile && !confirm('Yeni bağlantı hazırlansın mı? Eski bağlantı hemen kapanır; müşteriye yenisini iletmeniz gerekir.')) return;
+      try { await api(`teklifler/${encodeURIComponent(t.id)}/baglanti`, yenile ? { yenile: true } : {}); await ac(t.id, yenile ? 'Yeni bağlantı hazırlandı; eski bağlantı kapandı.' : 'Müşteri bağlantısı hazırlandı. Kopyalayıp müşteriye kendiniz iletin.'); }
+      catch (h) { genelHata('Bağlantı hazırlanamadı: ' + h.message); }
+    };
+    if (!b) return el('button', { type: 'button', class: 'dugme ana', onclick: () => iste(false) }, 'Müşteri bağlantısını hazırla');
+    const durum = b.ilk_acilis ? `Müşteri ${tarih(b.ilk_acilis)} tarihinde açtı.` : 'Müşteri henüz açmadı.';
+    const yanlis = b.yanlis_toplam ? ` Yanlış giriş: ${b.yanlis_toplam} (son 15 dakikada ${b.yanlis_yakin}).` : '';
+    return el('div', { style: 'flex: 1 1 100%; display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid rgb(var(--line)); border-radius: var(--ik-yaricap, 5px)' },
+      el('strong', { style: 'font-size: 13px' }, 'Müşteri bağlantısı'),
+      el('span', { style: 'font-size: 13px; overflow-wrap: anywhere' }, b.adres),
+      el('span', { style: 'font-size: 12px; color: var(--tx2)' }, 'Müşteri, kartındaki telefonun son dört hanesiyle açar. ' + durum + yanlis),
+      el('span', { style: 'display: flex; gap: 8px; flex-wrap: wrap' },
+        el('button', { type: 'button', class: 'dugme kucuk', onclick: async (o) => { try { await navigator.clipboard.writeText(b.adres); o.target.textContent = 'Kopyalandı'; } catch (e) { genelHata('Kopyalanamadı; bağlantıyı elle seçin.'); } } }, 'Bağlantıyı kopyala'),
+        el('button', { type: 'button', class: 'dugme kucuk', onclick: () => iste(true) }, 'Yeni bağlantı hazırla')));
+  }
+
   async function ac(id, mesaj = '') {
     seciliId = id; adresYaz(); form.hidden = true;
     let v;
@@ -182,11 +204,15 @@ import Yonetim from '../../layouts/Yonetim.astro';
     const yazdir = el('a', { class: 'dugme', href: '/proposal-print?id=' + encodeURIComponent(t.id), target: '_blank', rel: 'noopener' }, 'Yazdır / PDF');
     const eylemler = {
       taslak: [el('button', { type: 'button', class: 'dugme', onclick: () => duzenle(t) }, 'Düzenle'), yazdir, dugme('Gönderildi olarak işaretle', 'gonderildi', true), dugme('Kopyala', 'kopyala'), dugme('Sil', 'sil')],
-      gonderildi: [dugme('Kabul edildi', 'kabul', true), dugme('Reddedildi', 'red'), yazdir, dugme('Kopyala', 'kopyala')],
+      gonderildi: [baglantiAlani(t, v.baglanti), dugme('Kabul edildi', 'kabul', true), dugme('Reddedildi', 'red'), yazdir, dugme('Kopyala', 'kopyala')],
       kabul: [gelirAlani(t, v.gelirler || (v.gelir ? [v.gelir] : [])), yazdir, dugme('Kopyala', 'kopyala')], red: [yazdir, dugme('Kopyala', 'kopyala')]
     }[t.durum] || [yazdir];
     const bilgi = [['Oluşturma', tarih(t.olusturma)], ['Geçerlilik', gun(t.gecerlilik)], t.gonderim_zamani ? ['Gönderildi', tarih(t.gonderim_zamani)] : null,
       t.karar_zamani ? [t.durum === 'kabul' ? 'Kabul' : 'Ret', tarih(t.karar_zamani)] : null, ['Hazırlayan', t.olusturan],
+      t.baslangic_tarihi ? ['Başlangıç', gun(t.baslangic_tarihi)] : null, t.sozlesme_ay ? ['Süre', `${t.sozlesme_ay} ay`] : null, t.odeme_gunu ? ['Ödeme günü', `Ayın ${t.odeme_gunu}. günü`] : null,
+      t.kabul_ad ? ['Kabul eden', t.kabul_ad + (t.kabul_unvan ? ', ' + t.kabul_unvan : '') + ' (müşteri bağlantısıyla)'] : null,
+      t.red_nedeni ? ['Ret nedeni', t.red_nedeni] : null,
+      t.degisiklik_istek ? ['Değişiklik isteği', `${t.degisiklik_istek} (${tarih(t.degisiklik_zamani)})`] : null,
       v.referans ? ['Referans sayfası', v.referans.acilis_gun ? `${v.referans.acilis_gun} gün açıldı · son ${tarih(v.referans.son_acilis)}` : 'Henüz açılmadı'] : null].filter(Boolean);
     const th = (b, sag) => el('th', { scope: 'col', style: `padding: 8px 10px; font-size: 12px; color: var(--tx2); text-align: ${sag ? 'right' : 'left'}` }, b);
     const td = (c, sag) => el('td', { style: `padding: 8px 10px; border-top: 1px solid rgb(var(--line)); vertical-align: top; ${sag ? 'text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums' : 'overflow-wrap: anywhere'}` }, c);
@@ -324,6 +350,9 @@ import Yonetim from '../../layouts/Yonetim.astro';
     ks.value = oran;
     form.elements.indirim.value = t && Number(t.indirim) ? t.indirim : '';
     form.elements.notlar.value = t ? t.notlar || '' : '';
+    form.elements.baslangic_tarihi.value = t ? t.baslangic_tarihi || '' : '';
+    form.elements.sozlesme_ay.value = t && t.sozlesme_ay ? t.sozlesme_ay : '';
+    form.elements.odeme_gunu.value = t && t.odeme_gunu ? t.odeme_gunu : '';
     kalemKutu.replaceChildren(...(t && t.kalemler.length ? t.kalemler.map(kalemSatiri) : [kalemSatiri()]));
     kalemDegisti();
     detay.hidden = true; form.hidden = false;
@@ -352,7 +381,8 @@ import Yonetim from '../../layouts/Yonetim.astro';
     const h = kalemDegisti();
     if (h.hata) { duzDurum.textContent = h.hata + '.'; if (!form.elements.indirim.disabled) form.elements.indirim.focus(); return; }
     const v = { musteri_id: form.elements.musteri_id.value, baslik: form.elements.baslik.value.trim(), gecerlilik: form.elements.gecerlilik.value, kdv_orani: form.elements.kdv_orani.value,
-      indirim: form.elements.indirim.value || 0, notlar: form.elements.notlar.value.trim(), kalemler: kalemler.map((k) => ({ ...k, adet: k.adet === '' ? 0 : Number(k.adet), birim_fiyat: k.birim_fiyat === '' ? 0 : Number(k.birim_fiyat) })) };
+      indirim: form.elements.indirim.value || 0, notlar: form.elements.notlar.value.trim(),
+      baslangic_tarihi: form.elements.baslangic_tarihi.value, sozlesme_ay: form.elements.sozlesme_ay.value, odeme_gunu: form.elements.odeme_gunu.value, kalemler: kalemler.map((k) => ({ ...k, adet: k.adet === '' ? 0 : Number(k.adet), birim_fiyat: k.birim_fiyat === '' ? 0 : Number(k.birim_fiyat) })) };
     v.kdv_orani = Number(v.kdv_orani); v.indirim = Number(v.indirim);
     const d = form.querySelector('[type=submit]'); d.disabled = true;
     try {

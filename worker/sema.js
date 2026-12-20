@@ -217,7 +217,11 @@ export const SEMA = [
     tarih TEXT NOT NULL, dosya_anahtari TEXT NOT NULL, dosya_adi TEXT, boyut INTEGER NOT NULL, taslak INTEGER NOT NULL DEFAULT 0, olusturan TEXT NOT NULL, olusturma TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS belge_dosya_musteri ON belge_dosyalari (musteri_id, tarih)`,
   // Gizli referans sayfası (worker/referans.js): teklif bağlantısıyla açılış, teklif başına İstanbul gününde tek satır. Yalnız zaman; IP ya da kişi bilgisi yok.
-  `CREATE TABLE IF NOT EXISTS referans_acilis (teklif_id TEXT NOT NULL, gun TEXT NOT NULL, zaman TEXT NOT NULL, PRIMARY KEY (teklif_id, gun))`
+  `CREATE TABLE IF NOT EXISTS referans_acilis (teklif_id TEXT NOT NULL, gun TEXT NOT NULL, zaman TEXT NOT NULL, PRIMARY KEY (teklif_id, gun))`,
+  // Müşteri teklif bağlantısı (worker/teklif-musteri.js): yanlış girişler (yalnız zaman; IP yok) ve oturumlar (jetonun SHA-256 özeti).
+  `CREATE TABLE IF NOT EXISTS teklif_giris (teklif_id TEXT NOT NULL, anahtar TEXT NOT NULL, zaman TEXT NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS teklif_giris_teklif ON teklif_giris (teklif_id, anahtar, zaman)`,
+  `CREATE TABLE IF NOT EXISTS teklif_oturum (ozet TEXT PRIMARY KEY, teklif_id TEXT NOT NULL, anahtar TEXT NOT NULL, bitis TEXT NOT NULL)`
 ];
 
 // Var olan tablolara sonradan eklenen sütunlar: semaKur yalnız eksikse ALTER TABLE çalıştırır, ardından dizinler kurulur.
@@ -234,12 +238,18 @@ export const EK_SUTUNLAR = [
   ['teklifler', 'ara_aylik', 'REAL'], ['teklifler', 'kdv_aylik', 'REAL'], ['teklifler', 'toplam_aylik', 'REAL'],
   ['teklifler', 'ara_tek', 'REAL'], ['teklifler', 'kdv_tek', 'REAL'], ['teklifler', 'toplam_tek', 'REAL'],
   // Referans sayfası bağlantısındaki teklif anahtarı (?t=…): tahmin edilemez 10 karakter, teklif ilk okunduğunda üretilir (worker/referans.js).
-  ['teklifler', 'referans_anahtari', 'TEXT']
+  ['teklifler', 'referans_anahtari', 'TEXT'],
+  // Koşullar ve müşteri bağlantısı (39. tur, worker/teklif-musteri.js): başlangıç, süre (ay), ödeme günü; bağlantı anahtarı (32 karakter),
+  // müşterinin ilk açılışı, değişiklik isteği, kabul eden (ad, unvan), kabul edilen içeriğin özeti, ret nedeni.
+  ['teklifler', 'baslangic_tarihi', 'TEXT'], ['teklifler', 'sozlesme_ay', 'INTEGER'], ['teklifler', 'odeme_gunu', 'INTEGER'],
+  ['teklifler', 'musteri_anahtari', 'TEXT'], ['teklifler', 'ilk_acilis', 'TEXT'], ['teklifler', 'degisiklik_istek', 'TEXT'], ['teklifler', 'degisiklik_zamani', 'TEXT'],
+  ['teklifler', 'kabul_ad', 'TEXT'], ['teklifler', 'kabul_unvan', 'TEXT'], ['teklifler', 'kabul_ozet', 'TEXT'], ['teklifler', 'red_nedeni', 'TEXT']
 ];
 export const EK_DIZINLER = [
   // Şablondan üretilen belgenin numarası tekil (boş numara serbest). Tablo yeni olduğundan mevcut veriyle çakışmaz.
   `CREATE UNIQUE INDEX IF NOT EXISTS belge_dosya_no ON belge_dosyalari (belge_no)`,
   `CREATE INDEX IF NOT EXISTS musteri_ana_kayit ON musteriler (ana_kayit_id)`,
   `CREATE INDEX IF NOT EXISTS musteri_arsiv ON musteriler (arsiv)`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS teklif_referans_anahtari ON teklifler (referans_anahtari)`
+  `CREATE UNIQUE INDEX IF NOT EXISTS teklif_referans_anahtari ON teklifler (referans_anahtari)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS teklif_musteri_anahtari ON teklifler (musteri_anahtari)`
 ];

@@ -39,6 +39,7 @@ import { yonetimDonusumApi, reklamTemizle, talepReklamSorgu } from './donusum.js
 import { ekibeBildir, yonetimEpostaApi } from './eposta.js';
 import { yonetimMuhasebeApi } from './muhasebe.js';
 import { referansSayfasi } from './referans.js';
+import { teklifMusteriSayfasi } from './teklif-musteri.js';
 import { panelAlani, panelKoku, eskiYol, SAYFALAR, eskiPanelOsHedefi } from './panel-yollar.js';
 import { eskiAramayiCevir } from '../src/data/panel-parametre.js';
 import { anaParam } from '../src/data/musteri-secim.js';
@@ -364,6 +365,8 @@ async function isle(istek, env, ctx, os) {
     if (yol === '/sitemap-bulten.xml') { await semaKur(env.DB); return await bultenSitemap(env); }
     // Referans sayfası (worker/referans.js): sabit adres, sitede bağlantısı yok, noindex; liste boşken 404.
     if (!panel && (yol === '/referans' || yol === '/referans/')) { await semaKur(env.DB); return await referansSayfasi(istek, env, ctx); }
+    // Müşterinin teklif sayfası (worker/teklif-musteri.js): yalnız site alanında; telefonun son dört hanesiyle açılır.
+    if (!panel && (yol === '/teklif' || yol.startsWith('/teklif/'))) { await semaKur(env.DB); return await teklifMusteriSayfasi(istek, env); }
     if (yol.startsWith('/kabuk/')) return hata('Bulunamadı', 404);
     if (/^\/uye\/uye-icerik\/?$/.test(yol)) return Response.redirect(new URL('/icerik/', istek.url).toString(), 302);
     if (yol.startsWith('/uye/')) return env.ASSETS.fetch(istek);
