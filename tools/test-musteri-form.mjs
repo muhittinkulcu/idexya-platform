@@ -159,7 +159,13 @@ globalThis.fetch = async (u, o = {}) => (String(u).startsWith('http://localhost:
 yd = await jsn(await post(`teklifler/${tid}/idos-form`, {}));
 k('IDOS yazamazsa bekliyor ve neden', yd.idos.durum === 'bekliyor' && /geçici/.test(yd.idos.hata));
 yd = await jsn(await post(`teklifler/${tid}/idos-form`, {}));
-k('30 saniye içinde ikinci deneme sürüyor döner', yd.idos.durum === 'suruyor');
+k('hatadan sonra hemen yeniden denenebilir (sürüyor dönmez)', yd.idos.durum === 'bekliyor');
+const gunluk = db.ham.prepare("SELECT COUNT(*) n FROM kayitlar WHERE baslik LIKE 'Başlangıç formu IDOS%'").get().n;
+yd = await jsn(await post(`teklifler/${tid}/idos-form`, {}));
+k('aynı hata günlüğü şişirmez', db.ham.prepare("SELECT COUNT(*) n FROM kayitlar WHERE baslik LIKE 'Başlangıç formu IDOS%'").get().n === gunluk);
+db.ham.prepare("UPDATE teklifler SET form_idos_zamani = ? WHERE id = ?").run(new Date().toISOString(), tid);
+yd = await jsn(await post(`teklifler/${tid}/idos-form`, {}));
+k('süren gönderim varken ikinci deneme sürüyor döner', yd.idos.durum === 'suruyor');
 globalThis.fetch = asilFetch;
 const td = await jsn(await istek(`teklifler/${tid}`));
 k('teklif ayrıntısı form durumunu taşır', 'form_idos_durum' in td.teklif && 'form_idos_hata' in td.teklif);

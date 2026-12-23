@@ -272,12 +272,16 @@ export async function teklifSozlesmeGonder(env, teklifId, isteyen = null) {
 // IDOS'un sormadığı soru gönderilmez; IDOS bir yanıtı geçersiz sayarsa (422) o yanıt atlanır, adı hata notuna yazılır.
 // Hata müşteriyi durdurmaz; yönetici teklif ekranından "Yeniden dene" der. Yazan: teklifi hazırlayan (yazma listesinde olmalı).
 async function formSonuc(db, t, alan) {
-  await db.prepare('UPDATE teklifler SET form_idos_durum = ?, form_idos_hata = ?, form_idos_zamani = ? WHERE id = ?')
-    .bind(alan.durum, alan.hata || null, simdi(), t.id).run();
+  // Talep zamanı yalnız başarıda güncellenir (hatadan hemen sonra "Yeniden dene" sürüyor dönmesin).
+  await db.prepare(`UPDATE teklifler SET form_idos_durum = ?, form_idos_hata = ?${alan.durum === 'gonderildi' ? ', form_idos_zamani = ?' : ', form_idos_zamani = NULL'} WHERE id = ?`)
+    .bind(...(alan.durum === 'gonderildi' ? [alan.durum, alan.hata || null, simdi(), t.id] : [alan.durum, alan.hata || null, t.id])).run();
+  if (t.form_idos_durum === alan.durum && (t.form_idos_hata || null) === (alan.hata || null)) return alan;  // aynı sonuç: günlük şişmesin
   await db.prepare('INSERT INTO kayitlar (id, musteri_id, zaman, tur, baslik, detay, kim) VALUES (?, ?, ?, ?, ?, ?, ?)')
     .bind(kimlik(), t.musteri_id, simdi(), 'sistem', alan.durum === 'gonderildi' ? 'Başlangıç formu IDOS onayına gönderildi' : 'Başlangıç formu IDOS\'a gönderilemedi — bekliyor', `${t.no} · ${alan.hata || 'IDOS onay ekranında'}`, 'Sistem').run();
   return alan;
 }
+// Saklanan hata IDOS ayrıntısını taşımaz (değer sızabilir): yalnız durum kodu; soru adı ayrıca eklenir.
+const formHatasi = (durum, v) => idosHatasi(durum, null);
 const atlanan = (v, sorular) => { const a = ayrinti(v).replace(/^Yanıt geçersiz:\s*/, ''); return Object.keys(sorular).find((k) => sorular[k] && sorular[k].ad === a) || null; };
 export async function teklifFormGonder(env, teklifId, isteyen = null) {
   const db = env.DB;
@@ -291,14 +295,15 @@ export async function teklifFormGonder(env, teklifId, isteyen = null) {
   if (!m || !m.ana_kayit_id) return formSonuc(db, t, { durum: 'bekliyor', hata: 'Müşteri kartı IDOS\'a bağlı değil' });
   const yazan = String(isteyen || t.olusturan || '').toLowerCase();
   if (!yoneticiMi(env, yazan)) return formSonuc(db, t, { durum: 'bekliyor', hata: isteyen ? 'IDOS\'a yalnız yazma listesindeki yönetici yazabilir' : 'Teklifi hazırlayan kişi IDOS yazma listesinde değil' });
+  // Talep 60 sn: en uzun zincir 6 istek × 8 sn zaman aşımı.
   const talep = await db.prepare("UPDATE teklifler SET form_idos_zamani = ? WHERE id = ? AND COALESCE(form_idos_durum, '') <> 'gonderildi' AND (form_idos_zamani IS NULL OR form_idos_zamani < ?)")
-    .bind(simdi(), t.id, new Date(Date.now() - 30000).toISOString()).run();
+    .bind(simdi(), t.id, new Date(Date.now() - 60000).toISOString()).run();
   if (!talep.meta || !talep.meta.changes) return { durum: 'suruyor' };
   const yol = `${v2}/${encodeURIComponent(m.ana_kayit_id)}/sozlesmeler/${encodeURIComponent(t.idos_sozlesme_id)}/form`;
   try {
     let r = await idosYaz(env, 'POST', yol, { kabul_edildi: true }, yazan);
     let v = await r.json().catch(() => null);
-    if (r.status !== 200 && r.status !== 201) return formSonuc(db, t, { durum: 'bekliyor', hata: idosHatasi(r.status, v) });
+    if (r.status !== 200 && r.status !== 201) return formSonuc(db, t, { durum: 'bekliyor', hata: formHatasi(r.status, v) });
     if (v.durum !== 'taslak') return formSonuc(db, t, { durum: 'gonderildi' });  // önceki deneme göndermiş
     const sorular = v.sorular || {};
     const satir = await db.prepare('SELECT soru, deger FROM form_yanit WHERE teklif_id = ?').bind(t.id).all();
@@ -310,12 +315,12 @@ export async function teklifFormGonder(env, teklifId, isteyen = null) {
       const y = await r.json().catch(() => null);
       if (r.status === 200) { v = y; break; }
       const k = r.status === 422 && atlanan(y, sorular);
-      if (!k || !yanitlar[k]) return formSonuc(db, t, { durum: 'bekliyor', hata: idosHatasi(r.status, y) });
+      if (!k || !yanitlar[k]) return formSonuc(db, t, { durum: 'bekliyor', hata: formHatasi(r.status, y) });
       delete yanitlar[k]; atlananlar.push(sorular[k].ad);
     }
     r = await idosYaz(env, 'POST', yol + '/gonder', { surum: v.surum }, yazan);
     const g = await r.json().catch(() => null);
-    if (r.status !== 200) return formSonuc(db, t, { durum: 'bekliyor', hata: idosHatasi(r.status, g) + (atlananlar.length ? ` · atlanan: ${atlananlar.join(', ')}` : '') });
+    if (r.status !== 200) return formSonuc(db, t, { durum: 'bekliyor', hata: formHatasi(r.status, g) + (atlananlar.length ? ` · atlanan: ${atlananlar.join(', ')}` : '') });
     return formSonuc(db, t, { durum: 'gonderildi', hata: atlananlar.length ? `IDOS şu yanıtları kabul etmedi, elle girilmeli: ${atlananlar.join(', ')}` : null });
   } catch (e) { return formSonuc(db, t, { durum: 'bekliyor', hata: agHatasi(e) }); }
 }
