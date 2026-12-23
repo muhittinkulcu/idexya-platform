@@ -94,12 +94,12 @@ export function firsatGovdesi(m) {
 
 // --- IDOS isteği ---
 async function idosYaz(env, yontem, yol, govde, kullanici, ek = {}) {
-  const metin = JSON.stringify(govde);
+  const metin = govde === undefined ? '' : JSON.stringify(govde);  // GET: gövde yok, imza boş metinle
   const zaman = String(Math.floor(Date.now() / 1000));
   const tek = hex(crypto.getRandomValues(new Uint8Array(16)));
   const imza = await imzaHesapla(jetonu(env.ORTAK_YAZMA_JETON_PANEL), yontem, yol, zaman, tek, kullanici, metin);
   return fetch(taban(env) + yol, {
-    method: yontem, body: metin, signal: AbortSignal.timeout(ZAMAN_ASIMI_MS),
+    method: yontem, body: govde === undefined ? undefined : metin, signal: AbortSignal.timeout(ZAMAN_ASIMI_MS),
     headers: { Authorization: 'Bearer ' + jetonu(env.IDOS_ORTAK_JETON), 'Content-Type': 'application/json', Accept: 'application/json',
       'X-Idexya-Kullanici': kullanici, 'X-Idexya-Zaman': zaman, 'X-Idexya-Tek': tek, 'X-Idexya-Imza': imza, ...ek }
   });
@@ -267,6 +267,59 @@ export async function teklifSozlesmeGonder(env, teklifId, isteyen = null) {
   } catch (e) { return sozlesmeSonuc(db, t, { hata: agHatasi(e) }); }
 }
 
+// --- Başlangıç formu → IDOS (39. tur 3. parça; IDOS sözleşmesi docs/operations/musteri-form-sozlesmesi.md) ---
+// Müşteri formu Panel'de doldurur (form_yanit). "Gönder"de yanıtlar IDOS köprüsüne yazılır: başlat → yaz (PATCH) → gönder.
+// IDOS'un sormadığı soru gönderilmez; IDOS bir yanıtı geçersiz sayarsa (422) o yanıt atlanır, adı hata notuna yazılır.
+// Hata müşteriyi durdurmaz; yönetici teklif ekranından "Yeniden dene" der. Yazan: teklifi hazırlayan (yazma listesinde olmalı).
+async function formSonuc(db, t, alan) {
+  await db.prepare('UPDATE teklifler SET form_idos_durum = ?, form_idos_hata = ?, form_idos_zamani = ? WHERE id = ?')
+    .bind(alan.durum, alan.hata || null, simdi(), t.id).run();
+  await db.prepare('INSERT INTO kayitlar (id, musteri_id, zaman, tur, baslik, detay, kim) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(kimlik(), t.musteri_id, simdi(), 'sistem', alan.durum === 'gonderildi' ? 'Başlangıç formu IDOS onayına gönderildi' : 'Başlangıç formu IDOS\'a gönderilemedi — bekliyor', `${t.no} · ${alan.hata || 'IDOS onay ekranında'}`, 'Sistem').run();
+  return alan;
+}
+const atlanan = (v, sorular) => { const a = ayrinti(v).replace(/^Yanıt geçersiz:\s*/, ''); return Object.keys(sorular).find((k) => sorular[k] && sorular[k].ad === a) || null; };
+export async function teklifFormGonder(env, teklifId, isteyen = null) {
+  const db = env.DB;
+  const t = await db.prepare('SELECT * FROM teklifler WHERE id = ?').bind(teklifId).first();
+  if (!t) return { durum: 'yok' };
+  if (!t.form_gonderim) return { durum: 'atlandi', hata: 'Müşteri formu henüz göndermedi' };
+  if (t.form_idos_durum === 'gonderildi') return { durum: 'gonderildi' };
+  if (!t.idos_sozlesme_id || t.idos_sozlesme_id === 'yazildi') return formSonuc(db, t, { durum: 'bekliyor', hata: 'Teklifin IDOS sözleşme kimliği yok; önce sözleşmeyi IDOS\'a gönderin' });
+  if (!yazmaKurulu(env)) return formSonuc(db, t, { durum: 'bekliyor', hata: 'IDOS yazma bağlantısı kurulu değil' });
+  const m = await db.prepare('SELECT ana_kayit_id FROM musteriler WHERE id = ?').bind(t.musteri_id).first();
+  if (!m || !m.ana_kayit_id) return formSonuc(db, t, { durum: 'bekliyor', hata: 'Müşteri kartı IDOS\'a bağlı değil' });
+  const yazan = String(isteyen || t.olusturan || '').toLowerCase();
+  if (!yoneticiMi(env, yazan)) return formSonuc(db, t, { durum: 'bekliyor', hata: isteyen ? 'IDOS\'a yalnız yazma listesindeki yönetici yazabilir' : 'Teklifi hazırlayan kişi IDOS yazma listesinde değil' });
+  const talep = await db.prepare("UPDATE teklifler SET form_idos_zamani = ? WHERE id = ? AND COALESCE(form_idos_durum, '') <> 'gonderildi' AND (form_idos_zamani IS NULL OR form_idos_zamani < ?)")
+    .bind(simdi(), t.id, new Date(Date.now() - 30000).toISOString()).run();
+  if (!talep.meta || !talep.meta.changes) return { durum: 'suruyor' };
+  const yol = `${v2}/${encodeURIComponent(m.ana_kayit_id)}/sozlesmeler/${encodeURIComponent(t.idos_sozlesme_id)}/form`;
+  try {
+    let r = await idosYaz(env, 'POST', yol, { kabul_edildi: true }, yazan);
+    let v = await r.json().catch(() => null);
+    if (r.status !== 200 && r.status !== 201) return formSonuc(db, t, { durum: 'bekliyor', hata: idosHatasi(r.status, v) });
+    if (v.durum !== 'taslak') return formSonuc(db, t, { durum: 'gonderildi' });  // önceki deneme göndermiş
+    const sorular = v.sorular || {};
+    const satir = await db.prepare('SELECT soru, deger FROM form_yanit WHERE teklif_id = ?').bind(t.id).all();
+    const yanitlar = {};
+    for (const x of satir.results) if (x.deger && sorular[x.soru]) yanitlar[x.soru] = { kip: 'yaz', deger: x.deger };
+    const atlananlar = [];
+    for (let i = 0; i < 4 && Object.keys(yanitlar).length; i++) {
+      r = await idosYaz(env, 'PATCH', yol, { surum: v.surum, yanitlar }, yazan);
+      const y = await r.json().catch(() => null);
+      if (r.status === 200) { v = y; break; }
+      const k = r.status === 422 && atlanan(y, sorular);
+      if (!k || !yanitlar[k]) return formSonuc(db, t, { durum: 'bekliyor', hata: idosHatasi(r.status, y) });
+      delete yanitlar[k]; atlananlar.push(sorular[k].ad);
+    }
+    r = await idosYaz(env, 'POST', yol + '/gonder', { surum: v.surum }, yazan);
+    const g = await r.json().catch(() => null);
+    if (r.status !== 200) return formSonuc(db, t, { durum: 'bekliyor', hata: idosHatasi(r.status, g) + (atlananlar.length ? ` · atlanan: ${atlananlar.join(', ')}` : '') });
+    return formSonuc(db, t, { durum: 'gonderildi', hata: atlananlar.length ? `IDOS şu yanıtları kabul etmedi, elle girilmeli: ${atlananlar.join(', ')}` : null });
+  } catch (e) { return formSonuc(db, t, { durum: 'bekliyor', hata: agHatasi(e) }); }
+}
+
 // --- Tek seferlik taşıma (§8) ---
 const epostaNormal = (e) => String(e || '').trim().toLowerCase();
 async function idosAdaylari(env) {
@@ -394,6 +447,14 @@ export async function tasimaUygula(env, govde, kim) {
 
 // Teklif → IDOS sözleşme yeniden dene. index.js'te yonetimTeklifApi'den önce çağrılır (o, bilinmeyen teklif yollarına 404 verir).
 export async function yonetimTeklifIdosApi(db, env, yontem, yol, kim) {
+  const f = yol.match(/^teklifler\/([\w-]+)\/idos-form$/);
+  if (f && yontem === 'POST') {
+    const r = await teklifFormGonder(env, f[1], kim.eposta);
+    if (r.durum === 'yok') return hata('Teklif bulunamadı', 404);
+    if (r.durum === 'atlandi') return hata(r.hata, 409);
+    await islemYaz(db, kim.eposta, 'teklif_idos_form', f[1], r.durum);
+    return json({ ok: true, idos: r });
+  }
   const t = yol.match(/^teklifler\/([\w-]+)\/idos-sozlesme$/);
   if (t && yontem === 'POST') {
     const r = await teklifSozlesmeGonder(env, t[1], kim.eposta);

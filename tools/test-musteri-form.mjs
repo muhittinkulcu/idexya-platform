@@ -127,5 +127,51 @@ db.ham.prepare("UPDATE teklif_kod SET zaman = '2000-01-01T00:00:00.000Z'").run()
 const ck2 = await cerezAl(yol2);
 k('başka teklifin oturumu bu formda geçmez', (await site(fy + '/firma', { headers: ck2 })).status === 303);
 
+// --- IDOS'a aktarım (teklifFormGonder) ---
+k('IDOS kurulu değilken gönderim bekliyor olarak işaretlenir', db.ham.prepare('SELECT form_idos_durum FROM teklifler WHERE id = ?').get(tid).form_idos_durum === 'bekliyor');
+const olusturan = db.ham.prepare('SELECT olusturan FROM teklifler WHERE id = ?').get(tid).olusturan;
+Object.assign(env, { IDOS_ORTAK_URL: 'http://localhost:9', IDOS_ORTAK_JETON: 'o'.repeat(40), ORTAK_YAZMA_JETON_PANEL: 'y'.repeat(40), YONETICILER: olusturan });
+db.ham.prepare("UPDATE musteriler SET ana_kayit_id = 'idos-m1' WHERE id = 'm1'").run();
+db.ham.prepare("UPDATE teklifler SET idos_sozlesme_id = 'soz-1', form_idos_zamani = NULL WHERE id = ?").run(tid);
+const idos = [];
+const asilFetch = globalThis.fetch;
+let telefonRed = true;
+globalThis.fetch = async (u, o = {}) => {
+  const url = String(u); if (!url.startsWith('http://localhost:9')) return asilFetch(u, o);
+  const govde = o.body ? JSON.parse(o.body) : null; idos.push({ url, yontem: o.method, govde, h: o.headers });
+  const yanit = (d, v) => new Response(JSON.stringify(v), { status: d });
+  if (o.method === 'POST' && url.endsWith('/form')) return yanit(200, { durum: 'taslak', surum: 1, sorular: { firma_adi: { ad: 'Marka adı' }, telefon: { ad: 'Telefon' }, hedef_bolge: { ad: 'Hedef bölge' }, ana_hedef: { ad: 'Ana hedef' } } });
+  if (o.method === 'PATCH') { if (telefonRed && govde.yanitlar.telefon) return yanit(422, { detail: 'Yanıt geçersiz: Telefon' }); return yanit(200, { durum: 'taslak', surum: 2 }); }
+  if (o.method === 'POST' && url.endsWith('/form/gonder')) return yanit(200, { durum: 'gonderildi', surum: 3 });
+  return yanit(404, {});
+};
+let yd = await jsn(await post(`teklifler/${tid}/idos-form`, {}));
+const yamalar = idos.filter((x) => x.yontem === 'PATCH');
+k('yönetici "Yeniden dene": form IDOS onayına gönderilir', yd.idos && yd.idos.durum === 'gonderildi' && idos.at(-1).url.endsWith('/sozlesmeler/soz-1/form/gonder') && idos.at(-1).govde.surum === 2);
+k('köprü imzalı ve teklifi hazırlayan adına yazar', idos.every((x) => x.h['X-Idexya-Imza'] && x.h['X-Idexya-Kullanici'] === olusturan.toLowerCase()) && idos[0].url.includes('/musteriler/idos-m1/'));
+k('IDOS\'un sormadığı yanıt gönderilmez', yamalar.length && !Object.keys(yamalar[0].govde.yanitlar).some((x) => !['firma_adi', 'telefon', 'hedef_bolge', 'ana_hedef'].includes(x)));
+k('IDOS\'un reddettiği yanıt atlanır ve not edilir', yamalar.length === 2 && !yamalar[1].govde.yanitlar.telefon && /Telefon/.test(db.ham.prepare('SELECT form_idos_hata FROM teklifler WHERE id = ?').get(tid).form_idos_hata || ''));
+const say = idos.length;
+yd = await jsn(await post(`teklifler/${tid}/idos-form`, {}));
+k('gönderilmiş form yeniden yazılmaz', yd.idos.durum === 'gonderildi' && idos.length === say);
+db.ham.prepare("UPDATE teklifler SET form_idos_durum = NULL, form_idos_zamani = NULL WHERE id = ?").run(tid);
+globalThis.fetch = async (u, o = {}) => (String(u).startsWith('http://localhost:9') ? new Response('{}', { status: 503 }) : asilFetch(u, o));
+yd = await jsn(await post(`teklifler/${tid}/idos-form`, {}));
+k('IDOS yazamazsa bekliyor ve neden', yd.idos.durum === 'bekliyor' && /geçici/.test(yd.idos.hata));
+yd = await jsn(await post(`teklifler/${tid}/idos-form`, {}));
+k('30 saniye içinde ikinci deneme sürüyor döner', yd.idos.durum === 'suruyor');
+globalThis.fetch = asilFetch;
+const td = await jsn(await istek(`teklifler/${tid}`));
+k('teklif ayrıntısı form durumunu taşır', 'form_idos_durum' in td.teklif && 'form_idos_hata' in td.teklif);
+
+// Biçim kuralları IDOS ile aynı (girişte düzeltilir)
+const { dogrula } = await import(gecici).then(() => import('../worker/form-musteri.js'));
+const S = (id, tur = 'metin') => ({ id, tur });
+k('Instagram @ad tam adrese çevrilir', dogrula(S('instagram'), '@ornek.mobilya').deger === 'https://www.instagram.com/ornek.mobilya');
+k('web sitesine https eklenir', dogrula(S('web_sitesi'), 'ornek.com').deger === 'https://ornek.com');
+k('vergi no boşluksuz saklanır', dogrula(S('vergi_no'), '123 456 7890').deger === '1234567890');
+k('Meta numarası yalnız rakam', !!dogrula(S('meta_reklam'), 'act_123').hata && dogrula(S('meta_reklam'), '1234 5678').deger === '12345678');
+k('uzun marka adı reddedilir', !!dogrula(S('firma_adi'), 'a'.repeat(201)).hata);
+
 if (h.length) { console.error(`\n${h.length} kontrol KALDI`); process.exit(1); }
 console.log('\nTüm kontroller geçti.');

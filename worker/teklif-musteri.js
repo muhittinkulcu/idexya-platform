@@ -165,10 +165,10 @@ async function formOku(istek) {
 const gunluk = (db, t, baslik, detay) => db.prepare('INSERT INTO kayitlar (id, musteri_id, zaman, tur, baslik, detay, kim) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(kimlik(), t.musteri_id, simdi(), 'teklif', baslik, detay, MUSTERI_KIM);
 
 // GET/POST /teklif/<anahtar>[/kod|/giris|/kabul|/degisiklik|/red]
-export async function teklifMusteriSayfasi(istek, env) {
+export async function teklifMusteriSayfasi(istek, env, calisma = null) {
   const db = env.DB, url = new URL(istek.url);
   const fm = url.pathname.match(/^\/teklif\/([a-z0-9]{32})\/form(?:\/([a-z]{2,20}))?\/?$/);
-  if (fm) return formYolu(istek, env, fm[1], fm[2] || null);
+  if (fm) return formYolu(istek, env, fm[1], fm[2] || null, calisma);
   const m = url.pathname.match(/^\/teklif\/([a-z0-9]{32})(?:\/(kod|giris|kabul|degisiklik|red))?\/?$/);
   if (!m) return genel();
   const [, anahtar, eylem] = m;
@@ -252,7 +252,7 @@ export async function teklifMusteriSayfasi(istek, env) {
 }
 
 // Başlangıç formu (worker/form-musteri.js): aynı oturum, yalnız kabul edilmiş teklif.
-async function formYolu(istek, env, anahtar, adim) {
+async function formYolu(istek, env, anahtar, adim, calisma) {
   const db = env.DB, yol = `/teklif/${anahtar}`;
   if (istek.method !== 'GET' && istek.method !== 'HEAD' && istek.method !== 'POST') return genel(405);
   const t = await teklifBul(db, anahtar);
@@ -260,7 +260,9 @@ async function formYolu(istek, env, anahtar, adim) {
   if (!(await oturumVar(db, istek, t))) return git(yol);
   if (istek.method === 'POST' && !ayniKaynak(istek)) return genel(403);
   const mus = await musteriBul(db, t.musteri_id);
-  return formIstegi({ db, env, istek, t, mus, kac, sayfa, git, formOku, yol }, adim);
+  // Gönderimden sonra IDOS'a aktarım arka planda (müşteri beklemez); çalışma bağlamı yoksa (test) beklenir.
+  const arkada = (p) => (calisma && calisma.waitUntil ? calisma.waitUntil(p) : p);
+  return formIstegi({ db, env, istek, t, mus, kac, sayfa, git, formOku, yol, arkada }, adim);
 }
 
 // Yönetici: bağlantıyı hazırlar ya da yeniler (yenileyince eski bağlantı ve oturumlar kapanır).
