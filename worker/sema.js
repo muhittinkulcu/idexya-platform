@@ -224,7 +224,9 @@ export const SEMA = [
   `CREATE TABLE IF NOT EXISTS teklif_oturum (ozet TEXT PRIMARY KEY, teklif_id TEXT NOT NULL, anahtar TEXT NOT NULL, bitis TEXT NOT NULL)`,
   // Tek kullanımlık giriş kodları (23 Ara 2026): yalnız HMAC özeti, 10 dakika geçerli, kod başına deneme sayısı.
   `CREATE TABLE IF NOT EXISTS teklif_kod (ozet TEXT PRIMARY KEY, teklif_id TEXT NOT NULL, anahtar TEXT NOT NULL, zaman TEXT NOT NULL, bitis TEXT NOT NULL, kullanildi INTEGER NOT NULL DEFAULT 0, deneme INTEGER NOT NULL DEFAULT 0)`,
-  `CREATE INDEX IF NOT EXISTS teklif_kod_teklif ON teklif_kod (teklif_id, anahtar, zaman)`
+  `CREATE INDEX IF NOT EXISTS teklif_kod_teklif ON teklif_kod (teklif_id, anahtar, zaman)`,
+  // Müşteri başlangıç formu (worker/form-musteri.js): teklif başına soru yanıtları; kaynak on_dolum | musteri.
+  `CREATE TABLE IF NOT EXISTS form_yanit (teklif_id TEXT NOT NULL, soru TEXT NOT NULL, deger TEXT NOT NULL, kaynak TEXT NOT NULL, zaman TEXT NOT NULL, PRIMARY KEY (teklif_id, soru))`
 ];
 
 // Var olan tablolara sonradan eklenen sütunlar: semaKur yalnız eksikse ALTER TABLE çalıştırır, ardından dizinler kurulur.
@@ -246,7 +248,7 @@ export const EK_SUTUNLAR = [
   // müşterinin ilk açılışı, değişiklik isteği, kabul eden (ad, unvan), kabul edilen içeriğin özeti, ret nedeni.
   ['teklifler', 'baslangic_tarihi', 'TEXT'], ['teklifler', 'sozlesme_ay', 'INTEGER'], ['teklifler', 'odeme_gunu', 'INTEGER'],
   ['teklifler', 'musteri_anahtari', 'TEXT'], ['teklifler', 'ilk_acilis', 'TEXT'], ['teklifler', 'degisiklik_istek', 'TEXT'], ['teklifler', 'degisiklik_zamani', 'TEXT'],
-  ['teklifler', 'idos_sozlesme_id', 'TEXT'], ['teklifler', 'idos_sozlesme_hata', 'TEXT'], ['teklifler', 'idos_sozlesme_zamani', 'TEXT'],
+  ['teklifler', 'form_gonderim', 'TEXT'], ['teklifler', 'form_surum', 'INTEGER'], ['teklifler', 'idos_sozlesme_id', 'TEXT'], ['teklifler', 'idos_sozlesme_hata', 'TEXT'], ['teklifler', 'idos_sozlesme_zamani', 'TEXT'],
   ['teklifler', 'kabul_ad', 'TEXT'], ['teklifler', 'kabul_unvan', 'TEXT'], ['teklifler', 'kabul_ozet', 'TEXT'], ['teklifler', 'red_nedeni', 'TEXT']
 ];
 export const EK_DIZINLER = [
