@@ -15,11 +15,11 @@
 // · Geçerlilik tarihi geçmişse teklif okunur ama kabul edilemez.
 // Karar: kabul (ad, unvan, yetki onayı) · değişiklik isteği (metin; durum değişmez) · ret (isteğe bağlı neden). Kabulde teklifin
 // içeriğinin özeti (kabul_ozet) saklanır; gönderilmiş teklif zaten düzenlenemez. Bu modül yalnız giriş kodu e-postası gönderir (worker/eposta.js); bağlantıyı yönetici iletir.
-// IDOS'a yazma (hizmet, aylık ücret, başlangıç tarihi) bu modülde değildir: ayrı adımda, imzalı köprüyle (worker/tek-kayit.js).
+// Kabulde IDOS'a sözleşme taslağı yazılır (worker/tek-kayit.js teklifSozlesmeGonder; hata kabulü durdurmaz).
 import { GUVENLIK_BASLIKLARI, simdi, kimlik, kirp, ozet, ayniKaynak } from './ortak.js';
 import { rastgeleAnahtar } from './referans.js';
 import { epostaGonder, ekibeBildir } from './eposta.js';
-import { yasakliVeri } from './tek-kayit.js';
+import { yasakliVeri, teklifSozlesmeGonder } from './tek-kayit.js';
 import { durumGecir } from './teklif.js';
 import { teklifBloklari, toplamSatirlari, TUR_ADI } from '../src/scripts/yonetim/teklif-toplam.js';
 
@@ -240,6 +240,7 @@ export async function teklifMusteriSayfasi(istek, env) {
     if (ad.length < 3) return teklifSayfasi(anahtar, t, mus, { tur: 'hata', metin: 'Adınızı ve soyadınızı yazın.' });
     if (f.get('onay') !== 'evet') return teklifSayfasi(anahtar, t, mus, { tur: 'hata', metin: 'Onaylamaya yetkili olduğunuzu işaretleyin.' });
     const r = await durumGecir(db, t, 'kabul', MUSTERI_KIM, { kabul_ad: ad, kabul_unvan: unvan || null, kabul_ozet: await icerikOzeti(t) }, `Kabul eden: ${ad}${unvan ? ', ' + unvan : ''}`);
+    if (!r.hata) await teklifSozlesmeGonder(env, t.id).catch(() => {});
     return r.hata ? git(yol) : git(yol + '?s=kabul');
   }
   const r = await durumGecir(db, t, 'red', MUSTERI_KIM, { red_nedeni: mesaj || null }, mesaj ? 'Neden: ' + mesaj : 'Neden belirtilmedi');

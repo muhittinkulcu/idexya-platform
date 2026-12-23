@@ -178,6 +178,14 @@ k('değişiklik isteği kaydedilir, durum değişmez', v.teklif.degisiklik_istek
 r = await form(yol + '/degisiklik', { mesaj: 'TC 10000000146' }, ck);
 k('kimlik numarası içeren metin reddedilir', (await r.text()).includes('IBAN numarası var'));
 
+// --- IDOS köprüsü hazırlığı (sahte IDOS) ---
+const olusturan = db.ham.prepare('SELECT olusturan FROM teklifler WHERE id = ?').get(tid).olusturan;
+Object.assign(env, { IDOS_ORTAK_URL: 'http://localhost:9', IDOS_ORTAK_JETON: 'o'.repeat(40), ORTAK_YAZMA_JETON_PANEL: 'y'.repeat(40), YONETICILER: olusturan });
+db.ham.prepare("UPDATE musteriler SET ana_kayit_id = 'idos-m1' WHERE id = 'm1'").run();
+const idosIstekleri = [];
+const asilFetch = globalThis.fetch;
+globalThis.fetch = async (u, o = {}) => { const url = String(u); if (!url.startsWith('http://localhost:9')) return asilFetch(u, o); idosIstekleri.push({ url, govde: JSON.parse(o.body || 'null'), h: o.headers }); return new Response(JSON.stringify({ kimlik: 'soz-1', guncelleme: z }), { status: 201 }); };
+
 // --- Kabul ---
 r = await form(yol + '/kabul', { ad: 'Ayşe Yılmaz', unvan: 'Genel Müdür' }, ck);
 k('onay kutusu olmadan kabul edilmez', (await r.text()).includes('yetkili olduğunuzu işaretleyin'));
@@ -189,6 +197,11 @@ r = await form(yol + '/kabul', { ad: 'Ayşe Yılmaz', unvan: 'Genel Müdür', on
 k('kabul 303', r.status === 303 && /s=kabul/.test(r.headers.get('location')));
 v = await jsn(await istek('teklifler/' + tid));
 k('teklif kabul, kabul eden ve içerik özeti saklanır', v.teklif.durum === 'kabul' && v.teklif.kabul_ad === 'Ayşe Yılmaz' && v.teklif.kabul_unvan === 'Genel Müdür' && /^[0-9a-f]{24}$/.test(v.teklif.kabul_ozet || ''));
+const si = idosIstekleri.find((x) => x.url.endsWith('/api/ortak/v2/musteriler/idos-m1/sozlesmeler'));
+k('kabulde IDOS\'a taslak sözleşme yazılır (hizmet, KDV hariç aylık kuruş, başlangıç, bitiş, ödeme günü)', !!si && si.govde.durum === 'taslak' && si.govde.baslangic === '2027-01-01' && si.govde.bitis === '2027-12-31' && si.govde.odeme_gunu === 5 && si.govde.aylik_ucret_kurus === 2000000 && si.govde.hizmetler === 'Google Reklam Yönetimi' && si.h['X-Idexya-Kullanici'] === olusturan.toLowerCase() && /^teklif-/.test(si.h['Idempotency-Key']));
+k('IDOS sözleşme kimliği teklifte saklanır', db.ham.prepare('SELECT idos_sozlesme_id FROM teklifler WHERE id = ?').get(tid).idos_sozlesme_id === 'soz-1');
+let yd = await jsn(await post(`teklifler/${tid}/idos-sozlesme`, {}));
+k('yeniden dene ikinci kez yazmaz', yd.idos.durum === 'yazildi' && idosIstekleri.filter((x) => x.url.endsWith('/sozlesmeler')).length === 1);
 k('müşteri aşaması Kazanıldı', db.ham.prepare("SELECT asama FROM musteriler WHERE id = 'm1'").get().asama === 'kazanildi');
 k('günlükte kabul eden yazılı', !!db.ham.prepare("SELECT 1 FROM kayitlar WHERE musteri_id = 'm1' AND baslik = 'Teklif kabul edildi' AND detay LIKE '%Kabul eden: Ayşe Yılmaz, Genel Müdür%'").get());
 k('işlem kaydı müşteri bağlantısı adına', !!db.ham.prepare("SELECT 1 FROM islem_kaydi WHERE islem = 'teklif_kabul' AND kim = 'Müşteri (teklif bağlantısı)'").get());
@@ -235,6 +248,38 @@ k('30 yanlıştan sonra bağlantı kapanır (genel 404)', (await site(y5)).statu
 // --- Panel alanında yol yok ---
 const pr = await worker.fetch(new Request('https://panel.idexya.com' + yol, { redirect: 'manual' }), env, {});
 k('panel alanında müşteri sayfası sunulmaz', pr.status !== 200 || !(await pr.text()).includes('Kodu e-postama gönder'));
+
+// --- IDOS hatası: kabul durmaz, bekliyor, yeniden dene ---
+globalThis.fetch = async (u, o = {}) => (String(u).startsWith('http://localhost:9') ? new Response('{}', { status: 503 }) : asilFetch(u, o));
+const t6 = (await jsn(await post('teklifler', { musteri_id: 'm1', baslik: 'IDOS hata', gecerlilik: gelecek, kalemler: kalem, baslangic_tarihi: '2027-03-01' }))).id;
+await post(`teklifler/${t6}/gonderildi`, {});
+const y6 = new URL((await jsn(await post(`teklifler/${t6}/baglanti`, {}))).adres).pathname;
+db.ham.prepare("UPDATE teklif_kod SET zaman = '2000-01-01T00:00:00.000Z'").run();
+r = await form(y6 + '/kabul', { ad: 'Ayşe Yılmaz', onay: 'evet' }, await cerezAl(y6));
+const s6 = db.ham.prepare('SELECT durum, idos_sozlesme_id, idos_sozlesme_hata FROM teklifler WHERE id = ?').get(t6);
+k('IDOS yazamazsa kabul yine kaydedilir, hata görünür', s6.durum === 'kabul' && !s6.idos_sozlesme_id && /IDOS/.test(s6.idos_sozlesme_hata || ''));
+// Önceki deneme aslında yazılmışsa (yanıt kayboldu) yeniden dene ikinci kayıt açmaz
+let ikinciYazim = 0;
+globalThis.fetch = async (u, o = {}) => { const url = String(u); if (!url.startsWith('http://localhost:9')) return asilFetch(u, o);
+  if ((o.method || 'GET') === 'GET') return new Response(JSON.stringify({ sozlesmeler: [{ kimlik: 'soz-kayip', durum: 'taslak', baslangic: '2027-03-01', hizmetler: 'Google Reklam Yönetimi', aylik_ucret_kurus: 2000000 }] }), { status: 200 });
+  ikinciYazim++; return new Response(JSON.stringify({ kimlik: 'soz-6' }), { status: 201 }); };
+db.ham.prepare("UPDATE teklifler SET idos_sozlesme_zamani = '2000-01-01T00:00:00.000Z' WHERE id = ?").run(t6);
+yd = await jsn(await post(`teklifler/${t6}/idos-sozlesme`, {}));
+k('yanıtı kaybolan önceki yazım bulunur, ikinci sözleşme açılmaz', yd.idos.id === 'soz-kayip' && ikinciYazim === 0);
+db.ham.prepare("UPDATE teklifler SET idos_sozlesme_id = NULL WHERE id = ?").run(t6);
+globalThis.fetch = async (u, o = {}) => { const url = String(u); if (!url.startsWith('http://localhost:9')) return asilFetch(u, o);
+  if ((o.method || 'GET') === 'GET') return new Response(JSON.stringify({ sozlesmeler: [] }), { status: 200 });
+  return new Response(JSON.stringify({ kimlik: 'soz-6' }), { status: 201 }); };
+db.ham.prepare("UPDATE teklifler SET idos_sozlesme_zamani = '2000-01-01T00:00:00.000Z' WHERE id = ?").run(t6);
+yd = await jsn(await post(`teklifler/${t6}/idos-sozlesme`, {}));
+k('yeniden dene sonra yazar', yd.idos.durum === 'yazildi' && yd.idos.id === 'soz-6');
+globalThis.fetch = asilFetch;
+
+// KVKK: kalem adında IBAN varsa IDOS'a yazılmaz
+const t7 = (await jsn(await post('teklifler', { musteri_id: 'm1', baslik: 'KVKK', gecerlilik: gelecek, kalemler: [{ ad: 'Ödeme TR330006100519786457841326', adet: 1, birim_fiyat: 100, tur: 'aylik' }], baslangic_tarihi: '2027-03-01' }))).id;
+if (t7) { await post(`teklifler/${t7}/gonderildi`, {}); await post(`teklifler/${t7}/kabul`, {});
+  yd = await jsn(await post(`teklifler/${t7}/idos-sozlesme`, {}));
+  k('kişisel veri içeren hizmet adı IDOS\'a gitmez', yd.idos && yd.idos.durum === 'bekliyor' && /kişisel veri/.test(yd.idos.hata)); }
 
 if (h.length) { console.error(`\n${h.length} kontrol KALDI`); process.exit(1); }
 console.log('\nTüm kontroller geçti.');
