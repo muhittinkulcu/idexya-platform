@@ -203,6 +203,17 @@ import Yonetim from '../../layouts/Yonetim.astro';
       el('span', {}, el('button', { type: 'button', class: 'dugme kucuk', onclick: gonder }, t.idos_sozlesme_hata ? 'Yeniden dene' : 'IDOS\'a sözleşme yaz')));
   }
 
+  // Müşterinin başlangıç formu → IDOS onay ekranı (worker/tek-kayit.js teklifFormGonder). Gönderimde kendiliğinden; olmazsa buradan.
+  function formAlani(t) {
+    const kutu = (...c) => el('div', { style: 'flex: 1 1 100%; display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid rgb(var(--line)); border-radius: var(--ik-yaricap, 5px)' }, el('strong', { style: 'font-size: 13px' }, 'Başlangıç formu'), ...c);
+    if (!t.form_gonderim) return kutu(el('span', { style: 'font-size: 13px; color: var(--tx2)' }, 'Müşteri formu henüz göndermedi.'));
+    if (t.form_idos_durum === 'gonderildi') return kutu(el('span', { style: 'font-size: 13px' }, `Yanıtlar IDOS onayına gönderildi (${tarih(t.form_idos_zamani)}). IDOS › Müşteri süreci'nde müşteriyi seçip onaylayın.`),
+      ...(t.form_idos_hata ? [el('span', { style: 'font-size: 12px; color: var(--tx2)' }, t.form_idos_hata)] : []));
+    const gonder = async (o) => { o.target.disabled = true; try { const r = await api(`teklifler/${encodeURIComponent(t.id)}/idos-form`, {}); await ac(t.id, r.idos.durum === 'gonderildi' ? 'Form yanıtları IDOS onayına gönderildi.' : r.idos.durum === 'suruyor' ? 'Gönderim sürüyor; 1 dakika sonra sayfayı yenileyin.' : 'IDOS\'a gönderilemedi: ' + (r.idos.hata || 'bekliyor')); } catch (h) { genelHata('IDOS\'a gönderilemedi: ' + h.message); o.target.disabled = false; } };
+    return kutu(el('span', { style: 'font-size: 12px; color: var(--tx2)' }, t.form_idos_hata ? 'Bekliyor: ' + t.form_idos_hata : `Müşteri formu gönderdi (${tarih(t.form_gonderim)}); IDOS'a aktarılıyor.`),
+      el('span', {}, el('button', { type: 'button', class: 'dugme kucuk', onclick: gonder }, 'Yeniden dene')));
+  }
+
   async function ac(id, mesaj = '') {
     seciliId = id; adresYaz(); form.hidden = true;
     let v;
@@ -214,7 +225,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
     const eylemler = {
       taslak: [el('button', { type: 'button', class: 'dugme', onclick: () => duzenle(t) }, 'Düzenle'), yazdir, dugme('Gönderildi olarak işaretle', 'gonderildi', true), dugme('Kopyala', 'kopyala'), dugme('Sil', 'sil')],
       gonderildi: [baglantiAlani(t, v.baglanti), dugme('Kabul edildi', 'kabul', true), dugme('Reddedildi', 'red'), yazdir, dugme('Kopyala', 'kopyala')],
-      kabul: [idosAlani(t), gelirAlani(t, v.gelirler || (v.gelir ? [v.gelir] : [])), yazdir, dugme('Kopyala', 'kopyala')], red: [yazdir, dugme('Kopyala', 'kopyala')]
+      kabul: [idosAlani(t), formAlani(t), gelirAlani(t, v.gelirler || (v.gelir ? [v.gelir] : [])), yazdir, dugme('Kopyala', 'kopyala')], red: [yazdir, dugme('Kopyala', 'kopyala')]
     }[t.durum] || [yazdir];
     const bilgi = [['Oluşturma', tarih(t.olusturma)], ['Geçerlilik', gun(t.gecerlilik)], t.gonderim_zamani ? ['Gönderildi', tarih(t.gonderim_zamani)] : null,
       t.karar_zamani ? [t.durum === 'kabul' ? 'Kabul' : 'Ret', tarih(t.karar_zamani)] : null, ['Hazırlayan', t.olusturan],

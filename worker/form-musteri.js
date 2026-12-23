@@ -4,10 +4,10 @@
 // · Şifre istenmez; şifre, TCKN, kart ve IBAN içeren yanıt kaydedilmez (yasakliVeri).
 // · Yanıtlar adım adım kaydedilir (form_yanit), müşteri formu kapatıp sonra sürdürebilir. "Gönder"den sonra salt okunur olur.
 // · Ön dolum: müşteri kartındaki bilgiler ("Görüşmemizden aldık; yanlışsa düzeltin").
-// · Yanıtlar şimdilik Panel'de durur; IDOS'a aktarım ve onay ekranı veri sözleşmesinden sonra (G-009, Codex) bağlanır.
+// · "Gönder"de yanıtlar IDOS'a aktarılır (tek-kayit.js teklifFormGonder; IDOS onay ekranı). Hata müşteriyi durdurmaz, yönetici yeniden dener.
 // · Sayfa betik çalıştırmaz (CSP); seçimler sıradan radyo düğmeleridir.
 import { simdi, kimlik, kirp } from './ortak.js';
-import { yasakliVeri } from './tek-kayit.js';
+import { yasakliVeri, teklifFormGonder } from './tek-kayit.js';
 import { ekibeBildir } from './eposta.js';
 
 // --- Soru kataloğu (sürüm 1) ---
@@ -48,6 +48,8 @@ export const ADIMLAR = [
     { id: 'urunler', ad: 'Öne çıkmasını istediğiniz ürün ya da hizmetler', tur: 'uzun', modul: 'ai_tanimi' }] }
 ];
 const KONTROL = { id: 'kontrol', ad: 'Kontrol' };
+// IDOS kataloğundaki uzunluk sınırları (app/services/musteri_formu.py LIMITLER).
+const UZUNLUK = { firma_adi: 200, yetkili: 120, fatura_eposta: 254, vergi_dairesi: 100, fatura_adresi: 500 };
 
 export function sorulanAdimlar(t) {
   const metin = JSON.parse(t.kalemler || '[]').map((k) => `${k.ad || ''} ${k.aciklama || ''}`).join(' ').toLocaleLowerCase('tr-TR');
@@ -63,7 +65,13 @@ export function dogrula(s, ham) {
   if (yasakliVeri(v)) return { hata: 'Kimlik, kart ya da IBAN numarası yazmayın.' };
   if (s.tur === 'secim') return s.secenekler.includes(v) ? { deger: v } : { hata: 'Listeden seçin.' };
   if (s.tur === 'para') { const rakam = v.replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, ''); if (!/\d/.test(rakam)) return { hata: 'Tutarı rakamla yazın.' }; const n = Number(rakam); return Number.isFinite(n) && n >= 0 && n < 1e9 ? { deger: String(Math.round(n)) } : { hata: 'Tutarı rakamla yazın.' }; }
-  if (s.id === 'vergi_no' && !/^\d{10}$/.test(v.replace(/\s/g, ''))) return { hata: 'Vergi numarası 10 hanedir.' };
+  if (s.id === 'vergi_no') { v = v.replace(/\s/g, ''); if (!/^\d{10}$/.test(v)) return { hata: 'Vergi numarası 10 hanedir.' }; }
+  const sinir = UZUNLUK[s.id]; if (sinir && v.length > sinir) return { hata: `En çok ${sinir} karakter yazın.` };
+  if (s.id === 'telefon' && !/^[+0-9 ()-]{6,40}$/.test(v)) return { hata: 'Telefonu rakamla yazın.' };
+  if ((s.id === 'meta_business' || s.id === 'meta_reklam')) { v = v.replace(/\s/g, ''); if (!/^\d{5,20}$/.test(v)) return { hata: 'Numara yalnız rakamdan oluşur.' }; }
+  if (s.id === 'google_ads') { v = v.replace(/\s/g, ''); if (!/^(\d{10}|\d{3}-\d{3}-\d{4})$/.test(v)) return { hata: '123-456-7890 biçiminde yazın.' }; }
+  if (s.id === 'web_sitesi') { if (!/^https?:\/\//i.test(v)) v = 'https://' + v; if (!/^https?:\/\/[^\s/]+\.[^\s/]+(\/\S*)?$/i.test(v)) return { hata: 'Geçerli bir web adresi yazın.' }; }
+  if (s.id === 'instagram') { const ad = v.replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/.*$/, ''); if (!/^[A-Za-z0-9._]{1,30}$/.test(ad)) return { hata: 'Instagram kullanıcı adını yazın.' }; v = 'https://www.instagram.com/' + ad; }
   if (s.id === 'fatura_eposta' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return { hata: 'Geçerli bir e-posta yazın.' };
   return { deger: v };
 }
@@ -126,6 +134,7 @@ export async function formIstegi(ctx, adim) {
       const r = await db.prepare('UPDATE teklifler SET form_gonderim = ?, form_surum = ? WHERE id = ? AND form_gonderim IS NULL').bind(z, FORM_SURUM, t.id).run();
       if (r.meta && r.meta.changes) {
         await db.prepare('INSERT INTO kayitlar (id, musteri_id, zaman, tur, baslik, detay, kim) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(kimlik(), t.musteri_id, z, 'teklif', 'Müşteri başlangıç formunu gönderdi', `${t.no} · ${sayilar.dolu}/${sayilar.toplam} yanıt`, 'Müşteri (teklif bağlantısı)').run();
+        if (ctx.arkada) await ctx.arkada(teklifFormGonder(env, t.id).catch((e) => console.error('form idos', e && e.message)));
         await ekibeBildir(env, 'Başlangıç formu geldi', [['Müşteri', (mus && (mus.firma || mus.ad)) || '—'], ['Teklif', t.no], ['Yanıt', `${sayilar.dolu}/${sayilar.toplam}`]]).catch(() => {});
       }
       return git(`${tabanYol}/kontrol?s=gonderildi`);

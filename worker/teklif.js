@@ -21,7 +21,7 @@ const HIZMET_ID = /^[\w-]{1,64}$/;
 
 const SUTUNLAR = 't.id, t.no, t.musteri_id, t.baslik, t.kdv_orani, t.indirim, t.para, t.gecerlilik, t.durum, t.ara_toplam, t.kdv, t.toplam, t.ara_aylik, t.kdv_aylik, t.toplam_aylik, t.ara_tek, t.kdv_tek, t.toplam_tek, t.olusturma, t.guncelleme, t.gonderim_zamani, t.karar_zamani, t.olusturan, t.baslangic_tarihi, t.sozlesme_ay, t.odeme_gunu';
 // Müşteri bağlantısının durumu (worker/teklif-musteri.js): yalnız ayrıntıda okunur.
-const BAGLANTI_SUTUNLARI = 't.musteri_anahtari, t.ilk_acilis, t.degisiklik_istek, t.degisiklik_zamani, t.kabul_ad, t.kabul_unvan, t.kabul_ozet, t.red_nedeni, t.idos_sozlesme_id, t.idos_sozlesme_hata, t.idos_sozlesme_zamani';
+const BAGLANTI_SUTUNLARI = 't.musteri_anahtari, t.ilk_acilis, t.degisiklik_istek, t.degisiklik_zamani, t.kabul_ad, t.kabul_unvan, t.kabul_ozet, t.red_nedeni, t.idos_sozlesme_id, t.idos_sozlesme_hata, t.idos_sozlesme_zamani, t.form_gonderim, t.form_idos_durum, t.form_idos_hata, t.form_idos_zamani';
 const tl = (kurus) => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(kurus / 100) + ' TL';
 
 // Sayı: number ya da "1250,50" / "1250.50" gibi metin. Geçersizse NaN.
