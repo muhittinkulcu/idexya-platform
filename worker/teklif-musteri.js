@@ -1,8 +1,12 @@
 // Müşterinin teklif sayfası (39. tur, 2. parça; Muhittin onayı 20 Ara 2026): https://idexya.com/teklif/<anahtar>.
 // Yönetici "Müşteri bağlantısı"nı hazırlar (worker/teklif.js → teklifler/<id>/baglanti), bağlantıyı müşteriye kendisi iletir.
 //
-// Erişim (29 Eki 2026 "şifresiz sayfa yok" kuralı ile 20 Ara 2026 kararı: şifre yerine telefonun son dört hanesi):
-// · Anahtar tahmin edilemez (32 karakter). Anahtar tek başına teklifi AÇMAZ: müşteri kartındaki telefonun son dört hanesi istenir.
+// Erişim (29 Eki 2026 "şifresiz sayfa yok" kuralı ile 23 Ara 2026 kararı: şifre yerine e-postaya giden tek kullanımlık kod):
+// · Anahtar tahmin edilemez (32 karakter). Anahtar tek başına teklifi AÇMAZ: müşteri kartındaki e-postaya 6 haneli kod gönderilir.
+//   Kod 10 dakika geçerli, tek kullanımlık; veritabanında yalnız özeti durur. Bir teklife 15 dakikada en çok 3 kod gönderilir;
+//   günde en çok 10 kod; yeni kod eskisini geçersiz kılar; bir kod 3 yanlışta düşer. Sayfada adres maskelenir (a***@f***.com).
+// · Gönderim anahtarı: TEKLIF_KOD_ENABLED='true' ve TEKLIF_KOD_SIRRI (HMAC sırrı) yoksa kod gönderilmez, müşteri Idexya'ya yönlendirilir.
+//   (Güvenlik çekirdeği §2 istisnası: yalnız kod, yalnız kartta kayıtlı adres, teklif içeriği yok.)
 //   Girişten önce sayfada firma, tutar ya da teklif adı yoktur; geçersiz, süresi dolmuş ve kapatılmış bağlantı aynı genel metni görür.
 // · Yanlış deneme: bir teklifte 15 dakikada 5 yanlıştan sonra giriş beklenir; toplam 30 yanlışta bağlantı kapanır (yönetici yenisini hazırlar).
 // · Doğru giriş 12 saatlik oturum açar: rastgele jeton yalnız bu teklifin yoluna bağlı, HttpOnly + Secure + SameSite=Strict çerezde;
@@ -10,25 +14,33 @@
 // · Sayfa betik çalıştırmaz (CSP script-src 'none'); işlemler sıradan form gönderimidir ve yalnız aynı kaynaktan kabul edilir.
 // · Geçerlilik tarihi geçmişse teklif okunur ama kabul edilemez.
 // Karar: kabul (ad, unvan, yetki onayı) · değişiklik isteği (metin; durum değişmez) · ret (isteğe bağlı neden). Kabulde teklifin
-// içeriğinin özeti (kabul_ozet) saklanır; gönderilmiş teklif zaten düzenlenemez. Bu modül e-posta, bildirim ya da mesaj GÖNDERMEZ.
+// içeriğinin özeti (kabul_ozet) saklanır; gönderilmiş teklif zaten düzenlenemez. Bu modül yalnız giriş kodu e-postası gönderir (worker/eposta.js); bağlantıyı yönetici iletir.
 // IDOS'a yazma (hizmet, aylık ücret, başlangıç tarihi) bu modülde değildir: ayrı adımda, imzalı köprüyle (worker/tek-kayit.js).
 import { GUVENLIK_BASLIKLARI, simdi, kimlik, kirp, ozet, ayniKaynak } from './ortak.js';
 import { rastgeleAnahtar } from './referans.js';
+import { epostaGonder, ekibeBildir } from './eposta.js';
 import { yasakliVeri } from './tek-kayit.js';
 import { durumGecir } from './teklif.js';
 import { teklifBloklari, toplamSatirlari, TUR_ADI } from '../src/scripts/yonetim/teklif-toplam.js';
 
 export const MUSTERI_ADRESI = 'https://idexya.com/teklif';
 export const MUSTERI_ANAHTAR = /^[a-z0-9]{32}$/;
-export const PENCERE_DK = 15, PENCERE_YANLIS = 5, TOPLAM_YANLIS = 30, OTURUM_SAAT = 12;
+export const PENCERE_DK = 15, PENCERE_YANLIS = 5, TOPLAM_YANLIS = 30, OTURUM_SAAT = 12, KOD_DK = 10, PENCERE_KOD = 3, GUNLUK_KOD = 10, KOD_DENEME = 3;
+export const kodAcik = (env) => env.TEKLIF_KOD_ENABLED === 'true' && String(env.TEKLIF_KOD_SIRRI || '').length >= 32;
 export const MUSTERI_KIM = 'Müşteri (teklif bağlantısı)';
 const CEREZ = 'teklif_oturum';
 const CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
 
 export const musteriBaglantisi = (anahtar) => `${MUSTERI_ADRESI}/${anahtar}`;
 export const yeniAnahtar = () => rastgeleAnahtar(32);
-const haneler = (v) => String(v || '').replace(/\D/g, '');
-export const sonDort = (telefon) => { const h = haneler(telefon); return h.length >= 4 ? h.slice(-4) : null; };
+const EPOSTA_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export const gecerliEposta = (e) => EPOSTA_RE.test(String(e || '').trim());
+export const maskele = (e) => { const [a, d] = String(e).trim().split('@'); const n = d.lastIndexOf('.'); return `${a.slice(0, 1)}***@${d.slice(0, 1)}***${d.slice(n)}`; };
+async function kodOzeti(env, t, kod) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.TEKLIF_KOD_SIRRI), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(`${t.id}:${t.musteri_anahtari}:${kod}`)))].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+export const yeniKod = () => { const b = new Uint32Array(1); crypto.getRandomValues(b); return String(b[0] % 1000000).padStart(6, '0'); };
 const bugunIst = () => new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
 export const suresiDoldu = (t, bugun = bugunIst()) => !!t.gecerlilik && t.gecerlilik < bugun;
 const ozetTam = async (m) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(m)))].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -71,13 +83,16 @@ function sayfa(govde, { baslik = 'Teklif · Idexya', durum = 200, ek = {} } = {}
 const genel = (durum = 404) => sayfa('<section class="kart"><h1>Bu bağlantı açılmıyor</h1><p class="ince">Bağlantı geçersiz, süresi dolmuş ya da kapatılmış olabilir. Yeni bağlantı için Idexya ile iletişime geçin.</p></section>', { durum });
 const git = (yol, ek = {}) => new Response(null, { status: 303, headers: { Location: yol, 'Cache-Control': 'no-store', ...GUVENLIK_BASLIKLARI, ...ek } });
 
-function girisSayfasi(anahtar, mesaj) {
+// Giriş: önce kod istenir, sonra kod yazılır. mesaj: { tur: 'hata' | 'ok', metin }.
+function girisSayfasi(anahtar, eposta, mesaj, kodGonderildi = false) {
+  const m = typeof mesaj === 'string' ? { tur: 'hata', metin: mesaj } : mesaj;
   return sayfa(`<section class="kart"><h1>Teklifinizi görüntüleyin</h1>
-<p class="ince">Güvenliğiniz için Idexya'ya verdiğiniz telefon numaranızın son dört hanesini yazın.</p>
-${mesaj ? `<p class="not hata" role="alert">${kac(mesaj)}</p>` : ''}
-<form method="post" action="/teklif/${anahtar}/giris" class="satir" style="align-items:flex-end">
-<label style="flex:1 1 200px">Telefonun son dört hanesi<input name="son4" inputmode="numeric" autocomplete="off" pattern="[0-9]{4}" maxlength="4" required></label>
-<button class="ana" type="submit">Teklifi aç</button></form></section>`);
+<p class="ince">Güvenliğiniz için ${kac(maskele(eposta))} adresine tek kullanımlık bir kod gönderiyoruz. Kod ${KOD_DK} dakika geçerlidir.</p>
+${m ? `<p class="not ${m.tur}" role="${m.tur === 'hata' ? 'alert' : 'status'}">${kac(m.metin)}</p>` : ''}
+${kodGonderildi ? `<form method="post" action="/teklif/${anahtar}/giris" class="satir" style="align-items:flex-end">
+<label style="flex:1 1 200px">E-postadaki 6 haneli kod<input name="kod" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+<button class="ana" type="submit">Teklifi aç</button></form>` : ''}
+<form method="post" action="/teklif/${anahtar}/kod"><button${kodGonderildi ? '' : ' class="ana"'} type="submit">${kodGonderildi ? 'Yeni kod gönder' : 'Kodu e-postama gönder'}</button></form></section>`);
 }
 
 function teklifSayfasi(anahtar, t, mus, mesaj) {
@@ -109,7 +124,7 @@ function teklifSayfasi(anahtar, t, mus, mesaj) {
 
 // --- Veri ---
 const teklifBul = (db, anahtar) => db.prepare("SELECT * FROM teklifler WHERE musteri_anahtari = ? AND durum IN ('gonderildi', 'kabul', 'red')").bind(anahtar).first();
-const musteriBul = (db, id) => db.prepare('SELECT id, firma, ad, telefon FROM musteriler WHERE id = ?').bind(id).first();
+const musteriBul = (db, id) => db.prepare('SELECT id, firma, ad, eposta FROM musteriler WHERE id = ?').bind(id).first();
 
 function cerezOku(istek) {
   const c = (istek.headers.get('cookie') || '').split(/;\s*/).find((x) => x.startsWith(CEREZ + '='));
@@ -126,6 +141,19 @@ async function yanlislar(db, t) {
   const r = await db.prepare('SELECT COUNT(*) AS toplam, SUM(CASE WHEN zaman > ? THEN 1 ELSE 0 END) AS yakin FROM teklif_giris WHERE teklif_id = ? AND anahtar = ?').bind(once, t.id, t.musteri_anahtari).first();
   return { toplam: Number(r.toplam) || 0, yakin: Number(r.yakin) || 0 };
 }
+// Sınır sayımı ile ekleme tek ifadede (eşzamanlı isteklerde sınır aşılmaz). Sınır aşıldıysa null.
+async function kodGonder(env, t, eposta) {
+  const kod = yeniKod(), z = simdi(), oz = await kodOzeti(env, t, kod);
+  const pencere = new Date(Date.now() - PENCERE_DK * 60000).toISOString(), gun = new Date(Date.now() - 86400000).toISOString();
+  const ek = await env.DB.prepare(`INSERT INTO teklif_kod (ozet, teklif_id, anahtar, zaman, bitis, kullanildi, deneme)
+    SELECT ?, ?, ?, ?, ?, 0, 0 WHERE (SELECT COUNT(*) FROM teklif_kod WHERE teklif_id = ? AND zaman > ?) < ? AND (SELECT COUNT(*) FROM teklif_kod WHERE teklif_id = ? AND zaman > ?) < ?`)
+    .bind(oz, t.id, t.musteri_anahtari, z, new Date(Date.now() + KOD_DK * 60000).toISOString(), t.id, pencere, PENCERE_KOD, t.id, gun, GUNLUK_KOD).run();
+  if (!ek.meta || !ek.meta.changes) return null;
+  await env.DB.prepare('UPDATE teklif_kod SET kullanildi = 1 WHERE teklif_id = ? AND kullanildi = 0 AND ozet != ?').bind(t.id, oz).run();
+  const metin = `Idexya teklifinizi açmak için kodunuz: ${kod}\n\nKod ${KOD_DK} dakika geçerlidir ve yalnız bir kez kullanılır. Bu isteği siz yapmadıysanız e-postayı yok sayın.`;
+  return epostaGonder(env, { to: eposta.trim(), subject: 'Idexya teklif giriş kodunuz', text: metin,
+    html: `<div style="font-family:system-ui,sans-serif;color:#2A2622"><p>Idexya teklifinizi açmak için kodunuz:</p><p style="font-size:28px;font-weight:700;letter-spacing:4px">${kod}</p><p style="color:#5F574F;font-size:13px">Kod ${KOD_DK} dakika geçerlidir ve yalnız bir kez kullanılır. Bu isteği siz yapmadıysanız e-postayı yok sayın.</p></div>` });
+}
 async function formOku(istek) {
   if (!/application\/x-www-form-urlencoded/.test(istek.headers.get('content-type') || '')) return null;
   const ham = await istek.text();
@@ -134,10 +162,10 @@ async function formOku(istek) {
 }
 const gunluk = (db, t, baslik, detay) => db.prepare('INSERT INTO kayitlar (id, musteri_id, zaman, tur, baslik, detay, kim) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(kimlik(), t.musteri_id, simdi(), 'teklif', baslik, detay, MUSTERI_KIM);
 
-// GET/POST /teklif/<anahtar>[/giris|/kabul|/degisiklik|/red]
+// GET/POST /teklif/<anahtar>[/kod|/giris|/kabul|/degisiklik|/red]
 export async function teklifMusteriSayfasi(istek, env) {
   const db = env.DB, url = new URL(istek.url);
-  const m = url.pathname.match(/^\/teklif\/([a-z0-9]{32})(?:\/(giris|kabul|degisiklik|red))?\/?$/);
+  const m = url.pathname.match(/^\/teklif\/([a-z0-9]{32})(?:\/(kod|giris|kabul|degisiklik|red))?\/?$/);
   if (!m) return genel();
   const [, anahtar, eylem] = m;
   const yol = `/teklif/${anahtar}`;
@@ -146,12 +174,12 @@ export async function teklifMusteriSayfasi(istek, env) {
   const t = await teklifBul(db, anahtar);
   if (!t) return genel();
   const mus = await musteriBul(db, t.musteri_id);
-  const beklenen = mus && sonDort(mus.telefon);
+  const eposta = mus && gecerliEposta(mus.eposta) ? mus.eposta : null;
   const y = await yanlislar(db, t);
-  if (!beklenen || y.toplam >= TOPLAM_YANLIS) return genel();
+  if (!eposta || y.toplam >= TOPLAM_YANLIS) return genel();
 
   if (!eylem) {
-    if (!(await oturumVar(db, istek, t))) return girisSayfasi(anahtar);
+    if (!(await oturumVar(db, istek, t))) return girisSayfasi(anahtar, eposta);
     const s = url.searchParams.get('s');
     const MESAJ = { kabul: { tur: 'ok', metin: 'Kabulünüz kaydedildi. Teşekkür ederiz.' }, degisiklik: { tur: 'ok', metin: 'Değişiklik isteğiniz Idexya\'ya iletildi.' }, red: { tur: '', metin: 'Kararınız kaydedildi.' } };
     return teklifSayfasi(anahtar, t, mus, MESAJ[s] || null);
@@ -160,13 +188,31 @@ export async function teklifMusteriSayfasi(istek, env) {
   const f = await formOku(istek);
   if (!f) return genel(400);
 
+  if (eylem === 'kod') {
+    if (!kodAcik(env)) return girisSayfasi(anahtar, eposta, 'Giriş kodu şu anda gönderilemiyor. Teklifiniz için Idexya ile iletişime geçin.');
+    const g = await kodGonder(env, t, eposta);
+    if (!g) return girisSayfasi(anahtar, eposta, `Kısa sürede çok fazla kod istendi. ${PENCERE_DK} dakika sonra yeniden deneyin.`, true);
+    if (!g.ok) return girisSayfasi(anahtar, eposta, 'Kod şu anda gönderilemedi. Biraz sonra yeniden deneyin ya da Idexya ile iletişime geçin.');
+    return girisSayfasi(anahtar, eposta, { tur: 'ok', metin: 'Kod gönderildi. Gelen kutunuzu (ve gereksiz klasörünü) kontrol edin.' }, true);
+  }
   if (eylem === 'giris') {
-    if (y.yakin >= PENCERE_YANLIS) return girisSayfasi(anahtar, `Çok fazla yanlış deneme yapıldı. ${PENCERE_DK} dakika sonra yeniden deneyin.`);
-    if (kirp(f.get('son4'), 8) !== beklenen) {
+    if (y.yakin >= PENCERE_YANLIS) return girisSayfasi(anahtar, eposta, `Çok fazla yanlış deneme yapıldı. ${PENCERE_DK} dakika sonra yeniden deneyin.`, true);
+    if (!kodAcik(env)) return girisSayfasi(anahtar, eposta, 'Giriş kodu şu anda kullanılamıyor. Teklifiniz için Idexya ile iletişime geçin.');
+    const kod = kirp(f.get('kod'), 8);
+    // Deneme hakkı tek ifadede düşülür: eşzamanlı isteklerde etkin kod en çok KOD_DENEME kez sınanır.
+    const hak = await db.prepare('UPDATE teklif_kod SET deneme = deneme + 1 WHERE teklif_id = ? AND anahtar = ? AND kullanildi = 0 AND bitis > ? AND deneme < ? RETURNING ozet')
+      .bind(t.id, anahtar, simdi(), KOD_DENEME).first();
+    const kayit = hak && /^\d{6}$/.test(kod) && hak.ozet === await kodOzeti(env, t, kod) ? hak : null;
+    if (!kayit) {
       await db.prepare('INSERT INTO teklif_giris (teklif_id, anahtar, zaman) VALUES (?, ?, ?)').bind(t.id, anahtar, simdi()).run();
-      if (y.toplam + 1 >= TOPLAM_YANLIS) return genel();
-      return girisSayfasi(anahtar, 'Dört hane eşleşmedi. Idexya\'ya verdiğiniz telefon numarasının son dört hanesini yazın.');
+      if (y.toplam + 1 >= TOPLAM_YANLIS) {
+        await ekibeBildir(env, 'Teklif bağlantısı kapandı', [['Teklif', `${t.no} · ${t.baslik}`], ['Neden', `${TOPLAM_YANLIS} yanlış giriş kodu denendi`], ['Yapılacak', 'Müşteriyle konuşup bağlantıyı yenileyin']]);
+        return genel();
+      }
+      return girisSayfasi(anahtar, eposta, 'Kod eşleşmedi ya da süresi doldu. Kodu yeniden yazın ya da yeni kod isteyin.', true);
     }
+    const kullan = await db.prepare('UPDATE teklif_kod SET kullanildi = 1 WHERE ozet = ? AND kullanildi = 0').bind(kayit.ozet).run();
+    if (!kullan.meta || !kullan.meta.changes) return girisSayfasi(anahtar, eposta, 'Bu kod zaten kullanıldı; yeni kod isteyin.', true);
     const j = rastgeleAnahtar(40);
     await db.batch([
       db.prepare('DELETE FROM teklif_oturum WHERE bitis <= ?').bind(simdi()),
@@ -176,7 +222,7 @@ export async function teklifMusteriSayfasi(istek, env) {
     return git(yol, { 'Set-Cookie': `${CEREZ}=${j}; Path=${yol}; Max-Age=${OTURUM_SAAT * 3600}; HttpOnly; Secure; SameSite=Strict` });
   }
 
-  if (!(await oturumVar(db, istek, t))) return girisSayfasi(anahtar, 'Oturumunuzun süresi doldu; yeniden giriş yapın.');
+  if (!(await oturumVar(db, istek, t))) return girisSayfasi(anahtar, eposta, 'Oturumunuzun süresi doldu; yeni kodla giriş yapın.');
   if (t.durum !== 'gonderildi') return git(yol);
   const mesaj = kirp(f.get('mesaj'), 2000);
   if (yasakliVeri(mesaj) || yasakliVeri(f.get('ad')) || yasakliVeri(f.get('unvan'))) return teklifSayfasi(anahtar, t, mus, { tur: 'hata', metin: 'Yazdığınız metinde kimlik, kart ya da IBAN numarası var; bu bilgileri buraya yazmayın.' });
@@ -204,14 +250,14 @@ export async function teklifMusteriSayfasi(istek, env) {
 export async function baglantiHazirla(db, t, yenile = false) {
   if (t.durum !== 'gonderildi') return { hata: 'Müşteri bağlantısı yalnız gönderilmiş teklif için hazırlanır; önce “Gönderildi olarak işaretle”yi seçin', kod: 409 };
   const mus = await musteriBul(db, t.musteri_id);
-  if (!mus || !sonDort(mus.telefon)) return { hata: 'Müşteri kartında telefon numarası yok. Müşteri bağlantıyı telefonunun son dört hanesiyle açar; önce kartta telefonu girin', kod: 422 };
+  if (!mus || !gecerliEposta(mus.eposta)) return { hata: 'Müşteri kartında geçerli e-posta yok. Müşteri bağlantıyı e-postasına giden kodla açar; önce kartta e-postayı girin', kod: 422 };
   if (t.musteri_anahtari && !yenile) return { anahtar: t.musteri_anahtari };
   for (let deneme = 0; deneme < 3; deneme++) {
     const a = yeniAnahtar();
     try {
       const r = await db.prepare("UPDATE teklifler SET musteri_anahtari = ?, guncelleme = ? WHERE id = ? AND durum = 'gonderildi' AND IFNULL(musteri_anahtari, '') = ?").bind(a, simdi(), t.id, t.musteri_anahtari || '').run();
       if (!r.meta || !r.meta.changes) return { hata: 'Teklif bu arada değişti; sayfayı yenileyin', kod: 409 };
-      await db.prepare('DELETE FROM teklif_oturum WHERE teklif_id = ?').bind(t.id).run();
+      await db.batch([db.prepare('DELETE FROM teklif_oturum WHERE teklif_id = ?').bind(t.id), db.prepare('UPDATE teklif_kod SET kullanildi = 1 WHERE teklif_id = ?').bind(t.id)]);
       return { anahtar: a, yeni: true };
     } catch (e) { if (!/UNIQUE/i.test(String(e && e.message))) throw e; }
   }

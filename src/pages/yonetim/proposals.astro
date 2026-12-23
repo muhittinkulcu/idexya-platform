@@ -6,7 +6,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
 <Fragment slot="eylemler">
   <button type="button" class="dugme ana" data-yeni>+ Yeni teklif</button>
 </Fragment>
-<div class="uyari bilgi">Bu panel teklifi e-postayla <b>göndermez</b>. Teklifi “Yazdır / PDF” ile PDF olarak kaydedip müşteriye kendiniz iletin, sonra “Gönderildi olarak işaretle”yi seçin. Gönderilen teklif için “Müşteri bağlantısı” hazırlayabilirsiniz: müşteri teklifi telefonunun son dört hanesiyle açar, kabul eder, reddeder ya da değişiklik ister. İşaretleme, kabul ve ret müşteri kartının günlüğüne yazılır; gönderim ve kabulde müşterinin CRM aşaması da güncellenir.</div>
+<div class="uyari bilgi">Bu panel teklifi e-postayla <b>göndermez</b>. Teklifi “Yazdır / PDF” ile PDF olarak kaydedip müşteriye kendiniz iletin, sonra “Gönderildi olarak işaretle”yi seçin. Gönderilen teklif için “Müşteri bağlantısı” hazırlayabilirsiniz: müşteri teklifi e-postasına giden tek kullanımlık kodla açar, kabul eder, reddeder ya da değişiklik ister. İşaretleme, kabul ve ret müşteri kartının günlüğüne yazılır; gönderim ve kabulde müşterinin CRM aşaması da güncellenir.</div>
 <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between">
 <div role="tablist" aria-label="Teklif durumu" data-sekmeler style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: var(--ik-yaricap, 5px); background: var(--track, var(--card2)); max-width: 100%"></div>
 </div>
@@ -175,7 +175,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
       } }, bloklar.length > 1 ? 'İki gelir kaydı oluştur' : 'Gelir kaydı oluştur'));
   }
 
-  // Müşteri bağlantısı (worker/teklif-musteri.js): müşteri telefonunun son dört hanesiyle açar. Panel bağlantıyı GÖNDERMEZ; yönetici kopyalayıp iletir.
+  // Müşteri bağlantısı (worker/teklif-musteri.js): müşteri e-postasına giden kodla açar. Panel bağlantıyı GÖNDERMEZ; yönetici kopyalayıp iletir.
   function baglantiAlani(t, b) {
     const iste = async (yenile) => {
       if (yenile && !confirm('Yeni bağlantı hazırlansın mı? Eski bağlantı hemen kapanır; müşteriye yenisini iletmeniz gerekir.')) return;
@@ -188,7 +188,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
     return el('div', { style: 'flex: 1 1 100%; display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid rgb(var(--line)); border-radius: var(--ik-yaricap, 5px)' },
       el('strong', { style: 'font-size: 13px' }, 'Müşteri bağlantısı'),
       el('span', { style: 'font-size: 13px; overflow-wrap: anywhere' }, b.adres),
-      el('span', { style: 'font-size: 12px; color: var(--tx2)' }, 'Müşteri, kartındaki telefonun son dört hanesiyle açar. ' + durum + yanlis),
+      el('span', { style: 'font-size: 12px; color: var(--tx2)' }, 'Müşteri, kartındaki e-postaya giden kodla açar. ' + durum + yanlis),
       el('span', { style: 'display: flex; gap: 8px; flex-wrap: wrap' },
         el('button', { type: 'button', class: 'dugme kucuk', onclick: async (o) => { try { await navigator.clipboard.writeText(b.adres); o.target.textContent = 'Kopyalandı'; } catch (e) { genelHata('Kopyalanamadı; bağlantıyı elle seçin.'); } } }, 'Bağlantıyı kopyala'),
         el('button', { type: 'button', class: 'dugme kucuk', onclick: () => iste(true) }, 'Yeni bağlantı hazırla')));

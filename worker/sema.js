@@ -221,7 +221,10 @@ export const SEMA = [
   // Müşteri teklif bağlantısı (worker/teklif-musteri.js): yanlış girişler (yalnız zaman; IP yok) ve oturumlar (jetonun SHA-256 özeti).
   `CREATE TABLE IF NOT EXISTS teklif_giris (teklif_id TEXT NOT NULL, anahtar TEXT NOT NULL, zaman TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS teklif_giris_teklif ON teklif_giris (teklif_id, anahtar, zaman)`,
-  `CREATE TABLE IF NOT EXISTS teklif_oturum (ozet TEXT PRIMARY KEY, teklif_id TEXT NOT NULL, anahtar TEXT NOT NULL, bitis TEXT NOT NULL)`
+  `CREATE TABLE IF NOT EXISTS teklif_oturum (ozet TEXT PRIMARY KEY, teklif_id TEXT NOT NULL, anahtar TEXT NOT NULL, bitis TEXT NOT NULL)`,
+  // Tek kullanımlık giriş kodları (23 Ara 2026): yalnız HMAC özeti, 10 dakika geçerli, kod başına deneme sayısı.
+  `CREATE TABLE IF NOT EXISTS teklif_kod (ozet TEXT PRIMARY KEY, teklif_id TEXT NOT NULL, anahtar TEXT NOT NULL, zaman TEXT NOT NULL, bitis TEXT NOT NULL, kullanildi INTEGER NOT NULL DEFAULT 0, deneme INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS teklif_kod_teklif ON teklif_kod (teklif_id, anahtar, zaman)`
 ];
 
 // Var olan tablolara sonradan eklenen sütunlar: semaKur yalnız eksikse ALTER TABLE çalıştırır, ardından dizinler kurulur.

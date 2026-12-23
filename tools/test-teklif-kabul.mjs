@@ -1,4 +1,4 @@
-// Müşterinin teklif sayfası (39. tur, 2. parça): bağlantı, telefonun son dört hanesiyle giriş, kilit, kabul, ret, değişiklik isteği.
+// Müşterinin teklif sayfası (39. tur, 2. parça): bağlantı, e-postaya giden tek kullanımlık kodla giriş, kilit, kabul, ret, değişiklik isteği.
 // worker/teklif-musteri.js ve worker/teklif.js (baglanti ucu, koşul alanları).
 // Sunucu gerekmez: D1 yerine node:sqlite. Kullanım: node tools/test-teklif-kabul.mjs
 import { DatabaseSync } from 'node:sqlite';
@@ -40,18 +40,23 @@ function sahteD1() {
 const B = 'http://localhost';
 const db = sahteD1();
 const ASSETS = { async fetch() { return new Response('Sayfa bulunamadı', { status: 404, headers: { 'content-type': 'text/html' } }); } };
-const env = { DB: db, ASSETS, YEREL_GIRIS: 'evet' };
+const gidenler = [];
+const env = { DB: db, ASSETS, YEREL_GIRIS: 'evet', TEKLIF_KOD_ENABLED: 'true', TEKLIF_KOD_SIRRI: 's'.repeat(40), EPOSTA: { async send(m) { gidenler.push(m); return { messageId: 'x' + gidenler.length }; } } };
+const sonKod = () => /(\d{6})/.exec(gidenler.at(-1).text)[1];
 const istek = (yol, o = {}) => worker.fetch(new Request(B + '/api/yonetim/' + yol, o), env, {});
 const post = (yol, govde) => istek(yol, { method: 'POST', headers: { origin: B, 'content-type': 'application/json' }, body: JSON.stringify(govde) });
 const jsn = async (r) => ({ d: r.status, ...(await r.json()) });
 const site = (yol, o = {}) => worker.fetch(new Request(B + yol, { redirect: 'manual', ...o }), env, {});
 const form = (yol, alanlar, ek = {}) => site(yol, { method: 'POST', headers: { origin: B, 'content-type': 'application/x-www-form-urlencoded', ...ek }, body: new URLSearchParams(alanlar).toString() });
+// Kod iste, e-postadaki kodla giriş yap; yanıtı döndürür.
+const kodlaGir = async (yol) => { await form(yol + '/kod', {}); return form(yol + '/giris', { kod: sonKod() }); };
+const cerezAl = async (yol) => ({ cookie: 'teklif_oturum=' + /teklif_oturum=([a-z0-9]+)/.exec((await kodlaGir(yol)).headers.get('set-cookie'))[1] });
 
 // Şemayı kur (ilk istek), müşteri ve teklif hazırla
 await istek('teklifler');
 const z = new Date().toISOString();
-db.ham.prepare("INSERT INTO musteriler (id, olusturma, guncelleme, kaynak, firma, ad, telefon, asama) VALUES ('m1', ?, ?, 'elle', 'Örnek Ltd', 'Ayşe Yılmaz', '+90 532 123 45 67', 'teklif')").run(z, z);
-db.ham.prepare("INSERT INTO musteriler (id, olusturma, guncelleme, kaynak, firma, asama) VALUES ('m2', ?, ?, 'elle', 'Telefonsuz AŞ', 'teklif')").run(z, z);
+db.ham.prepare("INSERT INTO musteriler (id, olusturma, guncelleme, kaynak, firma, ad, eposta, asama) VALUES ('m1', ?, ?, 'elle', 'Örnek Ltd', 'Ayşe Yılmaz', 'ayse@ornek.com', 'teklif')").run(z, z);
+db.ham.prepare("INSERT INTO musteriler (id, olusturma, guncelleme, kaynak, firma, asama) VALUES ('m2', ?, ?, 'elle', 'E-postasız AŞ', 'teklif')").run(z, z);
 const kalem = [{ ad: 'Google Reklam Yönetimi', adet: 1, birim_fiyat: 20000, tur: 'aylik' }];
 const gelecek = new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
 
@@ -78,16 +83,17 @@ k('ikinci çağrı aynı bağlantıyı verir', r.adres === adres1);
 v = await jsn(await istek('teklifler/' + tid));
 k('ayrıntıda bağlantı adresi var, ham anahtar alanı yok', v.baglanti && v.baglanti.adres === adres1 && !('musteri_anahtari' in v.teklif));
 
-const t2 = (await jsn(await post('teklifler', { musteri_id: 'm2', baslik: 'Telefonsuz', kalemler: kalem }))).id;
+const t2 = (await jsn(await post('teklifler', { musteri_id: 'm2', baslik: 'E-postasız', kalemler: kalem }))).id;
 await post(`teklifler/${t2}/gonderildi`, {});
 r = await jsn(await post(`teklifler/${t2}/baglanti`, {}));
-k('telefonu olmayan müşteride bağlantı hazırlanmaz, uyarı verilir', r.d === 422 && /telefon/.test(r.hata));
+k('e-postası olmayan müşteride bağlantı hazırlanmaz, uyarı verilir', r.d === 422 && /e-posta/.test(r.hata));
 
 // --- Müşteri sayfası: giriş öncesi ---
 const yol = new URL(adres1).pathname;
 r = await site(yol);
 let sh = await r.text();
-k('giriş öncesi 200, yalnız dört hane formu', r.status === 200 && sh.includes('son dört hanesi') && !sh.includes('Reklam paketi') && !sh.includes('Örnek Ltd'));
+k('giriş öncesi 200, yalnız kod isteme düğmesi, adres maskeli', r.status === 200 && sh.includes('Kodu e-postama gönder') && sh.includes('a***@o***.com') && !sh.includes('ornek') && !sh.includes('Reklam paketi') && !sh.includes('Örnek Ltd'));
+k('sayfayı açmak kod göndermez', gidenler.length === 0);
 k('başlıklar: no-store, CSP betik yok, noindex', /no-store/.test(r.headers.get('cache-control')) && /default-src 'none'/.test(r.headers.get('content-security-policy')) && !/script-src/.test(r.headers.get('content-security-policy')) && sh.includes('noindex'));
 k('sayfada betik yok', !/<script/i.test(sh));
 r = await site('/teklif/' + 'a'.repeat(32));
@@ -99,32 +105,70 @@ r = await site(yol, { method: 'POST' });
 k('sayfa yoluna POST 405', r.status === 405);
 
 // Başka kaynaktan form
-r = await site(yol + '/giris', { method: 'POST', headers: { origin: 'https://kotu.example', 'content-type': 'application/x-www-form-urlencoded' }, body: 'son4=4567' });
+r = await site(yol + '/giris', { method: 'POST', headers: { origin: 'https://kotu.example', 'content-type': 'application/x-www-form-urlencoded' }, body: 'kod=123456' });
 k('başka kaynaktan giriş 403', r.status === 403);
 
-// --- Yanlış giriş ve kilit ---
-for (let i = 0; i < 5; i++) await form(yol + '/giris', { son4: '0000' });
-r = await form(yol + '/giris', { son4: '4567' });
+// --- Kod gönderimi ---
+r = await form(yol + '/kod', {});
 sh = await r.text();
-k('15 dakikada 5 yanlıştan sonra doğru hane de beklemeye alınır', r.status === 200 && sh.includes('Çok fazla yanlış deneme') && !r.headers.get('set-cookie'));
+k('kod müşterinin e-postasına gider, sayfada kod alanı açılır', gidenler.length === 1 && gidenler[0].to === 'ayse@ornek.com' && /\d{6}/.test(gidenler[0].text) && sh.includes('6 haneli kod'));
+k('veritabanında kodun kendisi yok, konu satırında kod yok', !db.ham.prepare('SELECT ozet FROM teklif_kod').all().some((x) => x.ozet.includes(sonKod())) && !/\d{6}/.test(gidenler[0].subject));
+const ilkKod = sonKod();
+await form(yol + '/kod', {});
+k('yeni kod eskisini geçersiz kılar', (await (await form(yol + '/giris', { kod: ilkKod })).text()).includes('Kod eşleşmedi'));
+await form(yol + '/kod', {});
+r = await form(yol + '/kod', {});
+k('15 dakikada 3 koddan fazlası gönderilmez', gidenler.length === 3 && (await r.text()).includes('çok fazla kod'));
+const gecerliKod = sonKod();
+db.ham.prepare("UPDATE teklif_kod SET zaman = '2000-01-01T00:00:00.000Z' WHERE kullanildi = 1").run();
+db.ham.prepare("DELETE FROM teklif_giris").run();
+db.ham.prepare("UPDATE teklif_kod SET bitis = '2000-01-01T00:00:00.000Z' WHERE kullanildi = 0").run();
+k('süresi dolan kod geçmez', (await (await form(yol + '/giris', { kod: gecerliKod })).text()).includes('süresi doldu'));
+db.ham.prepare("UPDATE teklif_kod SET zaman = '2000-01-01T00:00:00.000Z'").run();
+db.ham.prepare("DELETE FROM teklif_giris").run();
+
+// --- Kod başına deneme hakkı ve anahtar ---
+await form(yol + '/kod', {});
+const kd = sonKod(), yanlisKod = kd === '000000' ? '111111' : '000000';
+for (let i = 0; i < 3; i++) await form(yol + '/giris', { kod: yanlisKod });
+k('3 yanlıştan sonra kod doğru da olsa geçmez', (await (await form(yol + '/giris', { kod: kd })).text()).includes('Kod eşleşmedi'));
+db.ham.prepare("UPDATE teklif_kod SET zaman = '2000-01-01T00:00:00.000Z'").run();
+db.ham.prepare("DELETE FROM teklif_giris").run();
+env.TEKLIF_KOD_ENABLED = 'false';
+const once = gidenler.length;
+r = await form(yol + '/kod', {});
+k('anahtar kapalıyken kod gönderilmez', gidenler.length === once && (await r.text()).includes('Idexya ile iletişime geçin'));
+env.TEKLIF_KOD_ENABLED = 'true';
+
+// --- Yanlış giriş ve kilit ---
+await form(yol + '/kod', {});
+const k5 = sonKod();
+for (let i = 0; i < 5; i++) await form(yol + '/giris', { kod: '000000' === k5 ? '111111' : '000000' });
+r = await form(yol + '/giris', { kod: k5 });
+sh = await r.text();
+k('15 dakikada 5 yanlıştan sonra doğru kod da beklemeye alınır', r.status === 200 && sh.includes('Çok fazla yanlış deneme') && !r.headers.get('set-cookie'));
 v = await jsn(await istek('teklifler/' + tid));
 k('yönetici yanlış giriş sayısını görür', v.baglanti.yanlis_toplam === 5 && v.baglanti.yanlis_yakin === 5);
 // Pencereyi geçmişe al
 db.ham.prepare("UPDATE teklif_giris SET zaman = '2000-01-01T00:00:00.000Z'").run();
 
 // --- Doğru giriş ---
-r = await form(yol + '/giris', { son4: '4567' });
+db.ham.prepare("UPDATE teklif_kod SET zaman = '2000-01-01T00:00:00.000Z'").run();
+await form(yol + '/kod', {});
+const kGir = sonKod();
+r = await form(yol + '/giris', { kod: kGir });
 const cerez = r.headers.get('set-cookie') || '';
 k('doğru giriş 303 ve çerez', r.status === 303 && r.headers.get('location') === yol && /HttpOnly/.test(cerez) && /Secure/.test(cerez) && /SameSite=Strict/.test(cerez) && cerez.includes('Path=' + yol));
 const jeton = /teklif_oturum=([a-z0-9]+)/.exec(cerez)[1];
 k('veritabanında jetonun kendisi yok', !db.ham.prepare('SELECT ozet FROM teklif_oturum').all().some((x) => x.ozet === jeton));
 const ck = { cookie: 'teklif_oturum=' + jeton };
+k('kod yalnız bir kez kullanılır', (await (await form(yol + '/giris', { kod: kGir })).text()).includes('Kod eşleşmedi'));
 r = await site(yol, { headers: ck });
 sh = await r.text();
 k('oturumla teklif görünür (başlık, firma, kalem, koşullar)', sh.includes('Reklam paketi') && sh.includes('Örnek Ltd') && sh.includes('Google Reklam Yönetimi') && sh.includes('12 ay') && sh.includes('Ayın 5. günü') && sh.includes('Teklifi kabul ediyorum'));
 k('ilk açılış müşteri günlüğüne yazılır', !!db.ham.prepare("SELECT 1 FROM kayitlar WHERE musteri_id = 'm1' AND baslik = 'Müşteri teklifi açtı'").get());
 r = await site(yol, { headers: { cookie: 'teklif_oturum=' + 'b'.repeat(40) } });
-k('sahte jeton giriş formuna döner', (await r.text()).includes('son dört hanesi'));
+k('sahte jeton giriş sayfasına döner', (await r.text()).includes('Kodu e-postama gönder'));
 
 // --- Değişiklik isteği ---
 r = await form(yol + '/degisiklik', { mesaj: 'Süre 6 ay olsun' }, ck);
@@ -140,7 +184,7 @@ k('onay kutusu olmadan kabul edilmez', (await r.text()).includes('yetkili olduğ
 r = await form(yol + '/kabul', { ad: 'A', onay: 'evet' }, ck);
 k('ad soyad olmadan kabul edilmez', (await r.text()).includes('Adınızı ve soyadınızı'));
 r = await form(yol + '/kabul', { ad: 'Ayşe Yılmaz', unvan: 'Genel Müdür', onay: 'evet' });
-k('oturumsuz kabul yapılamaz', (await r.text()).includes('yeniden giriş'));
+k('oturumsuz kabul yapılamaz', (await r.text()).includes('yeni kodla giriş'));
 r = await form(yol + '/kabul', { ad: 'Ayşe Yılmaz', unvan: 'Genel Müdür', onay: 'evet' }, ck);
 k('kabul 303', r.status === 303 && /s=kabul/.test(r.headers.get('location')));
 v = await jsn(await istek('teklifler/' + tid));
@@ -159,7 +203,7 @@ k('kabulden sonra ret yapılamaz', v.teklif.durum === 'kabul');
 const t3 = (await jsn(await post('teklifler', { musteri_id: 'm1', baslik: 'Eski teklif', gecerlilik: '2020-01-01', kalemler: kalem }))).id;
 await post(`teklifler/${t3}/gonderildi`, {});
 const yol3 = new URL((await jsn(await post(`teklifler/${t3}/baglanti`, {}))).adres).pathname;
-const c3 = { cookie: 'teklif_oturum=' + /teklif_oturum=([a-z0-9]+)/.exec((await form(yol3 + '/giris', { son4: '4567' })).headers.get('set-cookie'))[1] };
+const c3 = await cerezAl(yol3);
 sh = await (await site(yol3, { headers: c3 })).text();
 k('süresi dolan teklif okunur ama kabul formu yok', sh.includes('geçerlilik süresi doldu') && !sh.includes('Teklifi kabul ediyorum'));
 await form(yol3 + '/kabul', { ad: 'Ayşe Yılmaz', onay: 'evet' }, c3);
@@ -169,13 +213,13 @@ k('süresi dolan teklif kabul edilemez', (await jsn(await istek('teklifler/' + t
 const t4 = (await jsn(await post('teklifler', { musteri_id: 'm1', baslik: 'Ret denemesi', gecerlilik: gelecek, kalemler: kalem }))).id;
 await post(`teklifler/${t4}/gonderildi`, {});
 const eski4 = (await jsn(await post(`teklifler/${t4}/baglanti`, {}))).adres;
-const c4 = { cookie: 'teklif_oturum=' + /teklif_oturum=([a-z0-9]+)/.exec((await form(new URL(eski4).pathname + '/giris', { son4: '4567' })).headers.get('set-cookie'))[1] };
+const c4 = await cerezAl(new URL(eski4).pathname);
 const yeni4 = (await jsn(await post(`teklifler/${t4}/baglanti`, { yenile: true }))).adres;
 k('yenileme yeni bağlantı verir', yeni4 !== eski4);
 k('eski bağlantı kapanır', (await site(new URL(eski4).pathname)).status === 404);
-k('eski oturum yeni bağlantıda geçmez', (await (await site(new URL(yeni4).pathname, { headers: c4 })).text()).includes('son dört hanesi'));
+k('eski oturum yeni bağlantıda geçmez', (await (await site(new URL(yeni4).pathname, { headers: c4 })).text()).includes('Kodu e-postama gönder'));
 const y4 = new URL(yeni4).pathname;
-const c4b = { cookie: 'teklif_oturum=' + /teklif_oturum=([a-z0-9]+)/.exec((await form(y4 + '/giris', { son4: '4567' })).headers.get('set-cookie'))[1] };
+const c4b = await cerezAl(y4);
 r = await form(y4 + '/red', { mesaj: 'Bütçe yok' }, c4b);
 v = await jsn(await istek('teklifler/' + t4));
 k('ret kaydedilir, neden saklanır', r.status === 303 && v.teklif.durum === 'red' && v.teklif.red_nedeni === 'Bütçe yok');
@@ -190,7 +234,7 @@ k('30 yanlıştan sonra bağlantı kapanır (genel 404)', (await site(y5)).statu
 
 // --- Panel alanında yol yok ---
 const pr = await worker.fetch(new Request('https://panel.idexya.com' + yol, { redirect: 'manual' }), env, {});
-k('panel alanında müşteri sayfası sunulmaz', pr.status !== 200 || !(await pr.text()).includes('son dört hanesi'));
+k('panel alanında müşteri sayfası sunulmaz', pr.status !== 200 || !(await pr.text()).includes('Kodu e-postama gönder'));
 
 if (h.length) { console.error(`\n${h.length} kontrol KALDI`); process.exit(1); }
 console.log('\nTüm kontroller geçti.');

@@ -23,7 +23,8 @@ export const KURALLAR = [
   { ad: 'Referans sayfası açılışları (12 ay)', sql: 'DELETE FROM referans_acilis WHERE zaman < ?', sure: YIL },
   // Müşteri teklif bağlantısı (worker/teklif-musteri.js): yanlış giriş zamanları 12 ay, süresi dolan oturumlar hemen.
   { ad: 'Teklif bağlantısı yanlış girişleri (12 ay)', sql: 'DELETE FROM teklif_giris WHERE zaman < ?', sure: YIL },
-  { ad: 'Süresi dolmuş teklif oturumları', sql: 'DELETE FROM teklif_oturum WHERE bitis < ?', sure: 0 }
+  { ad: 'Süresi dolmuş teklif oturumları', sql: 'DELETE FROM teklif_oturum WHERE bitis < ?', sure: 0 },
+  { ad: 'Teklif giriş kodları (1 gün; gönderim sınırı sayımı için)', sql: 'DELETE FROM teklif_kod WHERE zaman < ?', sure: 86400000 }
 ];
 
 export async function saklamaUygula(db, an = Date.now()) {
