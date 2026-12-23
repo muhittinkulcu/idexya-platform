@@ -76,18 +76,19 @@ async function yanitlar(db, t) {
 const onDolum = (s, mus) => (s.on && mus && mus[s.on] ? String(mus[s.on]) : '');
 
 // --- HTML ---
-const EK_STIL = `.duzen{display:grid;grid-template-columns:240px 1fr;gap:24px;align-items:start}@media (max-width:760px){.duzen{grid-template-columns:1fr}}
+const EK_STIL = `main{max-width:1180px}.duzen{display:grid;grid-template-columns:300px 1fr;gap:24px;align-items:start}@media (max-width:760px){.duzen{grid-template-columns:1fr}}
 .yan{background:#0F1A2E;color:#E6EAF0;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px}.yan h2{color:#fff;font-size:18px}
 .cubuk{height:6px;border-radius:3px;background:#394352;overflow:hidden}.cubuk i{display:block;height:100%;background:#F7894A}
 .yan a{color:#E6EAF0;text-decoration:none;padding:8px 10px;border-radius:8px;display:block}.yan a[aria-current]{background:#2A3546;font-weight:700}
-.alan{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.yardim{font-size:13px;color:var(--tx2);font-weight:400}
+.alan{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}.yardim{font-size:13px;color:var(--tx2);font-weight:400}
 .cipler{display:flex;gap:8px;flex-wrap:wrap}.cip{position:relative}.cip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
 .cip span{display:block;padding:10px 14px;border:1px solid var(--line);border-radius:10px;font-weight:500}.cip input:checked+span{border-color:#2563EB;background:#E8F0FE;color:#1D4ED8;font-weight:600}
 .cip input:focus-visible+span{outline:2px solid #2563EB;outline-offset:2px}.alt{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:16px}`;
 
 function cerceve(kac, sayfa, t, mus, adimlar, aktif, sayilar, govde) {
   const yuzde = sayilar.toplam ? Math.round((sayilar.dolu / sayilar.toplam) * 100) : 0;
-  const nav = [...adimlar, KONTROL].map((a) => `<a href="/teklif/${t.musteri_anahtari}/form/${a.id}"${a.id === aktif ? ' aria-current="step"' : ''}>${kac(a.ad)}</a>`).join('');
+  const nav = [...adimlar, KONTROL].map((a) => { const tamam = a.sorular && a.sorular.every((s) => !s.zorunlu || (sayilar.y[s.id] && sayilar.y[s.id].deger)) && a.sorular.some((s) => sayilar.y[s.id]);
+    return `<a href="/teklif/${t.musteri_anahtari}/form/${a.id}"${a.id === aktif ? ' aria-current="step"' : ''}>${tamam ? '✓ ' : ''}${kac(a.ad)}</a>`; }).join('');
   return sayfa(`<style>${EK_STIL}</style><div class="duzen"><nav class="yan" aria-label="Form adımları"><h2>${kac((mus && (mus.firma || mus.ad)) || 'Firmanız')} için başlangıç formu</h2>
 <span class="ince" style="color:#B4BECB">Yaklaşık 10 dakika. ${sayilar.toplam} sorunun ${sayilar.dolu}'${sayilar.dolu === 1 ? 'i' : 'ı'} tamam.</span>
 <div class="cubuk" role="progressbar" aria-valuenow="${yuzde}" aria-valuemin="0" aria-valuemax="100"><i style="width:${yuzde}%"></i></div>${nav}</nav>
@@ -102,7 +103,7 @@ function soruHtml(kac, s, y, mus, hata) {
 <div class="cipler">${s.secenekler.map((o) => `<label class="cip"><input type="radio" name="${s.id}" value="${kac(o)}"${o === deger ? ' checked' : ''}><span>${kac(o)}</span></label>`).join('')}</div>${not}</fieldset>`;
   const giris = s.tur === 'uzun' ? `<textarea name="${s.id}" rows="3" maxlength="2000">${kac(deger)}</textarea>`
     : `<input name="${s.id}" value="${kac(deger)}" maxlength="300"${s.tur === 'para' ? ' inputmode="numeric"' : ''} autocomplete="off">`;
-  return `<label${s.tur === 'uzun' ? ' style="grid-column:1/-1"' : ''}>${kac(s.ad)}${s.zorunlu ? '' : ' <span class="yardim">(isteğe bağlı)</span>'}${giris}${not}</label>`;
+  return `<label${s.tur === 'uzun' ? ' style="grid-column:1/-1"' : ''}><span>${kac(s.ad)}${s.zorunlu ? '' : ' <span class="yardim">(isteğe bağlı)</span>'}</span>${giris}${not}</label>`;
 }
 
 // --- İstek ---
@@ -112,7 +113,7 @@ export async function formIstegi(ctx, adim) {
   const adimlar = sorulanAdimlar(t), sorular = tumSorular(adimlar);
   const tabanYol = `${ctx.yol}/form`;
   const y = await yanitlar(db, t);
-  const sayilar = { toplam: sorular.length, dolu: sorular.filter((s) => y[s.id] && y[s.id].deger).length };
+  const sayilar = { toplam: sorular.length, dolu: sorular.filter((s) => y[s.id] && y[s.id].deger).length, y };
   const gonderildi = !!t.form_gonderim;
   if (!adim) return git(`${tabanYol}/${gonderildi ? 'kontrol' : (adimlar.find((a) => a.sorular.some((s) => !(y[s.id] && y[s.id].deger))) || KONTROL).id}`);
 
