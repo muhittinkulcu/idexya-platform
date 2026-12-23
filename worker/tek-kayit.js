@@ -207,6 +207,66 @@ export async function kazanildi(env, kartId, kim) {
   return { kod: 200, durum: 'aktif' };
 }
 
+// --- Kabul edilen teklif → IDOS sözleşme taslağı (39. tur, 2. parça; 23 Ara 2026) ---
+// Kabulde hizmetler, aylık ücret (KDV hariç, kuruş), başlangıç, bitiş (başlangıç + süre), ödeme günü IDOS'a `taslak` sözleşme olarak yazılır
+// (POST /api/ortak/v2/musteriler/<id>/sozlesmeler). Sözleşmeyi `gecerli` yapan insandır (IDOS'ta). Yazan kullanıcı: teklifi hazırlayan yönetici.
+// Bir kez yazılır: teklifler.idos_sozlesme_id doluysa yeniden gönderilmez. Hata teklif kaydında görünür; yönetici "Yeniden dene" ile tekrarlar.
+const ayEkle = (tarih, ay) => { const d = new Date(tarih + 'T00:00:00Z'); const g = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + ay); const son = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate(); d.setUTCDate(Math.min(g, son)); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
+export function sozlesmeGovdesi(t) {
+  if (!t.baslangic_tarihi) return null;
+  const kalemler = JSON.parse(t.kalemler || '[]');
+  const g = { baslangic: t.baslangic_tarihi, durum: 'taslak',
+    hizmetler: kalemler.map((k) => String(k.ad || '').trim()).filter(Boolean).join(', ').slice(0, 500) || null,
+    aylik_ucret_kurus: Number(t.ara_aylik) > 0 ? Math.round(Number(t.ara_aylik) * 100) : null,
+    odeme_gunu: t.odeme_gunu ? Math.min(Number(t.odeme_gunu), 31) : null };
+  if (t.sozlesme_ay) g.bitis = ayEkle(t.baslangic_tarihi, Number(t.sozlesme_ay));
+  for (const k of Object.keys(g)) if (g[k] === null) delete g[k];
+  return g;
+}
+async function sozlesmeSonuc(db, t, alan) {
+  await db.prepare('UPDATE teklifler SET idos_sozlesme_id = COALESCE(?, idos_sozlesme_id), idos_sozlesme_hata = ?, idos_sozlesme_zamani = ? WHERE id = ?')
+    .bind(alan.id || null, alan.hata || null, simdi(), t.id).run();
+  await db.prepare('INSERT INTO kayitlar (id, musteri_id, zaman, tur, baslik, detay, kim) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(kimlik(), t.musteri_id, simdi(), 'sistem', alan.id ? 'IDOS\'a sözleşme taslağı yazıldı' : 'IDOS\'a sözleşme yazılamadı — bekliyor', `${t.no} · ${alan.id ? 'IDOS sözleşme: ' + alan.id : alan.hata}`, 'Sistem').run();
+  return alan.id ? { durum: 'yazildi', id: alan.id } : { durum: 'bekliyor', hata: alan.hata };
+}
+export async function teklifSozlesmeGonder(env, teklifId, isteyen = null) {
+  const db = env.DB;
+  const t = await db.prepare('SELECT * FROM teklifler WHERE id = ?').bind(teklifId).first();
+  if (!t) return { durum: 'yok' };
+  if (t.durum !== 'kabul') return { durum: 'atlandi', hata: 'Teklif kabul edilmemiş' };
+  if (t.idos_sozlesme_id) return { durum: 'yazildi', id: t.idos_sozlesme_id };
+  const govde = sozlesmeGovdesi(t);
+  if (!govde) return sozlesmeSonuc(db, t, { hata: 'Teklifte başlangıç tarihi yok; IDOS sözleşmesi elle girilmeli' });
+  if (yasakliVeri(govde.hizmetler)) return sozlesmeSonuc(db, t, { hata: 'Hizmet adlarında saklanamayacak kişisel veri (kimlik, kart, IBAN) var; teklif IDOS\'a yazılmadı' });
+  if (!yazmaKurulu(env)) return sozlesmeSonuc(db, t, { hata: 'IDOS yazma bağlantısı kurulu değil' });
+  const m = await db.prepare('SELECT ana_kayit_id FROM musteriler WHERE id = ?').bind(t.musteri_id).first();
+  if (!m || !m.ana_kayit_id) return sozlesmeSonuc(db, t, { hata: 'Müşteri kartı IDOS\'a bağlı değil; önce "IDOS\'a gönder"' });
+  const yazan = String(isteyen || t.olusturan || '').toLowerCase();
+  if (!yoneticiMi(env, yazan)) return sozlesmeSonuc(db, t, { hata: isteyen ? 'IDOS\'a yalnız yazma listesindeki yönetici yazabilir' : 'Teklifi hazırlayan kişi IDOS yazma listesinde değil' });
+  // Eşzamanlı iki gönderimi önle: kısa süreli talep (30 sn).
+  const talep = await db.prepare("UPDATE teklifler SET idos_sozlesme_zamani = ? WHERE id = ? AND idos_sozlesme_id IS NULL AND (idos_sozlesme_zamani IS NULL OR idos_sozlesme_zamani < ?)")
+    .bind(simdi(), t.id, new Date(Date.now() - 30000).toISOString()).run();
+  if (!talep.meta || !talep.meta.changes) return { durum: 'suruyor' };
+  try {
+    // IDOS'un sözleşme ekleme ucu yinelemeyi tanımıyor: önceki denemenin yanıtı kaybolduysa kayıt zaten yazılmış olabilir.
+    // Önceki deneme varsa IDOS'taki taslaklar okunur; aynı başlangıç, hizmet ve ücretli taslak varsa yeniden yazılmaz.
+    if (t.idos_sozlesme_zamani) {
+      const o = await idosOku(env, `${v2}/${encodeURIComponent(m.ana_kayit_id)}`);
+      if (o.durum !== 200 || !o.veri) return sozlesmeSonuc(db, t, { hata: idosHatasi(o.durum, o.veri) + ' (önceki deneme denetlenemedi)' });
+      const var_ = (o.veri.sozlesmeler || []).find((x) => x && x.durum === 'taslak' && String(x.baslangic || '').slice(0, 10) === govde.baslangic
+        && (x.hizmetler || null) === (govde.hizmetler || null) && (x.aylik_ucret_kurus ?? null) === (govde.aylik_ucret_kurus ?? null));
+      if (var_) return sozlesmeSonuc(db, t, { id: String(var_.kimlik || var_.sozlesme_id || var_.id || 'yazildi') });
+    }
+    const r = await idosYaz(env, 'POST', `${v2}/${encodeURIComponent(m.ana_kayit_id)}/sozlesmeler`, govde, yazan,
+      { 'Idempotency-Key': 'teklif-' + hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t.id))).slice(0, 32) });
+    const v = await r.json().catch(() => null);
+    const id = v && (v.kimlik || v.id || (v.sozlesme && (v.sozlesme.kimlik || v.sozlesme.id)));
+    if (r.status !== 201 && r.status !== 200) return sozlesmeSonuc(db, t, { hata: idosHatasi(r.status, v) });
+    return sozlesmeSonuc(db, t, { id: String(id || 'yazildi') });
+  } catch (e) { return sozlesmeSonuc(db, t, { hata: agHatasi(e) }); }
+}
+
 // --- Tek seferlik taşıma (§8) ---
 const epostaNormal = (e) => String(e || '').trim().toLowerCase();
 async function idosAdaylari(env) {
@@ -330,6 +390,19 @@ export async function tasimaUygula(env, govde, kim) {
   for (const x of tum.results) ozet[x.durum] = (ozet[x.durum] || 0) + 1;
   if (islenen.length) await islemYaz(db, kim.eposta, 'idos_tasima_uygula', null, `${islenen.length} kayıt işlendi · kalan ${kalan.results[0].n}`);
   return { kod: 200, ok: true, islenen, kalan: kalan.results[0].n, bekle, ozet, sonuclar: tum.results };
+}
+
+// Teklif → IDOS sözleşme yeniden dene. index.js'te yonetimTeklifApi'den önce çağrılır (o, bilinmeyen teklif yollarına 404 verir).
+export async function yonetimTeklifIdosApi(db, env, yontem, yol, kim) {
+  const t = yol.match(/^teklifler\/([\w-]+)\/idos-sozlesme$/);
+  if (t && yontem === 'POST') {
+    const r = await teklifSozlesmeGonder(env, t[1], kim.eposta);
+    if (r.durum === 'yok') return hata('Teklif bulunamadı', 404);
+    if (r.durum === 'atlandi') return hata(r.hata, 409);
+    await islemYaz(db, kim.eposta, 'teklif_idos_sozlesme', t[1], r.durum);
+    return json({ ok: true, idos: r });
+  }
+  return null;
 }
 
 export async function yonetimTekKayitApi(db, env, yontem, yol, govde, kim) {

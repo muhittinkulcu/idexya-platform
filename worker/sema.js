@@ -246,6 +246,7 @@ export const EK_SUTUNLAR = [
   // müşterinin ilk açılışı, değişiklik isteği, kabul eden (ad, unvan), kabul edilen içeriğin özeti, ret nedeni.
   ['teklifler', 'baslangic_tarihi', 'TEXT'], ['teklifler', 'sozlesme_ay', 'INTEGER'], ['teklifler', 'odeme_gunu', 'INTEGER'],
   ['teklifler', 'musteri_anahtari', 'TEXT'], ['teklifler', 'ilk_acilis', 'TEXT'], ['teklifler', 'degisiklik_istek', 'TEXT'], ['teklifler', 'degisiklik_zamani', 'TEXT'],
+  ['teklifler', 'idos_sozlesme_id', 'TEXT'], ['teklifler', 'idos_sozlesme_hata', 'TEXT'], ['teklifler', 'idos_sozlesme_zamani', 'TEXT'],
   ['teklifler', 'kabul_ad', 'TEXT'], ['teklifler', 'kabul_unvan', 'TEXT'], ['teklifler', 'kabul_ozet', 'TEXT'], ['teklifler', 'red_nedeni', 'TEXT']
 ];
 export const EK_DIZINLER = [

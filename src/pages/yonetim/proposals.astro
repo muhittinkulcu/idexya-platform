@@ -194,6 +194,15 @@ import Yonetim from '../../layouts/Yonetim.astro';
         el('button', { type: 'button', class: 'dugme kucuk', onclick: () => iste(true) }, 'Yeni bağlantı hazırla')));
   }
 
+  // Kabul edilen teklif → IDOS sözleşme taslağı (worker/tek-kayit.js). Müşteri kabulünde kendiliğinden yazılır; olmazsa buradan yeniden denenir.
+  function idosAlani(t) {
+    const kutu = (...c) => el('div', { style: 'flex: 1 1 100%; display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid rgb(var(--line)); border-radius: var(--ik-yaricap, 5px)' }, el('strong', { style: 'font-size: 13px' }, 'IDOS sözleşmesi'), ...c);
+    if (t.idos_sozlesme_id) return kutu(el('span', { style: 'font-size: 13px' }, `Taslak sözleşme IDOS'a yazıldı (${tarih(t.idos_sozlesme_zamani)}). IDOS'ta kontrol edip "Geçerli" yapın.`));
+    const gonder = async (o) => { o.target.disabled = true; try { const r = await api(`teklifler/${encodeURIComponent(t.id)}/idos-sozlesme`, {}); await ac(t.id, r.idos.durum === 'yazildi' ? 'Sözleşme taslağı IDOS\'a yazıldı.' : r.idos.durum === 'suruyor' ? 'Gönderim sürüyor; 30 saniye sonra sayfayı yenileyin.' : 'IDOS\'a yazılamadı: ' + (r.idos.hata || 'bekliyor')); } catch (h) { genelHata('IDOS\'a gönderilemedi: ' + h.message); o.target.disabled = false; } };
+    return kutu(el('span', { style: 'font-size: 12px; color: var(--tx2)' }, t.idos_sozlesme_hata ? 'Bekliyor: ' + t.idos_sozlesme_hata : 'Henüz IDOS\'a yazılmadı.'),
+      el('span', {}, el('button', { type: 'button', class: 'dugme kucuk', onclick: gonder }, t.idos_sozlesme_hata ? 'Yeniden dene' : 'IDOS\'a sözleşme yaz')));
+  }
+
   async function ac(id, mesaj = '') {
     seciliId = id; adresYaz(); form.hidden = true;
     let v;
@@ -205,7 +214,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
     const eylemler = {
       taslak: [el('button', { type: 'button', class: 'dugme', onclick: () => duzenle(t) }, 'Düzenle'), yazdir, dugme('Gönderildi olarak işaretle', 'gonderildi', true), dugme('Kopyala', 'kopyala'), dugme('Sil', 'sil')],
       gonderildi: [baglantiAlani(t, v.baglanti), dugme('Kabul edildi', 'kabul', true), dugme('Reddedildi', 'red'), yazdir, dugme('Kopyala', 'kopyala')],
-      kabul: [gelirAlani(t, v.gelirler || (v.gelir ? [v.gelir] : [])), yazdir, dugme('Kopyala', 'kopyala')], red: [yazdir, dugme('Kopyala', 'kopyala')]
+      kabul: [idosAlani(t), gelirAlani(t, v.gelirler || (v.gelir ? [v.gelir] : [])), yazdir, dugme('Kopyala', 'kopyala')], red: [yazdir, dugme('Kopyala', 'kopyala')]
     }[t.durum] || [yazdir];
     const bilgi = [['Oluşturma', tarih(t.olusturma)], ['Geçerlilik', gun(t.gecerlilik)], t.gonderim_zamani ? ['Gönderildi', tarih(t.gonderim_zamani)] : null,
       t.karar_zamani ? [t.durum === 'kabul' ? 'Kabul' : 'Ret', tarih(t.karar_zamani)] : null, ['Hazırlayan', t.olusturan],
