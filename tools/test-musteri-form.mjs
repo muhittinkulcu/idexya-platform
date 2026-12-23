@@ -93,6 +93,10 @@ r = await form(fy + '/hedef', { ana_hedef: 'Mağaza ziyareti', aylik_butce: '50.
 k('para tutarı rakama çevrilir', db.ham.prepare("SELECT deger FROM form_yanit WHERE soru = 'aylik_butce'").get().deger === '50000');
 r = await form(fy + '/hesaplar', { meta_business: 'sifre: 1234' }, ck);
 k('şifre yazılan yanıt kaydedilmez', (await r.text()).includes('şifre yazmayın'));
+r = await form(fy + '/hesaplar', { meta_reklam: 'şifrem Abc123' }, ck);
+k('çekimli şifre de reddedilir', (await r.text()).includes('şifre yazmayın'));
+r = await form(fy + '/hedef', { ana_hedef: 'Mağaza ziyareti', aylik_butce: 'bilmiyorum' }, ck);
+k('rakamsız tutar reddedilir', (await r.text()).includes('rakamla yazın'));
 r = await form(fy + '/kitle', { geri: '1' }, ck);
 k('Geri önceki adıma döner', r.headers.get('location') === fy + '/hedef');
 r = await form(fy + '/firma', { firma_adi: "X" }, { ...ck, origin: "https://kotu.example" });
@@ -107,6 +111,9 @@ const once = gidenler.length;
 r = await form(fy + '/kontrol', {}, ck);
 k('gönderim 303', r.status === 303 && /s=gonderildi/.test(r.headers.get('location')));
 k('gönderim zamanı ve müşteri günlüğü', !!db.ham.prepare('SELECT form_gonderim FROM teklifler WHERE id = ?').get(tid).form_gonderim && !!db.ham.prepare("SELECT 1 FROM kayitlar WHERE baslik = 'Müşteri başlangıç formunu gönderdi'").get());
+db.ham.prepare("UPDATE teklifler SET form_gonderim = NULL WHERE id = ?").run(tid);
+const eskiT = await site(fy + '/firma', { headers: ck }); // t okundu sayılır; gönderim araya giriyor
+db.ham.prepare("UPDATE teklifler SET form_gonderim = ? WHERE id = ?").run(z, tid);
 r = await form(fy + '/firma', { firma_adi: 'Değişti', yetkili: 'A B', telefon: '1' }, ck);
 k('gönderilen form değiştirilemez', db.ham.prepare("SELECT deger FROM form_yanit WHERE soru = 'firma_adi'").get().deger === 'Örnek Mobilya');
 sh = await (await site(fy + '/kontrol', { headers: ck })).text();

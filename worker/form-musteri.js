@@ -59,10 +59,10 @@ const tumSorular = (adimlar) => adimlar.flatMap((a) => a.sorular);
 export function dogrula(s, ham) {
   let v = kirp(ham, s.tur === 'uzun' ? 2000 : 300);
   if (!v) return { deger: '' };
-  if (/\b(şifre|sifre|parola|password)\b\s*[:=]/i.test(v)) return { hata: 'Forma şifre yazmayın.' };
+  if (/(^|[^a-zçğıöşü])(şifre|sifre|parola|password|passwd|pw)/i.test(v)) return { hata: 'Forma şifre yazmayın.' };
   if (yasakliVeri(v)) return { hata: 'Kimlik, kart ya da IBAN numarası yazmayın.' };
   if (s.tur === 'secim') return s.secenekler.includes(v) ? { deger: v } : { hata: 'Listeden seçin.' };
-  if (s.tur === 'para') { const n = Number(v.replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, '')); return Number.isFinite(n) && n >= 0 && n < 1e9 ? { deger: String(Math.round(n)) } : { hata: 'Tutarı rakamla yazın.' }; }
+  if (s.tur === 'para') { const rakam = v.replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, ''); if (!/\d/.test(rakam)) return { hata: 'Tutarı rakamla yazın.' }; const n = Number(rakam); return Number.isFinite(n) && n >= 0 && n < 1e9 ? { deger: String(Math.round(n)) } : { hata: 'Tutarı rakamla yazın.' }; }
   if (s.id === 'vergi_no' && !/^\d{10}$/.test(v.replace(/\s/g, ''))) return { hata: 'Vergi numarası 10 hanedir.' };
   if (s.id === 'fatura_eposta' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return { hata: 'Geçerli bir e-posta yazın.' };
   return { deger: v };
@@ -148,8 +148,10 @@ export async function formIstegi(ctx, adim) {
       if (!sonuc.deger && !eski) continue;
       if (eski && eski.deger === sonuc.deger) continue;
       const kaynak = !eski && sonuc.deger === onDolum(s, mus) ? 'on_dolum' : 'musteri';
-      yazilacak.push(db.prepare(`INSERT INTO form_yanit (teklif_id, soru, deger, kaynak, zaman) VALUES (?, ?, ?, ?, ?)
-        ON CONFLICT(teklif_id, soru) DO UPDATE SET deger = excluded.deger, kaynak = excluded.kaynak, zaman = excluded.zaman`).bind(t.id, s.id, sonuc.deger, kaynak, simdi()));
+      // Gönderilmiş forma yazılmaz (eşzamanlı "Gönder" ile yarışta da): koşul aynı ifadede.
+      yazilacak.push(db.prepare(`INSERT INTO form_yanit (teklif_id, soru, deger, kaynak, zaman)
+        SELECT ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM teklifler WHERE id = ? AND form_gonderim IS NULL)
+        ON CONFLICT(teklif_id, soru) DO UPDATE SET deger = excluded.deger, kaynak = excluded.kaynak, zaman = excluded.zaman`).bind(t.id, s.id, sonuc.deger, kaynak, simdi(), t.id));
     }
     if (yazilacak.length) await db.batch(yazilacak);
     if (!Object.keys(hatalar).length) return git(`${tabanYol}/${f.get('geri') ? onceki || adim : sonraki}`);
