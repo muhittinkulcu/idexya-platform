@@ -4,6 +4,7 @@
 // Durum akışı: taslak → gonderildi → kabul | red. Yalnız taslak düzenlenir ve silinir.
 import { json, hata, simdi, kimlik, kirp, islemYaz } from './ortak.js';
 import { teklifReferansi } from './referans.js';
+import { baglantiHazirla, musteriBaglantisi, PENCERE_DK } from './teklif-musteri.js';
 // Aylık ve tek seferlik tutarlar toplanmaz (12 Kas 2026): hesap ekran önizlemesiyle ortak modülde.
 import { teklifHesapla, toplamSutunlari, teklifBloklari, bloklarMetni } from '../src/scripts/yonetim/teklif-toplam.js';
 
@@ -18,7 +19,9 @@ const TOPLAM_SINIR_KURUS = 100000000000; // 1 milyar TL (kuruş taşmasını ön
 const KALEM_TUR = ['aylik', 'tek_seferlik'];
 const HIZMET_ID = /^[\w-]{1,64}$/;
 
-const SUTUNLAR = 't.id, t.no, t.musteri_id, t.baslik, t.kdv_orani, t.indirim, t.para, t.gecerlilik, t.durum, t.ara_toplam, t.kdv, t.toplam, t.ara_aylik, t.kdv_aylik, t.toplam_aylik, t.ara_tek, t.kdv_tek, t.toplam_tek, t.olusturma, t.guncelleme, t.gonderim_zamani, t.karar_zamani, t.olusturan';
+const SUTUNLAR = 't.id, t.no, t.musteri_id, t.baslik, t.kdv_orani, t.indirim, t.para, t.gecerlilik, t.durum, t.ara_toplam, t.kdv, t.toplam, t.ara_aylik, t.kdv_aylik, t.toplam_aylik, t.ara_tek, t.kdv_tek, t.toplam_tek, t.olusturma, t.guncelleme, t.gonderim_zamani, t.karar_zamani, t.olusturan, t.baslangic_tarihi, t.sozlesme_ay, t.odeme_gunu';
+// Müşteri bağlantısının durumu (worker/teklif-musteri.js): yalnız ayrıntıda okunur.
+const BAGLANTI_SUTUNLARI = 't.musteri_anahtari, t.ilk_acilis, t.degisiklik_istek, t.degisiklik_zamani, t.kabul_ad, t.kabul_unvan, t.kabul_ozet, t.red_nedeni';
 const tl = (kurus) => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(kurus / 100) + ' TL';
 
 // Sayı: number ya da "1250,50" / "1250.50" gibi metin. Geçersizse NaN.
@@ -68,8 +71,19 @@ function dogrula(g) {
   if (h.hata) return { hata: h.hata };
   const gecerlilik = kirp(g.gecerlilik, 10);
   if (gecerlilik && !gecerliTarih(gecerlilik)) return { hata: 'Geçerlilik tarihi geçersiz' };
+  // Koşullar (39. tur): kabulde müşteri kaydına giden başlangıç tarihi, sözleşme süresi ve ödeme günü. Hepsi isteğe bağlı.
+  const baslangic = kirp(g.baslangic_tarihi, 10);
+  if (baslangic && !gecerliTarih(baslangic)) return { hata: 'Başlangıç tarihi geçersiz' };
+  const tamSayi = (v, en, ad) => {
+    if (v === undefined || v === null || v === '') return { d: null };
+    const n = sayi(v);
+    return Number.isInteger(n) && n >= 1 && n <= en ? { d: n } : { hata: `${ad} 1 ile ${en} arasında tam sayı olmalı` };
+  };
+  const sure = tamSayi(g.sozlesme_ay, 60, 'Sözleşme süresi (ay)'), odeme = tamSayi(g.odeme_gunu, 28, 'Ödeme günü');
+  if (sure.hata || odeme.hata) return { hata: sure.hata || odeme.hata };
   return { veri: {
-    baslik, kalemler, kdv_orani: h.oranYuz / 100, gecerlilik: gecerlilik || null, notlar: kirp(g.notlar, 4000) || null, ...toplamSutunlari(h)
+    baslik, kalemler, kdv_orani: h.oranYuz / 100, gecerlilik: gecerlilik || null, notlar: kirp(g.notlar, 4000) || null, ...toplamSutunlari(h),
+    baslangic_tarihi: baslangic || null, sozlesme_ay: sure.d, odeme_gunu: odeme.d
   } };
 }
 
@@ -82,6 +96,7 @@ async function yeniNo(db) {
 
 // İki türlü teklifte eski ara_toplam/kdv/toplam sütunları 0'dır; tutarlar tür sütunlarındadır (src/scripts/yonetim/teklif-toplam.js).
 const TUR_SUTUN = ['ara_aylik', 'kdv_aylik', 'toplam_aylik', 'ara_tek', 'kdv_tek', 'toplam_tek'];
+const KOSUL_SUTUN = ['baslangic_tarihi', 'sozlesme_ay', 'odeme_gunu'];
 const kayitEkle = (db, musteriId, z, baslik, detay, kim) =>
   db.prepare('INSERT INTO kayitlar (id, musteri_id, zaman, tur, baslik, detay, kim) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(kimlik(), musteriId, z, 'teklif', baslik, detay, kim);
 
@@ -91,15 +106,47 @@ async function ekle(db, v, musteriId, kim) {
   for (let deneme = 0; deneme < 5; deneme++) {
     const no = await yeniNo(db);
     try {
-      await db.prepare(`INSERT INTO teklifler (id, no, musteri_id, baslik, kalemler, kdv_orani, indirim, para, gecerlilik, notlar, durum, ara_toplam, kdv, toplam, ${TUR_SUTUN.join(', ')}, olusturma, guncelleme, olusturan)
-        VALUES (?, ?, ?, ?, ?, ?, ?, 'TRY', ?, ?, 'taslak', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .bind(id, no, musteriId, v.baslik, JSON.stringify(v.kalemler), v.kdv_orani, v.indirim, v.gecerlilik, v.notlar, v.ara_toplam, v.kdv, v.toplam, ...TUR_SUTUN.map((a) => v[a]), z, z, kim).run();
+      await db.prepare(`INSERT INTO teklifler (id, no, musteri_id, baslik, kalemler, kdv_orani, indirim, para, gecerlilik, notlar, durum, ara_toplam, kdv, toplam, ${TUR_SUTUN.join(', ')}, ${KOSUL_SUTUN.join(', ')}, olusturma, guncelleme, olusturan)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 'TRY', ?, ?, 'taslak', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .bind(id, no, musteriId, v.baslik, JSON.stringify(v.kalemler), v.kdv_orani, v.indirim, v.gecerlilik, v.notlar, v.ara_toplam, v.kdv, v.toplam, ...TUR_SUTUN.map((a) => v[a]), ...KOSUL_SUTUN.map((a) => v[a]), z, z, kim).run();
       return { id, no };
     } catch (e) {
       if (!/UNIQUE/i.test(String(e && e.message))) throw e;
     }
   }
   throw new Error('Teklif numarası alınamadı');
+}
+
+// Durum geçişi (yönetici ve müşteri bağlantısı ortak): taslak → gonderildi → kabul | red. `ek`: aynı UPDATE'te yazılan alanlar
+// (kabul eden, içerik özeti, ret nedeni). Müşteri günlüğü ve CRM aşaması güncellenir. Dönüş: {} ya da { hata }.
+const GECIS = { gonderildi: 'taslak', kabul: 'gonderildi', red: 'gonderildi' };
+const EK_ALAN = new Set(['kabul_ad', 'kabul_unvan', 'kabul_ozet', 'red_nedeni']);
+export async function durumGecir(db, t, ne, kimMetni, ek = {}, ekDetay = '') {
+  if (t.durum !== GECIS[ne]) return { hata: `Bu teklif “${TEKLIF_DURUM[t.durum] || t.durum}” durumunda; bu işlem yapılamaz` };
+  const alanlar = Object.keys(ek).filter((a) => EK_ALAN.has(a));
+  const z = simdi(), zamanAlan = ne === 'gonderildi' ? 'gonderim_zamani' : 'karar_zamani';
+  const r = await db.prepare(`UPDATE teklifler SET durum = ?, ${zamanAlan} = ?, guncelleme = ?${alanlar.map((a) => `, ${a} = ?`).join('')} WHERE id = ? AND durum = ?`)
+    .bind(ne, z, z, ...alanlar.map((a) => ek[a]), t.id, GECIS[ne]).run();
+  if (!r.meta || !r.meta.changes) return { hata: 'Teklif bu arada değişti; sayfayı yenileyin' };
+  const mus = await musteriVar(db, t.musteri_id);
+  if (mus) {
+    const detay = `${t.no} · ${t.baslik} · Toplam ${bloklarMetni(teklifBloklari(t))} (KDV dâhil)${ekDetay ? ' · ' + ekDetay : ''}`;
+    const baslik = { gonderildi: 'Teklif gönderildi olarak işaretlendi', kabul: 'Teklif kabul edildi', red: 'Teklif reddedildi' }[ne];
+    const sorgular = [kayitEkle(db, mus.id, z, baslik, detay, kimMetni)];
+    let yeniAsama = null;
+    if (ne === 'gonderildi' && (mus.asama === 'yeni' || mus.asama === 'gorusme')) yeniAsama = 'teklif';
+    if (ne === 'kabul' && mus.asama !== 'kazanildi') yeniAsama = 'kazanildi';
+    if (yeniAsama) {
+      sorgular.push(db.prepare('UPDATE musteriler SET asama = ?, guncelleme = ? WHERE id = ?').bind(yeniAsama, z, mus.id));
+      sorgular.push(db.prepare('INSERT INTO kayitlar (id, musteri_id, zaman, tur, baslik, detay, kim) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .bind(kimlik(), mus.id, z, 'sistem', 'Aşama değişti', `${ASAMA_ADI[mus.asama] || mus.asama} → ${ASAMA_ADI[yeniAsama]} (teklif ${t.no})`, kimMetni));
+    } else {
+      sorgular.push(db.prepare('UPDATE musteriler SET guncelleme = ? WHERE id = ?').bind(z, mus.id));
+    }
+    await db.batch(sorgular);
+  }
+  await islemYaz(db, kimMetni, 'teklif_' + ne, t.id, t.no);
+  return {};
 }
 
 const musteriVar = (db, id) => (id ? db.prepare('SELECT id, asama FROM musteriler WHERE id = ?').bind(id).first() : null);
@@ -129,7 +176,7 @@ export async function yonetimTeklifApi(db, yontem, yol, govde, kim) {
 
   let m = yol.match(/^teklifler\/([\w-]+)$/);
   if (m && yontem === 'GET') {
-    const t = await db.prepare(`SELECT ${SUTUNLAR}, t.kalemler, t.notlar FROM teklifler t WHERE t.id = ?`).bind(m[1]).first();
+    const t = await db.prepare(`SELECT ${SUTUNLAR}, ${BAGLANTI_SUTUNLARI}, t.kalemler, t.notlar FROM teklifler t WHERE t.id = ?`).bind(m[1]).first();
     if (!t) return hata('Teklif bulunamadı', 404);
     t.kalemler = JSON.parse(t.kalemler || '[]');
     const mus = await db.prepare('SELECT id, firma, ad, eposta, telefon, asama FROM musteriler WHERE id = ?').bind(t.musteri_id).first();
@@ -137,7 +184,15 @@ export async function yonetimTeklifApi(db, yontem, yol, govde, kim) {
     const gelirler = (await db.prepare("SELECT id, durum, vade, odeme_tarihi, tutar, aciklama FROM muhasebe WHERE tur = 'gelir' AND belge_no = ? ORDER BY olusturma, aciklama LIMIT 10").bind(t.no).all()).results;
     // Referans sayfası bağlantısı ve QR (kod tanımlı değilse null): teklif çıktısında gösterilir.
     const referans = await teklifReferansi(db, t.id);
-    return json({ ok: true, teklif: t, musteri: mus || null, gelir: gelirler[0] || null, gelirler, referans });
+    // Müşteri bağlantısı: adres, son 15 dakikadaki yanlış giriş sayısı; anahtarın kendisi yalnız adresin içinde döner.
+    let baglanti = null;
+    if (t.musteri_anahtari) {
+      const once = new Date(Date.now() - PENCERE_DK * 60000).toISOString();
+      const y = await db.prepare('SELECT COUNT(*) AS toplam, SUM(CASE WHEN zaman > ? THEN 1 ELSE 0 END) AS yakin FROM teklif_giris WHERE teklif_id = ? AND anahtar = ?').bind(once, t.id, t.musteri_anahtari).first();
+      baglanti = { adres: musteriBaglantisi(t.musteri_anahtari), ilk_acilis: t.ilk_acilis, yanlis_toplam: Number(y.toplam) || 0, yanlis_yakin: Number(y.yakin) || 0 };
+    }
+    delete t.musteri_anahtari;
+    return json({ ok: true, teklif: t, musteri: mus || null, gelir: gelirler[0] || null, gelirler, referans, baglanti });
   }
 
   // Güncelleme: yalnız taslak
@@ -149,8 +204,8 @@ export async function yonetimTeklifApi(db, yontem, yol, govde, kim) {
     if (!mus) return hata('Müşteri seçin (CRM’de kayıtlı olmalı)', 422);
     const { veri, hata: h } = dogrula(govde);
     if (h) return hata(h, 422);
-    const r = await db.prepare(`UPDATE teklifler SET musteri_id = ?, baslik = ?, kalemler = ?, kdv_orani = ?, indirim = ?, gecerlilik = ?, notlar = ?, ara_toplam = ?, kdv = ?, toplam = ?, ${TUR_SUTUN.map((a) => a + ' = ?').join(', ')}, guncelleme = ?
-      WHERE id = ? AND durum = 'taslak'`).bind(mus.id, veri.baslik, JSON.stringify(veri.kalemler), veri.kdv_orani, veri.indirim, veri.gecerlilik, veri.notlar, veri.ara_toplam, veri.kdv, veri.toplam, ...TUR_SUTUN.map((a) => veri[a]), simdi(), t.id).run();
+    const r = await db.prepare(`UPDATE teklifler SET musteri_id = ?, baslik = ?, kalemler = ?, kdv_orani = ?, indirim = ?, gecerlilik = ?, notlar = ?, ara_toplam = ?, kdv = ?, toplam = ?, ${TUR_SUTUN.map((a) => a + ' = ?').join(', ')}, ${KOSUL_SUTUN.map((a) => a + ' = ?').join(', ')}, guncelleme = ?
+      WHERE id = ? AND durum = 'taslak'`).bind(mus.id, veri.baslik, JSON.stringify(veri.kalemler), veri.kdv_orani, veri.indirim, veri.gecerlilik, veri.notlar, veri.ara_toplam, veri.kdv, veri.toplam, ...TUR_SUTUN.map((a) => veri[a]), ...KOSUL_SUTUN.map((a) => veri[a]), simdi(), t.id).run();
     if (!r.meta || !r.meta.changes) return hata('Teklif bu arada değişti; sayfayı yenileyin', 409);
     await islemYaz(db, kim.eposta, 'teklif_guncelle', t.id, t.no);
     return json({ ok: true, id: t.id });
@@ -191,6 +246,18 @@ export async function yonetimTeklifApi(db, yontem, yol, govde, kim) {
     return json({ ok: true, id: idler[0], idler });
   }
 
+  // Müşteri bağlantısı (worker/teklif-musteri.js): hazırla ya da yenile. Bağlantıyı yönetici kendisi iletir; burası hiçbir şey göndermez.
+  m = yol.match(/^teklifler\/([\w-]+)\/baglanti$/);
+  if (m && yontem === 'POST') {
+    const t = await db.prepare('SELECT id, no, durum, musteri_id, musteri_anahtari FROM teklifler WHERE id = ?').bind(m[1]).first();
+    if (!t) return hata('Teklif bulunamadı', 404);
+    const yenile = govde && govde.yenile === true;
+    const r = await baglantiHazirla(db, t, yenile);
+    if (r.hata) return hata(r.hata, r.kod);
+    if (r.yeni) await islemYaz(db, kim.eposta, yenile ? 'teklif_baglanti_yenile' : 'teklif_baglanti', t.id, t.no);
+    return json({ ok: true, adres: musteriBaglantisi(r.anahtar) });
+  }
+
   m = yol.match(/^teklifler\/([\w-]+)\/(gonderildi|kabul|red|kopyala|sil)$/);
   if (m && yontem === 'POST') {
     const t = await db.prepare('SELECT * FROM teklifler WHERE id = ?').bind(m[1]).first();
@@ -217,32 +284,8 @@ export async function yonetimTeklifApi(db, yontem, yol, govde, kim) {
       return json({ ok: true });
     }
 
-    const GECIS = { gonderildi: 'taslak', kabul: 'gonderildi', red: 'gonderildi' };
-    if (t.durum !== GECIS[ne]) return hata(`Bu teklif “${TEKLIF_DURUM[t.durum] || t.durum}” durumunda; bu işlem yapılamaz`, 409);
-    const zamanAlan = ne === 'gonderildi' ? 'gonderim_zamani' : 'karar_zamani';
-    const r = await db.prepare(`UPDATE teklifler SET durum = ?, ${zamanAlan} = ?, guncelleme = ? WHERE id = ? AND durum = ?`).bind(ne, z, z, t.id, GECIS[ne]).run();
-    if (!r.meta || !r.meta.changes) return hata('Teklif bu arada değişti; sayfayı yenileyin', 409);
-
-    // Müşteri günlüğü ve aşama
-    const mus = await musteriVar(db, t.musteri_id);
-    if (mus) {
-      const detay = `${t.no} · ${t.baslik} · Toplam ${bloklarMetni(teklifBloklari(t))} (KDV dâhil)`;
-      const baslik = { gonderildi: 'Teklif gönderildi olarak işaretlendi', kabul: 'Teklif kabul edildi', red: 'Teklif reddedildi' }[ne];
-      const sorgular = [kayitEkle(db, mus.id, z, baslik, detay, kim.eposta)];
-      let yeniAsama = null;
-      if (ne === 'gonderildi' && (mus.asama === 'yeni' || mus.asama === 'gorusme')) yeniAsama = 'teklif';
-      if (ne === 'kabul' && mus.asama !== 'kazanildi') yeniAsama = 'kazanildi';
-      if (yeniAsama) {
-        sorgular.push(db.prepare('UPDATE musteriler SET asama = ?, guncelleme = ? WHERE id = ?').bind(yeniAsama, z, mus.id));
-        sorgular.push(db.prepare('INSERT INTO kayitlar (id, musteri_id, zaman, tur, baslik, detay, kim) VALUES (?, ?, ?, ?, ?, ?, ?)')
-          .bind(kimlik(), mus.id, z, 'sistem', 'Aşama değişti', `${ASAMA_ADI[mus.asama] || mus.asama} → ${ASAMA_ADI[yeniAsama]} (teklif ${t.no})`, kim.eposta));
-      } else {
-        sorgular.push(db.prepare('UPDATE musteriler SET guncelleme = ? WHERE id = ?').bind(z, mus.id));
-      }
-      await db.batch(sorgular);
-    }
-    await islemYaz(db, kim.eposta, 'teklif_' + ne, t.id, t.no);
-    return json({ ok: true });
+    const r = await durumGecir(db, t, ne, kim.eposta);
+    return r.hata ? hata(r.hata, 409) : json({ ok: true });
   }
   return hata('Bulunamadı', 404);
 }
