@@ -19,6 +19,7 @@
 import { GUVENLIK_BASLIKLARI, simdi, kimlik, kirp, ozet, ayniKaynak } from './ortak.js';
 import { rastgeleAnahtar } from './referans.js';
 import { epostaGonder, ekibeBildir } from './eposta.js';
+import { formIstegi } from './form-musteri.js';
 import { yasakliVeri, teklifSozlesmeGonder } from './tek-kayit.js';
 import { durumGecir } from './teklif.js';
 import { teklifBloklari, toplamSatirlari, TUR_ADI } from '../src/scripts/yonetim/teklif-toplam.js';
@@ -103,7 +104,8 @@ function teklifSayfasi(anahtar, t, mus, mesaj) {
     t.odeme_gunu ? ['Ödeme günü', `Ayın ${t.odeme_gunu}. günü`] : null, ['Geçerlilik', t.gecerlilik ? gun(t.gecerlilik) : 'Belirtilmedi']].filter(Boolean)
     .map(([a, b]) => `<dt>${kac(a)}</dt><dd>${kac(b)}</dd>`).join('');
   let karar;
-  if (t.durum === 'kabul') karar = `<p class="not ok" role="status">Teklifi ${kac(gun(t.karar_zamani))} tarihinde ${kac(t.kabul_ad)} kabul etti. Teşekkür ederiz; sözleşme ve ilk fatura için sizinle iletişime geçeceğiz.</p>`;
+  if (t.durum === 'kabul') karar = `<p class="not ok" role="status">Teklifi ${kac(gun(t.karar_zamani))} tarihinde ${kac(t.kabul_ad)} kabul etti. Teşekkür ederiz.</p>
+<p>Kurulum için birkaç bilgiye ihtiyacımız var. Yaklaşık 10 dakika sürer; yarıda bırakıp sonra sürdürebilirsiniz.</p><p><a class="ana" href="/teklif/${anahtar}/form" style="display:inline-block;background:var(--acc);color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:600">${t.form_gonderim ? 'Gönderdiğiniz formu görün' : 'Başlangıç formunu doldurun'}</a></p>`;
   else if (t.durum === 'red') karar = '<p class="not" role="status">Bu teklif reddedildi. Fikriniz değişirse Idexya ile iletişime geçebilirsiniz.</p>';
   else if (dolmus) karar = '<p class="not hata" role="status">Bu teklifin geçerlilik süresi doldu; kabul edilemez. Güncel teklif için Idexya ile iletişime geçin.</p>';
   else karar = `<form method="post" action="/teklif/${anahtar}/kabul" style="display:flex;flex-direction:column;gap:12px">
@@ -124,7 +126,7 @@ function teklifSayfasi(anahtar, t, mus, mesaj) {
 
 // --- Veri ---
 const teklifBul = (db, anahtar) => db.prepare("SELECT * FROM teklifler WHERE musteri_anahtari = ? AND durum IN ('gonderildi', 'kabul', 'red')").bind(anahtar).first();
-const musteriBul = (db, id) => db.prepare('SELECT id, firma, ad, eposta FROM musteriler WHERE id = ?').bind(id).first();
+const musteriBul = (db, id) => db.prepare('SELECT id, firma, ad, eposta, telefon FROM musteriler WHERE id = ?').bind(id).first();
 
 function cerezOku(istek) {
   const c = (istek.headers.get('cookie') || '').split(/;\s*/).find((x) => x.startsWith(CEREZ + '='));
@@ -165,6 +167,8 @@ const gunluk = (db, t, baslik, detay) => db.prepare('INSERT INTO kayitlar (id, m
 // GET/POST /teklif/<anahtar>[/kod|/giris|/kabul|/degisiklik|/red]
 export async function teklifMusteriSayfasi(istek, env) {
   const db = env.DB, url = new URL(istek.url);
+  const fm = url.pathname.match(/^\/teklif\/([a-z0-9]{32})\/form(?:\/([a-z]{2,20}))?\/?$/);
+  if (fm) return formYolu(istek, env, fm[1], fm[2] || null);
   const m = url.pathname.match(/^\/teklif\/([a-z0-9]{32})(?:\/(kod|giris|kabul|degisiklik|red))?\/?$/);
   if (!m) return genel();
   const [, anahtar, eylem] = m;
@@ -245,6 +249,18 @@ export async function teklifMusteriSayfasi(istek, env) {
   }
   const r = await durumGecir(db, t, 'red', MUSTERI_KIM, { red_nedeni: mesaj || null }, mesaj ? 'Neden: ' + mesaj : 'Neden belirtilmedi');
   return r.hata ? git(yol) : git(yol + '?s=red');
+}
+
+// Başlangıç formu (worker/form-musteri.js): aynı oturum, yalnız kabul edilmiş teklif.
+async function formYolu(istek, env, anahtar, adim) {
+  const db = env.DB, yol = `/teklif/${anahtar}`;
+  if (istek.method !== 'GET' && istek.method !== 'HEAD' && istek.method !== 'POST') return genel(405);
+  const t = await teklifBul(db, anahtar);
+  if (!t || t.durum !== 'kabul') return genel();
+  if (!(await oturumVar(db, istek, t))) return git(yol);
+  if (istek.method === 'POST' && !ayniKaynak(istek)) return genel(403);
+  const mus = await musteriBul(db, t.musteri_id);
+  return formIstegi({ db, env, istek, t, mus, kac, sayfa, git, formOku, yol }, adim);
 }
 
 // Yönetici: bağlantıyı hazırlar ya da yeniler (yenileyince eski bağlantı ve oturumlar kapanır).
