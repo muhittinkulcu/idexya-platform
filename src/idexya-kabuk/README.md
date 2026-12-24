@@ -143,8 +143,8 @@ Simge adları (grup ve katman): `ev`, `izgara`, `megafon`, `grafik`, `yildiz`, `
 **Üst alan** (talimat 4.2, "A, cam"): yarı saydam buzlu cam, temaya uyan (açıkta `rgba(255,255,255,.85)`, koyuda
 `rgba(21,32,43,.66)`; bulanıklık `.ik-ust::before` üzerinde). İçerik soldan sağa: IDOS kimliği, **ürün yuvası** (`ustYuva`;
 aktif müşteri seçimi ve tarih aralığı gibi ürünün denetimleri), arama, veri eşitleme durumu (1280 px altında yalnız saat),
-sabitleme, bildirimler, tema, kullanıcı menüsü. Turuncu yalnız X logosunun rozetinde
-(sabit `#F07A23` zemin, beyaz X), ana eylem düğmesinde (`--ik-eylem` `#B84406`, beyaz yazıyla en az 4,5:1) ve karar bekleyen
+sabitleme, bildirimler, tema, kullanıcı menüsü. Logo Idexya'nın siyah X'idir (`#111111`; koyu temada
+arkasında beyaz kutu, 24 Ara 2026). Turuncu yalnız ana eylem düğmesinde (`--ik-eylem` `#B84406`, beyaz yazıyla en az 4,5:1) ve karar bekleyen
 işte; açık maddenin 3 px çizgisi vurgu rengindedir (24 Kas 2026). `.ik-ust` adlandırılmış görünüm geçişi almaz
 (`view-transition-name` öğeyi "backdrop root" yapar, cam arkadaki sayfayı göremez). Açılır menüler (arama sonuçları, profil)
 koyu cam olarak kalır. Telefonda arama ikinci, ürün yuvası üçüncü satırdadır.
@@ -153,8 +153,10 @@ koyu cam olarak kalır. Telefonda arama ikinci, ürün yuvası üçüncü satır
 modüller ve alt sayfalar"; 25 Kas 2026, 9. tur: "başlıklar renkli, aralıklar ferah, en sonda önizleme"). Geniş ve
 daraltılmış menüde aynıdır: madde satırının (daraltılmışta simgenin) üzerine gelince ya da klavye odağında açılır.
 
-- **Yer ve boy sabittir** (9. tur çizimi; Muhittin, 25 Kas 2026): menünün sağında, üst çubuğun 48 px altında, en çok 1240 × 720 px (dar
-  ekranda 20 px pay). Üzerine gelinen madde değişince pencere yerinde kalır, yalnız içeriği değişir; taşan içerik içinde kayar.
+- **Yer ve boy sabittir** (9. tur çizimi; Muhittin, 25 Kas 2026): menünün sağında, sekme satırının 6 px altında (satırın gerçek alt kenarından
+  ölçülür; 16 Ara 2026), en çok 1240 × 720 px (dar ekranda 20 px pay). Üzerine gelinen madde değişince pencere yerinde kalır, yalnız içeriği değişir; taşan içerik içinde kayar.
+- **Kapanma:** fare ayrılınca 260 ms sonra, Esc'te ve dışarı basınca; üst sekmeden açılan panel de aynı kurala uyar. Yalnız klavye
+  odağı paneli açık tutar (16 Ara 2026). Sekmeden açılan panel yan menüyü örtmez; 860 px ve altında onun yerine küçük liste açılır.
 - **Seçili satır:** açılışta bulunulan sayfa, yoksa ilk satır; önizleme kartındaki sayfanın satırı vurgulu kalır. Madde fareyle 90 ms
   sonra değişir: pencereye giderken üstünden geçilen madde içeriği değiştirmez.
 - **İçerik:** en üstte maddenin renginde bant: simge, ad ve açıklama (maddenin adresine bağlantı). Altında gruplar sütun sütun

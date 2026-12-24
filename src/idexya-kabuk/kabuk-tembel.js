@@ -111,14 +111,16 @@ const yontemler = {
     const gorunen = new Set(suz.gruplar.flatMap((gr) => gr.moduller.flatMap((m) => [m.url, ...m.sayfalar.map((x) => x.url)])));
     const disarida = g.sayfalar.filter((s) => !gorunen.has(s.url));
     if (disarida.length) suz.gruplar.unshift({ baslik: 'Açık sayfalar', simge: k.simge, moduller: disarida.map((s) => ({ ad: s.ad.split(' › ').pop(), url: s.url, sayfalar: [] })) });
+    if (this._sekmeD === d) return clearTimeout(this._ucanZ);
+    // Önce açık olan kapanır (izi ve ölçüsü kalmaz); grup -1: sol menünün hiçbir maddesi bu içerikle karışmaz (16 Ara 2026).
+    this.ucanKapat();
     const yedek = this._menu, dugmeler = this.rayDugmeleri;
-    this._menu = [suz]; this.rayDugmeleri = [d]; this.ucanGrup = -1;
+    this._menu = [suz]; this.rayDugmeleri = [d];
     this.ucanAc(0);
-    this._menu = yedek; this.rayDugmeleri = dugmeler;
-    const r = d.getBoundingClientRect(), u = this.ucan;
-    u.classList.add('ik-ucan-sekme');
-    u.style.setProperty('--ucan-ust', r.bottom / Z() + 6 + 'px');
-    u.style.setProperty('--ucan-sol', r.left / Z() + 'px');
+    this._menu = yedek; this.rayDugmeleri = dugmeler; this.ucanGrup = -1; this._sekmeD = d;
+    this.ucan.classList.add('ik-ucan-sekme');
+    // Sağdaki sekmede panel ekrana sığacak kadar sola kayar (CSS'teki en büyük genişlik 980) ama yan menüyü örtmez.
+    this.ucan.style.setProperty('--ucan-sol', Math.max(this.yan.getBoundingClientRect().right / Z() + 8, Math.min(d.getBoundingClientRect().left / Z(), innerWidth / Z() - 1000)) + 'px');
   },
   // Sıra düzenleme: her satırda yukarı/aşağı düğmeleri ve sürükle-bırak; Kaydet kalıcı yapar, Vazgeç bırakır, Varsayılan kaydı siler.
   siraCiz() {
@@ -238,6 +240,7 @@ const yontemler = {
     const k = (this._menu || this.a.katmanlar)[ki], e = this.e, u = this.ucan;
     // Grubu olmayan maddede mega menü yoktur (boş pencere açılmaz).
     if (!k || !k.gruplar.length) return this.ucanKapat();
+    if (this._sekmeD) this.ucanKapat();
     this.rayDugmeleri.forEach((x, i) => x.setAttribute('aria-expanded', String(i === ki)));
     if (this.ucanGrup !== ki || u.hidden) {
       this.ucanGrup = ki;
@@ -307,7 +310,8 @@ const yontemler = {
     }
     // Sabit pencere (9. tur çizimi; Muhittin, 25 Kas 2026): menünün sağında, üst çubuğun altında, her maddede AYNI yerde ve aynı
     // boyda (CSS); üzerine gelinen madde değişince yalnız içeriği değişir, taşan içerik pencerenin içinde kayar.
-    u.style.setProperty('--ucan-ust', Math.max(0, this.ust.getBoundingClientRect().bottom) / Z() + 48 + 'px');
+    // Üst kenar sekme satırının gerçek altından ölçülür (görünüme göre yeri ve boyu değişir); satır panelin üstünü örtmez.
+    u.style.setProperty('--ucan-ust', Math.max(0, this.ust.getBoundingClientRect().bottom, this.sekmeSatir.getBoundingClientRect().bottom) / Z() + 6 + 'px');
     u.style.setProperty('--ucan-sol', this.yan.getBoundingClientRect().right / Z() + 8 + 'px');
     if (odak) this.ucanOdak();
   },
@@ -317,9 +321,9 @@ const yontemler = {
     clearTimeout(this._onzZ);
     if (!this.onz || innerWidth < 1180) return;
     const u = x.url;
-    if (this._onzX && this._onzX.el) this._onzX.el.classList.remove('ik-sec');
+    if (this._onzX && this._onzX.el) this._onzX.el.classList.remove('ik-onde');
     this._onzX = x;
-    if (x.el) x.el.classList.add('ik-sec');
+    if (x.el) x.el.classList.add('ik-onde');
     if (typeof this.onizlemeKaynagi === 'function' && !this.oz.has(u)) {
       // Sürüm: müşteri değişince (onizlemeSifirla) yoldaki eski yanıt önbelleğe yazılmaz.
       const n = this._oz, koy = (v) => n === this._oz && this.oz.set(u, onizlemeCoz(v));
