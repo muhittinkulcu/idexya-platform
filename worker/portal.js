@@ -1,8 +1,9 @@
 // Müşteri alanı (23 Eki 2026): üyeleri CRM müşterisine bağlama (uye_musteri) ve davetle üyelik (davetler).
-// Davet bağlantısındaki jetonun yalnız özeti saklanır; bağlantı yöneticiye bir kez gösterilir. Uygulama e-posta göndermez:
-// bağlantıyı yönetici kendisi iletir. Davetli kişi /uye-ol?davet=… sayfasından kaydolur; e-posta davetle aynıysa üyelik onaylı açılır.
+// Davet bağlantısındaki jetonun yalnız özeti saklanır; bağlantı yöneticiye bir kez gösterilir. Bağlantıyı yönetici kendisi iletir
+// ya da üyelik e-postaları açıksa tek tek "E-postayla gönder" der (worker/uye-eposta.js); o zaman bağlantı ekranda gösterilmez. Davetli kişi /uye-ol?davet=… sayfasından kaydolur; e-posta davetle aynıysa üyelik onaylı açılır.
 import { json, hata, simdi, kirp, kimlik, ozet, islemYaz, EPOSTA_DESEN } from './ortak.js';
 import { MODULLER, YETKILER } from './moduller.js';
+import { uyeEpostaAcik, davetGonder, siteAdresi } from './uye-eposta.js';
 
 export const DAVET_GUN = 14;
 const kodla = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -33,7 +34,7 @@ export async function davetSorgulari(db, d, uyeId, z) {
   return q;
 }
 
-export async function yonetimPortalApi(db, yontem, yol, govde, kim) {
+export async function yonetimPortalApi(db, yontem, yol, govde, kim, env, istekAdresi) {
   if (yol === 'portal/erisimler' && yontem === 'GET') {
     const [u, mo, mu] = await db.batch([
       db.prepare(`SELECT u.id, u.ad, u.eposta, u.firma, u.olusturma, u.son_giris, um.musteri_id, um.baglayan, um.zaman AS baglanma,
@@ -78,13 +79,13 @@ export async function yonetimPortalApi(db, yontem, yol, govde, kim) {
     return json({ ok: true });
   }
   if (yol === 'portal/davetler' && yontem === 'GET') {
-    const r = await db.prepare(`SELECT d.id, d.eposta, d.musteri_id, d.moduller, d.olusturma, d.bitis, d.olusturan, d.kullanildi, d.uye_id, d.iptal, d.iptal_eden,
+    const r = await db.prepare(`SELECT d.id, d.eposta, d.musteri_id, d.moduller, d.olusturma, d.bitis, d.olusturan, d.eposta_gonderildi, d.kullanildi, d.uye_id, d.iptal, d.iptal_eden,
         m.firma AS m_firma, m.ad AS m_ad, m.eposta AS m_eposta, u.ad AS uye_ad
       FROM davetler d LEFT JOIN musteriler m ON m.id = d.musteri_id LEFT JOIN uyeler u ON u.id = d.uye_id ORDER BY d.olusturma DESC LIMIT 500`).all();
     const z = simdi();
-    return json({ ok: true, gun: DAVET_GUN, katalog: MODULLER, yetkiler: YETKILER, davetler: r.results.map((d) => ({
+    return json({ ok: true, gun: DAVET_GUN, epostaAcik: uyeEpostaAcik(env), katalog: MODULLER, yetkiler: YETKILER, davetler: r.results.map((d) => ({
       id: d.id, eposta: d.eposta, musteri_id: d.musteri_id, musteri_ad: d.musteri_id && (d.m_firma || d.m_ad || d.m_eposta) ? musteriAdi({ firma: d.m_firma, ad: d.m_ad, eposta: d.m_eposta }) : null,
-      moduller: davetModulleri(d), olusturma: d.olusturma, bitis: d.bitis, olusturan: d.olusturan, kullanildi: d.kullanildi, uye_id: d.uye_id, uye_ad: d.uye_ad, iptal: d.iptal, iptal_eden: d.iptal_eden,
+      moduller: davetModulleri(d), olusturma: d.olusturma, bitis: d.bitis, olusturan: d.olusturan, eposta_gonderildi: d.eposta_gonderildi, kullanildi: d.kullanildi, uye_id: d.uye_id, uye_ad: d.uye_ad, iptal: d.iptal, iptal_eden: d.iptal_eden,
       durum: d.kullanildi ? 'kullanildi' : d.iptal ? 'iptal' : d.bitis < z ? 'suresi_doldu' : 'bekliyor' })) });
   }
   if (yol === 'portal/davetler' && yontem === 'POST') {
@@ -100,12 +101,21 @@ export async function yonetimPortalApi(db, yontem, yol, govde, kim) {
       if (y && !YETKILER[y]) return hata('Geçersiz yetki', 422);
       if (y) moduller[md.k] = y;
     }
+    if (govde.gonder === true && !uyeEpostaAcik(env)) return hata('Üyelik e-postaları kapalı; bağlantıyı kopyalayıp kendiniz iletin', 409);
     const jeton = kodla(crypto.getRandomValues(new Uint8Array(32)));
     const id = kimlik(), z = simdi(), bitis = new Date(Date.now() + DAVET_GUN * 86400000).toISOString();
     await db.prepare('INSERT INTO davetler (ozet, id, eposta, musteri_id, moduller, olusturma, bitis, olusturan) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(await ozet('davet:' + jeton), id, eposta, mid, JSON.stringify(moduller), z, bitis, kim.eposta).run();
     await islemYaz(db, kim.eposta, 'davet_olustur', id, `${eposta}${mid ? ' · müşteri ' + mid : ''} · ${Object.keys(moduller).join(', ') || 'bölüm yok'}`);
-    return json({ ok: true, id, bitis, yol: '/uye-ol/?davet=' + jeton });
+    const davetYolu = '/uye-ol/?davet=' + jeton, adres = siteAdresi(istekAdresi, env, davetYolu);
+    if (govde.gonder === true) {
+      const g = await davetGonder(env, eposta, davetYolu, DAVET_GUN);
+      await islemYaz(db, kim.eposta, 'davet_eposta', id, g.ok ? 'gönderildi' : 'gönderilemedi');
+      // Yalnız e-postayla iletilen davet adresi kanıtlar; gönderilemezse bağlantı ekranda verilir.
+      if (g.ok) { await db.prepare('UPDATE davetler SET eposta_gonderildi = ? WHERE id = ?').bind(simdi(), id).run(); return json({ ok: true, id, bitis, gonderildi: true }); }
+      return json({ ok: true, id, bitis, gonderildi: false, adres });
+    }
+    return json({ ok: true, id, bitis, adres });
   }
   m = yol.match(/^portal\/davetler\/([\w-]+)\/iptal$/);
   if (m && yontem === 'POST') {

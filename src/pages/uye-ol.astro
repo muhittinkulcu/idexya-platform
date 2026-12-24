@@ -22,6 +22,7 @@ import UyeCerceve from '../components/UyeCerceve.astro';
 </form>
 <div class="uye-kart" data-tamam hidden role="status">
 <strong style="font-size: 20px; color: var(--head)">Talebiniz alındı</strong>
+<p data-dogrulama-notu hidden style="margin: 0; color: var(--tx)"><strong>Son bir adım:</strong> E-postanıza gelen bağlantıyla adresinizi doğrulayın. Bağlantı 24 saat geçerlidir. Gelmezse istenmeyen klasörüne bakın ya da giriş yapıp “Hesabım” sayfasından yeniden isteyin.</p>
 <p style="margin: 0; color: var(--tx2)">Ekibimiz talebinizi inceleyecek. Onaylandığında e-posta adresiniz ve şifrenizle giriş yaparak size açılan bölümleri görebilirsiniz.</p>
 <a href="/giris" class="uye-dugme ikincil" style="align-self: flex-start">Giriş sayfasına git</a>
 </div>
@@ -58,6 +59,6 @@ import UyeCerceve from '../components/UyeCerceve.astro';
     if (v.sifre.length < 10 || !/\d/.test(v.sifre) || !/\p{L}/u.test(v.sifre)) return 'Şifre en az 10 karakter olmalı ve en az bir harf ile bir rakam içermeli.';
     if (!v.kvkk) return 'Devam etmek için KVKK aydınlatma metnini onaylayın.';
     return null;
-  }, (s) => { form.hidden = true; davetBilgi.hidden = true; document.querySelector(s && s.onayli ? '[data-tamam-davet]' : '[data-tamam]').hidden = false; });
+  }, (s) => { form.hidden = true; davetBilgi.hidden = true; document.querySelector('[data-dogrulama-notu]').hidden = !(s && s.dogrulama); document.querySelector(s && s.onayli ? '[data-tamam-davet]' : '[data-tamam]').hidden = false; });
 </script>
 </UyeCerceve>

@@ -1,12 +1,13 @@
 ---
 import UyeCerceve from '../components/UyeCerceve.astro';
 ---
-<UyeCerceve baslik="Yeni şifre belirleyin" aciklama="Bu bağlantı bir kez ve 24 saat içinde kullanılabilir.">
+<UyeCerceve baslik="Yeni şifre belirleyin" aciklama="Bağlantı bir kez ve sınırlı süre kullanılabilir.">
 <form class="uye-kart" data-uye-form novalidate>
 <label class="uye-alan">Yeni şifre<input name="sifre" type="password" autocomplete="new-password" minlength="10" required><small>En az 10 karakter; en az bir harf ve bir rakam.</small></label>
 <label class="uye-alan">Yeni şifre (tekrar)<input name="tekrar" type="password" autocomplete="new-password" required></label>
 <p data-form-durum class="uye-durum" role="status" aria-live="polite" hidden></p>
 <button type="submit" class="uye-dugme">Şifreyi kaydet</button>
+<p class="uye-alt" style="margin: 0">Bağlantının süresi mi doldu? <a href="/sifremi-unuttum">Yeni bağlantı isteyin</a></p>
 </form>
 <script>
   import { formBagla, durumYaz } from '../scripts/uye-sayfa.js';

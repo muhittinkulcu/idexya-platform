@@ -1,0 +1,21 @@
+---
+import UyeCerceve from '../components/UyeCerceve.astro';
+---
+<UyeCerceve baslik="Şifremi unuttum" aciklama="Üye olduğunuz e-posta adresini yazın; yeni şifre belirlemeniz için bağlantı gönderelim.">
+<form class="uye-kart" data-uye-form novalidate>
+<label class="uye-alan">E-posta<input name="eposta" type="email" autocomplete="username" required></label>
+<div data-turnstile></div>
+<p data-form-durum class="uye-durum" role="status" aria-live="polite" hidden></p>
+<button type="submit" class="uye-dugme">Bağlantı gönder</button>
+<p class="uye-alt" style="margin: 0"><a href="/giris">Giriş sayfasına dön</a></p>
+</form>
+<div class="uye-kart" data-tamam hidden role="status">
+<strong style="font-size: 20px; color: var(--head)">Gelen kutunuza bakın</strong>
+<p style="margin: 0; color: var(--tx2)">Bu adresle bir üyelik varsa yenileme bağlantısı birkaç dakika içinde gelir. Bağlantı 1 saat geçerlidir. Gelmezse istenmeyen klasörüne bakın ya da <a href="mailto:info@idexya.com">info@idexya.com</a> adresine yazın.</p>
+</div>
+<script>
+  import { formBagla } from '../scripts/uye-sayfa.js';
+  const form = document.querySelector('[data-uye-form]');
+  formBagla(form, 'sifre-unuttum', (v) => (!v.eposta.trim() ? 'E-posta adresinizi yazın.' : null), () => { form.hidden = true; document.querySelector('[data-tamam]').hidden = false; });
+</script>
+</UyeCerceve>

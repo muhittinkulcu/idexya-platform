@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const KOK = 'dist';
-const HARIC = /^\/(yonetim|kabuk|api|uye|hesabim|giris|sifre-yenile|404)/;
+const HARIC = /^\/(yonetim|kabuk|api|uye|hesabim|giris|sifre-yenile|sifremi-unuttum|eposta-dogrula|404)/;
 const sayfalar = [];
 function gez(dizin) {
   for (const ad of readdirSync(dizin)) {

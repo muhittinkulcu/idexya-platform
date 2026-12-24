@@ -13,6 +13,8 @@ export const KURALLAR = [
   { ad: 'Bültenden ayrılanların onay kayıtları (3 yıl)', sql: "DELETE FROM bulten WHERE durum = 'ayrildi' AND ayrilma_zamani < ?", sure: 3 * YIL },
   { ad: 'Süresi dolmuş oturumlar', sql: 'DELETE FROM oturumlar WHERE bitis < ?', sure: 0 },
   { ad: 'Süresi dolmuş şifre yenileme bağlantıları (30 gün sonra)', sql: 'DELETE FROM sifre_yenileme WHERE bitis < ?', sure: 30 * 86400000 },
+  { ad: 'Süresi dolmuş e-posta doğrulama bağlantıları (30 gün sonra)', sql: 'DELETE FROM uye_dogrulama WHERE bitis < ?', sure: 30 * 86400000 },
+  { ad: 'Üyelik e-postası sayımları (2 gün)', sql: 'DELETE FROM uye_eposta WHERE zaman < ?', sure: 2 * 86400000 },
   // Kişisel veri içermeyen ölçüm verisi (worker/olcum.js); gun sütunu YYYY-MM-DD, ISO zamanla karşılaştırılır.
   { ad: 'Çerezsiz ziyaret sayaçları (2 yıl)', sql: 'DELETE FROM ziyaret_gunluk WHERE gun < ?', sure: 2 * YIL },
   // Reklam tıklama kimlikleri (worker/donusum.js): en çok 1 yıl; talebi silinenler hemen.

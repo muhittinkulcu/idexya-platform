@@ -8,6 +8,12 @@ import UyeCerceve from '../components/UyeCerceve.astro';
 <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><strong data-ad style="font-size: 20px; color: var(--head)"></strong><span data-eposta style="color: var(--tx2); overflow-wrap: anywhere"></span></div>
 <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap"><span data-durum style="padding: 4px 12px; border-radius: 999px; font-size: 14px; font-weight: 600"></span><button type="button" class="uye-dugme ikincil" data-cikis style="min-height: 44px; font-size: 15px">Çıkış yap</button></div>
 </div>
+<div data-dogrulama hidden class="uye-kart" style="background: var(--tint); border-color: transparent; box-shadow: none">
+<strong style="color: var(--tintx)">E-posta adresinizi doğrulayın</strong>
+<span data-dogrulama-metin style="color: var(--tx)"></span>
+<p data-dogrulama-durum class="uye-durum" role="status" aria-live="polite" hidden></p>
+<button type="button" class="uye-dugme" data-dogrulama-gonder style="align-self: flex-start">Doğrulama e-postası gönder</button>
+</div>
 <div data-bekliyor hidden class="uye-kart" role="status" style="background: var(--tint); border-color: transparent; box-shadow: none">
 <strong style="color: var(--tintx)">Üyelik talebiniz inceleniyor</strong>
 <span style="color: var(--tx)">Onaylandığında size açılan bölümler burada görünecek. Sorunuz varsa <a href="/tr/iletisim">bize yazın</a>.</span>
@@ -16,6 +22,18 @@ import UyeCerceve from '../components/UyeCerceve.astro';
 <h2 style="margin: 0; font-size: 22px; color: var(--head)">Size açılan bölümler</h2>
 <div data-moduller style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px"></div>
 </section>
+<details class="uye-kart" style="gap: 0">
+<summary style="cursor: pointer; font-weight: 600; color: var(--head); min-height: 32px; display: flex; align-items: center">Bilgilerim ve e-posta izni</summary>
+<form data-bilgi-form novalidate style="display: flex; flex-direction: column; gap: 14px; padding-top: 14px; max-width: 460px">
+<label class="uye-alan">Ad soyad<input name="ad" autocomplete="name" required></label>
+<label class="uye-alan">Firma<input name="firma" autocomplete="organization"></label>
+<label class="uye-alan">Telefon<input name="telefon" type="tel" autocomplete="tel"></label>
+<label class="uye-onay"><input type="checkbox" name="iys"><span>Kampanya ve duyuru e-postaları almak istiyorum. <small>(İstediğiniz an kaldırabilirsiniz.)</small></span></label>
+<p data-form-durum class="uye-durum" role="status" aria-live="polite" hidden></p>
+<button type="submit" class="uye-dugme" style="align-self: flex-start">Bilgileri kaydet</button>
+<p style="margin: 0; font-size: 14px; color: var(--tx2)">E-posta adresinizi değiştirmek ya da hesabınızı sildirmek için <a href="mailto:info@idexya.com">info@idexya.com</a> adresine yazın.</p>
+</form>
+</details>
 <details class="uye-kart" style="gap: 0">
 <summary style="cursor: pointer; font-weight: 600; color: var(--head); min-height: 32px; display: flex; align-items: center">Şifremi değiştir</summary>
 <form data-uye-form novalidate style="display: flex; flex-direction: column; gap: 14px; padding-top: 14px; max-width: 460px">
@@ -37,7 +55,12 @@ import UyeCerceve from '../components/UyeCerceve.astro';
     $('[data-yukleniyor]').hidden = true; $('[data-icerik]').hidden = false;
     $('[data-ad]').textContent = s.uye.ad; $('[data-eposta]').textContent = s.uye.eposta;
     const d = $('[data-durum]'); d.textContent = s.uye.durumAd; const r = RENK[s.uye.durum] || RENK.bekliyor; d.style.background = r[0]; d.style.color = r[1];
-    $('[data-bekliyor]').hidden = s.uye.durum !== 'bekliyor';
+    const dogrula = s.uye.dogrulamaAcik && !s.uye.dogrulandi;
+    $('[data-dogrulama]').hidden = !dogrula;
+    $('[data-dogrulama-metin]').textContent = s.uye.durum === 'bekliyor' ? 'Talebiniz, adresinizi doğruladıktan sonra onaylanabilir. Size gelen e-postadaki bağlantıyı açın; bulamazsanız yenisini isteyin.' : 'Size gelen e-postadaki bağlantıyı açın; bulamazsanız yenisini isteyin.';
+    $('[data-bekliyor]').hidden = s.uye.durum !== 'bekliyor' || dogrula;
+    const b = $('[data-bilgi-form]').elements;
+    b.ad.value = s.uye.ad; b.firma.value = s.uye.firma || ''; b.telefon.value = s.uye.telefon || ''; b.iys.checked = s.uye.iys;
     const kap = $('[data-moduller]');
     if (!s.moduller.length) {
       const p = document.createElement('p'); p.style.cssText = 'margin: 0; color: var(--tx2); grid-column: 1 / -1';
@@ -55,6 +78,16 @@ import UyeCerceve from '../components/UyeCerceve.astro';
     });
   })();
   $('[data-cikis]').addEventListener('click', async () => { try { await uyeIstek('cikis', {}); } catch (e) {} location.href = '/'; });
+  $('[data-dogrulama-gonder]').addEventListener('click', async (o) => {
+    const d = o.currentTarget, p = $('[data-dogrulama-durum]');
+    d.disabled = true;
+    let metin = 'E-posta gönderildi. Bağlantı 24 saat geçerlidir; gelmezse istenmeyen klasörüne bakın.', iyi = true;
+    try { const r = await uyeIstek('dogrulama-gonder', {}); if (r.zaten) { location.reload(); return; } } catch (h) { metin = h.message; iyi = false; }
+    p.hidden = false; p.textContent = metin; p.style.background = iyi ? 'var(--okb)' : 'var(--errb)'; p.style.color = iyi ? 'var(--ok)' : 'var(--err)';
+    d.disabled = false;
+  });
+  const bf = $('[data-bilgi-form]');
+  formBagla(bf, 'bilgi-guncelle', (v) => (!v.ad.trim() ? 'Adınızı ve soyadınızı yazın.' : null), (s, v) => { $('[data-ad]').textContent = v.ad.trim(); durumYaz(bf, s.degisen ? 'Bilgileriniz kaydedildi.' : 'Değişiklik yok.', 'ok'); });
   const f = document.querySelector('[data-uye-form]');
   formBagla(f, 'sifre-degistir', (v) => (!v.eski || !v.yeni ? 'İki alanı da doldurun.' : null), () => { f.reset(); durumYaz(f, 'Şifreniz değişti.', 'ok'); });
 </script>
