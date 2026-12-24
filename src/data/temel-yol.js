@@ -10,6 +10,10 @@ export const onekGecerli = (t) => typeof t === 'string' && ONEK_DESEN.test(t);
 // Önek eklenmeyen kök yollar: Cloudflare Access'in kendi uçları (çıkış /cdn-cgi/access/logout) alan kökünde kalır.
 const DOKUNMA = /^\/cdn-cgi(\/|$)/;
 
+// os.idexya.com'daki ürünlerin önekleri (ortak kabuk OS_ONEKLERI ile aynı; testle eşit tutulur). Büyük menü öteki ürünlere
+// /marketing/… ve /creative/… diye bağlanır; bunlar panelin sayfası değildir, önek almaz.
+export const OS_URUNLERI = ['/marketing', '/website', '/creative'];
+
 // Yol zaten önekli mi? "/website", "/website/…", "/website?…", "/website#…"
 export function onekli(u, temel) {
   if (!onekGecerli(temel) || typeof u !== 'string') return false;
@@ -21,7 +25,7 @@ export function onekli(u, temel) {
 export function yolEkle(u, temel) {
   if (!onekGecerli(temel) || typeof u !== 'string') return u;
   if (!u.startsWith('/') || u.startsWith('//') || u.startsWith('/\\')) return u;
-  if (DOKUNMA.test(u) || onekli(u, temel)) return u;
+  if (DOKUNMA.test(u) || onekli(u, temel) || OS_URUNLERI.some((p) => onekli(u, p))) return u;
   return temel + u;
 }
 

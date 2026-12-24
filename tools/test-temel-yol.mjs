@@ -3,7 +3,8 @@
 // HTMLRewriter Node'da yok: HTML çıktısı tools/test-temel-yol-sunucu.mjs ile yerel `wrangler dev` üzerinde denetlenir.
 import { readFileSync } from 'fs';
 import { generateKeyPair, exportJWK, SignJWT, createLocalJWKSet } from 'jose';
-import { onekGecerli, yolEkle, yolCikar, srcsetEkle, cssEkle, konumEkle, onekli, siteAdresi } from '../src/data/temel-yol.js';
+import { onekGecerli, yolEkle, yolCikar, srcsetEkle, cssEkle, konumEkle, onekli, siteAdresi, OS_URUNLERI } from '../src/data/temel-yol.js';
+import { osAdresi, OS_ONEKLERI } from '../src/idexya-kabuk/kabuk-cekirdek.js';
 import { temelAyar, osAlaniMi, istekAyir, cerezOnekle, yanitOnekle, osYoluIzinli, kapiDenetle, sabitSureliEsit, siteKoku } from '../worker/temel-yol.js';
 import { audListesi, jetonDogrula, kaynakIzinli, yerelGiris } from '../worker/erisim.js';
 import { onyuklemeKurallari, onyuklemeBasligi, ONYUKLEME_YOL } from '../worker/onyukleme.js';
@@ -21,6 +22,15 @@ kontrol('kök adres /website/', yolEkle('/', T) === '/website/');
 kontrol('çift önek yok: /website/leads', yolEkle('/website/leads', T) === '/website/leads');
 kontrol('çift önek yok: /website, /website?x, /website#y', ['/website', '/website?x=1', '/website#y'].every((u) => yolEkle(u, T) === u));
 kontrol('benzer ad öneklenir (/websites)', yolEkle('/websites', T) === '/website/websites');
+// Büyük menüdeki öteki ürünler: ortak kabuk os alanında https://marketing.idexya.com/x adresini /marketing/x yapar (osAdresi).
+for (const u of ['/marketing', '/marketing/clients', '/marketing?x=1', '/creative/studio#y'])
+  kontrol(`öteki ürün öneksiz kalır: ${u}`, yolEkle(u, T) === u);
+kontrol('benzer ad panelindir (/marketing-x, /creatives)', yolEkle('/marketing-x', T) === '/website/marketing-x' && yolEkle('/creatives', T) === '/website/creatives');
+kontrol('öteki ürün listesi ortak kabukla aynı', JSON.stringify([...OS_URUNLERI].sort()) === JSON.stringify(Object.values(OS_ONEKLERI).sort()));
+const menuAdresleri = new Set();
+(function gez(x) { if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) { if (k === 'url' && typeof v === 'string') menuAdresleri.add(v); else gez(v); } })(JSON.parse(readFileSync(new URL('../src/idexya-kabuk/katmanlar.json', import.meta.url), 'utf8')));
+const menuBozuk = [...menuAdresleri].map((u) => osAdresi(u, 'os.idexya.com')).filter((u) => yolEkle(u, T) !== u);
+kontrol(`menüdeki ${menuAdresleri.size} adresin hiçbiri değişmez`, menuAdresleri.size > 100 && menuBozuk.length === 0);
 kontrol('Access çıkışı öneksiz kalır', yolEkle('/cdn-cgi/access/logout', T) === '/cdn-cgi/access/logout');
 for (const u of ['https://idexya.com/', '//cdn.ornek.com/x.js', 'x.js', '?id=1', '#bolum', 'data:image/png;base64,AA', 'javascript:void 0', 'mailto:a@b.c', '/\\evil.com'])
   kontrol(`dokunulmaz: ${u}`, yolEkle(u, T) === u);
