@@ -2,7 +2,7 @@
 // Önbelleğe giren: derlenmiş JS/CSS (/_astro/), yazı tipleri (/fonts/), panel simgeleri. Bunlar müşteri verisi içermez.
 // Önbelleğe GİRMEYEN: sayfalar (gezinme istekleri), /api/* ve diğer her şey; bunlar her zaman ağdan gelir, böylece
 // Cloudflare Access oturumu yoksa giriş ekranı çıkar ve veri görünmez. Yönlendirilen ya da başarısız yanıt saklanmaz.
-const SURUM = 'panel-kabuk-v1';
+const SURUM = 'panel-kabuk-v2';
 const VARLIK = /^\/(_astro\/|fonts\/|favicon-panel|panel-ikon-)/;
 
 self.addEventListener('install', () => self.skipWaiting());

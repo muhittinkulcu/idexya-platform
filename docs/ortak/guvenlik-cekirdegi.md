@@ -19,7 +19,13 @@ değiştirir. Hiçbir ajan ya da rutin bunu değiştirmez, değiştirmeyi önerm
 
 `info@idexya.com` dışındaki herkese giden her e-posta, bildirim ve mesaj onay kuyruğuna düşer; süper
 admin tek tek "Gönder" der. **Kuyruğa yazılamazsa gönderilmez.** Sohbet asistanı yalnız taslak yazar,
-gönderen insandır. Tek otomatik gönderim istisnası: IDOS'ta 08.00 özeti → `info@idexya.com`.
+gönderen insandır. Otomatik gönderim istisnaları yalnız şunlardır:
+
+- IDOS'ta 08.00 özeti → `info@idexya.com`.
+- Panel'de teklif bağlantısı giriş kodu (Muhittin onayı, 23 Aralık 2026): müşteri isteyince, yalnız
+  müşteri kartında kayıtlı e-postaya, yalnız 6 haneli tek kullanımlık kod gider; teklif içeriği ya da
+  bağlantı yazılmaz. Kod 10 dakika geçerlidir; teklif başına 15 dakikada en çok 3, günde en çok 10 kod
+  gönderilir. Gönderim `TEKLIF_KOD_ENABLED` anahtarına bağlıdır, varsayılanı kapalıdır.
 
 ## 3. Ön yüz canlı hesaba yazmaz
 

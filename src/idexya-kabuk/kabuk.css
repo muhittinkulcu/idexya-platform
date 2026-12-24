@@ -44,7 +44,8 @@ html[data-tema=koyu]{--ik-rozet-z:rgba(240,122,35,.18);--ik-rozet-y:#F7A866;--ik
 .ik-ust.ik-sabit{position:sticky}
 .ik-ust :is(.ik-logo,.ik-ikon,.ik-profil):focus-visible{outline-color:var(--ik-cu-odak)}
 .ik-logo{display:flex;align-items:center;gap:10px;padding-right:4px}
-.ik-logo-x{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:var(--ik-yaricap);background:#F07A23;color:#FFFFFF;box-shadow:0 0 0 1px var(--ik-cu-rozetkenar)}
+.ik-logo-x{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:var(--ik-yaricap);color:#111111}.ik-logo-x path{fill:currentColor}
+html[data-tema=koyu] .ik-logo-x{background:#FFFFFF}
 .ik-logo-ad{font-weight:var(--w-vurgu);letter-spacing:.02em}
 /* Ürün yuvası (aktif müşteri, tarih aralığı): ürün doldurur; boşsa yer kaplamaz. */
 .ik-ust-yuva{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}.ik-ust-yuva:empty{display:none}
@@ -211,7 +212,8 @@ html[data-tema=koyu]{--ik-rozet-z:rgba(240,122,35,.18);--ik-rozet-y:#F7A866;--ik
 .ik-baslik-metin :is(h1,h2){font-size:20px;line-height:1.15;font-weight:var(--w-vurgu)}
 .ik-baslik-metin p{font-size:13px;line-height:1.3;color:var(--ik-ikincil)}
 .ik-baslik-eylem{display:flex;align-items:center;gap:6px;min-width:0}
-@media(max-width:600px){.ik-baslik-eylem{max-width:70%;flex-wrap:wrap;justify-content:flex-end}}
+/* Telefonda başlık ezilmez: sığmayan eylemler alt satıra iner; ürün adı gizlenir, üst simgeler logoyla aynı satırda kalır (16 Ara 2026). */
+@media(max-width:600px){.ik-baslik-bandi{flex-wrap:wrap}.ik-baslik-kimlik{flex:1 0 auto;max-width:100%}.ik-baslik-eylem{flex-wrap:wrap}.ik-ust .ik-logo-ad{display:none}}
 .ik-secim-durum{display:flex;gap:2px;overflow-x:auto;padding:3px;border-radius:var(--ik-yaricap);background:var(--ik-gomuk)}
 .ik-secim-durum button{display:flex;align-items:center;justify-content:center;flex:1;gap:3px;white-space:nowrap;border-radius:var(--ik-yaricap-kucuk);padding:4px;font-size:11px}
 .ik-secim-durum button[aria-pressed=true]{background:var(--ik-yuzey);box-shadow:var(--ik-golge)}

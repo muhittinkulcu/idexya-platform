@@ -51,13 +51,15 @@ export function h(tag, a, ...c) {
   return e;
 }
 const NS = 'http://www.w3.org/2000/svg';
-function svg(yollar, boy = 16, kalin = 1.8, sinif) {
+function svg(yollar, boy = 16, kalin = 1.8, sinif, kutu = 24) {
   const s = D.createElementNS(NS, 'svg');
-  Object.entries({ width: boy, height: boy, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': kalin, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }).forEach((x) => s.setAttribute(x[0], x[1]));
+  Object.entries({ width: boy, height: boy, viewBox: `0 0 ${kutu} ${kutu}`, fill: 'none', stroke: 'currentColor', 'stroke-width': kalin, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }).forEach((x) => s.setAttribute(x[0], x[1]));
   if (sinif) s.setAttribute('class', sinif);
   yollar.forEach((d) => { const p = D.createElementNS(NS, 'path'); p.setAttribute('d', d); s.append(p); });
   return s;
 }
+// Idexya X'i (idexya.com logosundaki X; koordinatlar 1/4 ölçekte tam sayı, bütçe için). IDOS'ta her yerde siyah (Muhittin, 24 Ara 2026).
+const X_LOGO = 'M201 235c-4 0-8-1-10-1c-2-1-2-1-5-4c-6-6-19-22-44-51c-9-11-17-21-17-21c-1 0-33 38-54 64l-11 13l-19 0c-10 0-20 0-21 0c-4 0-6-1-7-2c-3-3-5-10-3-13c1-1 8-9 50-60c23-26 42-49 59-69c7-9 25-30 40-46l26-31l11 0c24 0 31 1 35 3c2 2 5 5 6 7l1 1l-1 1c-2 4-19 25-33 41c-10 12-39 46-44 52c-2 3-2 3-2 4c0 0 9 10 16 19c10 11 26 31 30 35c16 19 34 41 36 46c1 1 1 2 0 4c-1 2-4 6-6 6c-1 1-4 2-8 2c-3 0-21 1-25 0zM52 72c-21-24-25-29-29-35c-8-12-9-17-3-20c2-1 6-2 10-2c4 0 36 0 36 0c0 1 14 17 29 34c17 19 21 24 23 28c0 2 1 2 1 4c0 2 0 2-1 4c-2 2-3 4-5 5c-3 1-5 1-25 1l-20 0l-16-19z';
 const SAG = ['M9 6l6 6-6 6'];
 const I = {
   x: ['M5 5l14 14M19 5L5 19'], ara: ['M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z', 'M20 20l-3.5-3.5'],
@@ -157,7 +159,7 @@ class IdexyaKabuk extends HTMLElement {
     this.ust = h('header', { class: 'ik-ust' },
       this.menuDugme,
       h('a', { class: 'ik-logo', href: kok ? kok.url : '/', 'data-ik-git': '', 'aria-label': 'IDOS ana ekranı' },
-        h('span', { class: 'ik-logo-x' }, svg(I.x, 22, 3)), h('span', { class: 'ik-logo-ad' }, 'IDOS')),
+        h('span', { class: 'ik-logo-x' }, svg([X_LOGO], 22, 0, '', 250)), h('span', { class: 'ik-logo-ad' }, 'IDOS')),
       this.yuva,
       h('div', { class: 'ik-ara-kap' }, h('div', { class: 'ik-ara-alan' },
         h('label', { class: 'ik-ara' }, svg(I.ara, 15, 2), this.giris, h('kbd', { class: 'ik-masa' }, /Mac|iP/.test(navigator.platform) ? '⌘K' : 'Ctrl K')),
@@ -235,7 +237,7 @@ class IdexyaKabuk extends HTMLElement {
 
   tus(e) {
     if (e.key !== 'Escape') return;
-    if (this.ucanGrup != null) { const b = this.rayDugmeleri && this.rayDugmeleri[this.ucanGrup]; this.ucanKapat(); if (b) { this._sessiz = 1; b.focus(); this._sessiz = 0; } }
+    if (this.ucanGrup != null) { const b = this._sekmeD || this.rayDugmeleri && this.rayDugmeleri[this.ucanGrup]; this.ucanKapat(); if (b) { this._sessiz = 1; b.focus(); this._sessiz = 0; } }
     else if (this.acik) this.kapat(this.acik !== 'arama');
     else if (this.cekmeceAcik) { this.cekmece(false); this.menuDugme.focus(); }
     else return;
@@ -505,6 +507,7 @@ class IdexyaKabuk extends HTMLElement {
 
   sekmeAyril() {
     if (!this.sekmePanel.contains(D.activeElement)) this.sekmeBekle = setTimeout(() => this.sekmePanelKapat(), 130);
+    this.ucanBirak();
   }
 
   sekmeCiz() {
@@ -545,7 +548,7 @@ class IdexyaKabuk extends HTMLElement {
     const ciz = (g, dugme, yeni = false) => {
       this.sekmePanelKapat();
       // Büyük panel açıksa kapanır; iki açılır pencere üst üste binmez.
-      if (this.ucan && !this.ucan.hidden) this.ucanKapat?.();
+      this.ucanKapat();
       this.sekmeAcik = dugme;
       dugme.setAttribute('aria-expanded', true);
       const p = this.sekmePanel;
@@ -582,11 +585,13 @@ class IdexyaKabuk extends HTMLElement {
       sonra(() => this.sekmeKonum());
     };
     this.sekmePanelKapat();
+    // Düğmeler yenilenince eskisinin "fare ayrıldı" olayı gelmez; ondan açılan büyük panel açık kalmasın (16 Ara 2026).
+    if (this._sekmeD) this.ucanKapat();
     this.sekmeNav.replaceChildren(...Array.from(gruplar.values(), (g) => {
       const d = h('button', { type: 'button', class: 'ik-sekme-grup', 'data-grup': g.anahtar, title: g.ad, 'aria-label': `${g.ad}: ${g.sayfalar.length} açık sayfa`,
         css: g.ton ? { '--t': g.ton } : null, 'aria-controls': 'ik-sekme-panel', 'aria-expanded': 'false',
         'data-etkin': g.sayfalar.some((s) => s.url === u),
-        onpointerenter: (e) => { if (e.pointerType === 'mouse') { clearTimeout(this.sekmeBekle); if (this.a.katmanlar.some((x) => x.anahtar === (g.anahtar === 'ana' ? this.ana?.anahtar : g.anahtar))) { this.sekmePanelKapat(); sonra(() => this.sekmeUcan(g, d)); } else if (this.sekmeAcik !== d) ciz(g, d); } },
+        onpointerenter: (e) => { if (e.pointerType === 'mouse') { clearTimeout(this.sekmeBekle); if (!TEL.matches && this.a.katmanlar.some((x) => x.anahtar === (g.anahtar === 'ana' ? this.ana?.anahtar : g.anahtar))) { this.sekmePanelKapat(); clearTimeout(this._ucanZ); clearTimeout(this._acZ); this._acZ = setTimeout(() => { this._istek = d; sonra(() => this._istek === d && this.sekmeUcan(g, d)); }, 90); } else if (this.sekmeAcik !== d) ciz(g, d); } },
         onpointerleave: (e) => { if (e.pointerType === 'mouse') this.sekmeAyril(); },
         onclick: (e) => {
           if (this.sekmeAcik === d && e.pointerType && e.pointerType !== 'mouse') this.sekmePanelKapat();
@@ -703,12 +708,14 @@ class IdexyaKabuk extends HTMLElement {
   // değişikliği (idx-musteri, storage olayı) kendiliğinden; aynı sekmede ürün çağırır.
   onizlemeSifirla() { this.oz.clear(); this._oz++; if (this._onzX && this.ucanGrup != null) this.onzCiz(this._onzX); }
   ucanOdak() { const l = this.ucan && this.ucan.querySelector('a'); if (l) l.focus(); }
-  ucanBirak() { clearTimeout(this._acZ); clearTimeout(this._ucanZ); this._ucanZ = setTimeout(() => { if (!this.ucan || !this.ucan.contains(D.activeElement)) this.ucanKapat(); }, 260); }
+  // Yalnız klavye odağı paneli açık tutar; içine fareyle tıklanan panel de fare ayrılınca kapanır.
+  ucanBirak() { clearTimeout(this._acZ); clearTimeout(this._ucanZ); this._istek = null; this._ucanZ = setTimeout(() => { if (!this.ucan?.querySelector(':focus-visible')) this.ucanKapat(); }, 260); }
   ucanKapat() {
     clearTimeout(this._ucanZ); clearTimeout(this._acZ); clearTimeout(this._onzZ); clearTimeout(this._gZ); this._istek = null;
     if (this.ucan) { this.ucan.hidden = true; this.ucan.classList.remove('ik-ucan-sekme'); }
     (this.rayDugmeleri || []).forEach((x) => x.setAttribute('aria-expanded', 'false'));
-    this.ucanGrup = null;
+    this._sekmeD?.setAttribute('aria-expanded', 'false');
+    this.ucanGrup = this._sekmeD = null;
   }
 
   cekmece(v) {
@@ -753,6 +760,11 @@ class IdexyaKabuk extends HTMLElement {
 addEventListener('scroll', () => D.querySelectorAll('idexya-kabuk').forEach((k) => k.sekmeKaydir?.()), { passive: true });
 D.addEventListener('pointerdown', (e) => D.querySelectorAll('idexya-kabuk').forEach((k) => {
   if (k.sekmeAcik && !k.sekmeSatir.contains(e.target)) k.sekmePanelKapat();
+  if (k.ucanGrup != null && !k.yan.contains(e.target) && !k.sekmeSatir.contains(e.target)) k.ucanKapat();
+}));
+// Fareyle açılan büyük panelde odak sayfadadır; Esc orada da kapatır.
+D.addEventListener('keydown', (e) => D.querySelectorAll('idexya-kabuk').forEach((k) => {
+  if (k.ucanGrup != null && !k.contains(e.target)) k.tus(e);
 }));
 
 if (!customElements.get('idexya-kabuk')) customElements.define('idexya-kabuk', IdexyaKabuk);

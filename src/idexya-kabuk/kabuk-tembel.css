@@ -24,8 +24,8 @@
 .ik-ucan-modul{display:flex;align-items:center;gap:10px;min-height:38px;padding:7px 10px;margin-left:-10px;box-sizing:border-box;border-radius:var(--ik-yaricap);font-weight:var(--w-orta);transition:background .2s}
 .ik-ucan-sayfalar{display:flex;flex-direction:column;margin-bottom:4px;border-left:2px solid var(--ik-cizgi)}
 .ik-ucan-sayfa{display:flex;align-items:center;gap:8px;margin-left:-2px;padding:6px 10px 6px 12px;border-left:2px solid transparent;color:var(--ik-ikincil);font-size:13px;line-height:1.5;transition:background .2s,color .2s}
-.ik-ucan-modul:is(:hover,:focus-visible,.ik-sec,[aria-current=page]){background:var(--tz);color:var(--ty)}
-.ik-ucan-sayfa:is(:hover,:focus-visible,.ik-sec,[aria-current=page]){border-left-color:var(--t,var(--ik-vurgu));background:var(--tz);color:var(--ty)}
+.ik-ucan-modul:is(:hover,:focus-visible,.ik-onde,[aria-current=page]){background:var(--tz);color:var(--ty)}
+.ik-ucan-sayfa:is(:hover,:focus-visible,.ik-onde,[aria-current=page]){border-left-color:var(--t,var(--ik-vurgu));background:var(--tz);color:var(--ty)}
 :is(.ik-ucan-modul,.ik-ucan-sayfa)[aria-current=page]{font-weight:var(--w-vurgu)}
 /* Önizleme kartı (9. tur; F2): pencerenin sağında. Dar ekranda yoktur. */
 .ik-onz>*{flex:none}.ik-onz{flex:0 0 336px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:0 20px 20px;overflow-y:auto;background:var(--ik-gomuk);border-left:1px solid var(--ik-cizgi)}
@@ -46,10 +46,6 @@
 .ik-onz-bekle{display:grid;gap:10px}.ik-onz-bekle i{height:64px;border-radius:var(--ik-yaricap);background:var(--tz);animation:ik-nabiz 1.4s ease-in-out infinite}.ik-onz-bekle i:first-child{height:132px}
 .ik-onz-eylem{position:sticky;bottom:-20px;display:flex;flex-wrap:wrap;gap:8px;margin:auto -20px -20px;padding:12px 20px 20px;background:var(--ik-gomuk)}.ik-onz-eylem .ik-dugme{padding:0 14px;font-weight:var(--w-orta)}.ik-onz-eylem .ik-dugme:disabled{opacity:.6;cursor:default}
 @media (max-width:1179px){.ik-onz{display:none}}
-/* Seçili satır (.ik-sec) Ayarlar'daki seçim kutusunun sınıfıyla aynı ada sahip; kabuk.css'te o kural mega menüden sonra geldiği
-   için onaylı görünüşte seçili satır onun kutusunu (3 px iç boşluk, esnek dizilim) alır. Ayrı dosyada sıra değişmesin diye aynı
-   ağırlıkla (0,1,0) burada da sonda yazılır; zemin rengi yukarıdaki daha ağır kurallardan gelir. */
-:where(.ik-ucan) .ik-sec{display:flex;gap:3px;padding:3px;border-radius:var(--ik-yaricap);background:var(--ik-gomuk)}
 @media (max-width:860px){
   /* Telefonda mega menü tam ekran; sütunlar alt alta. */
   .ik-ucan{inset:0;width:auto;height:auto;z-index:55;border-radius:0}
