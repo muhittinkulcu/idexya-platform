@@ -81,7 +81,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
     const eposta = el('input', { type: 'email', name: 'eposta', required: true, autocomplete: 'off', maxlength: '160' });
     const musteri = el('select', { name: 'musteri_id' }, musteriSecenek(musteriler, prm('musteri'), 'Müşteriye bağlama (isteğe bağlı)'));
     const sonuc = el('div', { hidden: true });
-    const gonderKutu = el('input', { type: 'checkbox', checked: v.epostaAcik });
+    const gonderKutu = el('input', { type: 'checkbox' });
     const form = el('form', { class: 'kart', 'aria-label': 'Yeni davet', style: 'padding: 16px; display: flex; flex-direction: column; gap: 12px', onsubmit: async (o) => {
       o.preventDefault();
       const d = o.currentTarget.querySelector('button[type=submit]');

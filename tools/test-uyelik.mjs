@@ -45,13 +45,13 @@ async function kur(acik) {
   const env = { DB: db, ASSETS, YEREL_GIRIS: 'evet', ...(acik ? { UYE_EPOSTA_ENABLED: 'true' } : {}), EPOSTA: { async send(m) { if (durum.bozuk) throw new Error('gönderim kapalı'); giden.push(m); return { messageId: 'x' }; } } };
   const ctx = { waitUntil: (p) => bekleyen.push(p) };
   let ip = 0; // her istek ayrı adresten: saatlik kayıt sınırı (5) bu testin konusu değil
-  const cagir = async (yol, govde, cerez, kok = B) => {
-    const r = await worker.fetch(new Request(kok + yol, govde === undefined ? { headers: cerez ? { cookie: cerez } : {} } : { method: 'POST', headers: { 'cf-connecting-ip': '10.0.0.' + ++ip, origin: kok, 'content-type': 'application/json', ...(cerez ? { cookie: cerez } : {}) }, body: JSON.stringify(govde) }), env, ctx);
+  const cagir = async (yol, govde, cerez, kok = B, adr = null) => {
+    const r = await worker.fetch(new Request(kok + yol, govde === undefined ? { headers: cerez ? { cookie: cerez } : {} } : { method: 'POST', headers: { 'cf-connecting-ip': adr || '10.0.0.' + ++ip, origin: kok, 'content-type': 'application/json', ...(cerez ? { cookie: cerez } : {}) }, body: JSON.stringify(govde) }), env, ctx);
     await Promise.all(bekleyen.splice(0));
     const c = /__Host-idx_oturum=([\w-]+)/.exec(r.headers.get('set-cookie') || '');
     return { d: r.status, cerez: c ? '__Host-idx_oturum=' + c[1] : null, ...(await r.json()) };
   };
-  const uye = (yol, g, c) => cagir('/api/uye/' + yol, g, c);
+  const uye = (yol, g, c, adr) => cagir('/api/uye/' + yol, g, c, B, adr);
   const yon = (yol, g, kok) => cagir('/api/yonetim/' + yol, g, null, kok);
   const satir = (e) => db.ham.prepare('SELECT * FROM uyeler WHERE eposta = ?').get(e);
   const jeton = (m) => /#([\w-]{30,})/.exec(m.text)[1];
@@ -168,12 +168,62 @@ o.giden.length = 0;
 r = await o.yon('portal/davetler', { eposta: 'davetli@ornek.com', gonder: true });
 m = o.giden[0];
 k('davet e-postayla gider, bağlantı ekrana dönmez', r.gonderildi === true && !r.adres && m.to === 'davetli@ornek.com');
-r = await o.uye('kayit', talep('davetli@ornek.com', { davet: /davet=([\w-]+)/.exec(m.text)[1] }));
+r = await o.uye('kayit', talep('davetli@ornek.com', { davet: /#davet=([\w-]+)/.exec(m.text)[1] }));
 k('e-postayla davet edilen onaylı ve doğrulanmış açılır', r.onayli && !!o.satir('davetli@ornek.com').eposta_dogrulandi);
 r = await o.yon('portal/davetler', { eposta: 'elle@ornek.com' }, 'http://panel.localhost');
-k('elle iletilen davet bağlantısı site adresindedir', /^http:\/\/localhost\/uye-ol\/\?davet=/.test(r.adres));
-await o.uye('kayit', talep('elle@ornek.com', { davet: /davet=([\w-]+)/.exec(r.adres)[1] }));
+k('elle iletilen davet bağlantısı site adresindedir', /^http:\/\/localhost\/uye-ol\/#davet=/.test(r.adres));
+await o.uye('kayit', talep('elle@ornek.com', { davet: /#davet=([\w-]+)/.exec(r.adres)[1] }));
 k('elle iletilen davette adres ayrıca doğrulanır', !o.satir('elle@ornek.com').eposta_dogrulandi && o.giden.at(-1).to === 'elle@ornek.com');
+
+// --- Güvenlik incelemesi (24 Ara 2026): sınırlar, yarışlar, yedek ---
+{
+  const { readFileSync } = await import('node:fs');
+  const say = (l, d) => l.filter((x) => x.d === d).length;
+  const coklu = (n, f) => Promise.all(Array.from({ length: n }, (_, i) => f(i)));
+  o.db.ham.exec('DELETE FROM uye_eposta; DELETE FROM giris_denemeleri'); o.giden.length = 0;
+  let l = await coklu(20, (i) => o.uye('kayit', talep(`es${i}@ornek.com`), null, '203.0.113.9'));
+  k('aynı adresten eşzamanlı 20 kayıtta yalnız 5’i geçer', say(l, 200) === 5 && say(l, 429) === 15 && o.giden.filter((x) => x.to.startsWith('es')).length === 5);
+  l = []; for (let i = 0; i < 8; i++) l.push(await o.uye('kayit', talep(`v6${i}@ornek.com`), null, `2001:db8:1:2::${i + 1}`));
+  k('aynı IPv6 ağı (/64) tek adres sayılır', say(l, 200) === 5);
+  k('başka IPv6 ağı etkilenmez', (await o.uye('kayit', talep('v6b@ornek.com'), null, '2001:db8:1:3::1')).ok);
+  l = await coklu(12, () => o.uye('kayit', talep('ayni-anda@ornek.com')));
+  k('aynı yeni adrese eşzamanlı kayıtta yanıt hep aynı, tek üye oluşur', say(l, 200) === 12 && o.db.ham.prepare("SELECT COUNT(*) AS n FROM uyeler WHERE eposta = 'ayni-anda@ornek.com'").get().n === 1);
+
+  // Yarış: giriş eski şifreyi doğrularken şifre değişirse oturum açılmaz.
+  const gercek = o.db.prepare; let degisti = false;
+  o.db.prepare = (sql) => { if (!degisti && /INTO oturumlar/.test(sql)) { degisti = true; o.db.ham.prepare("UPDATE uyeler SET sifre_ozet = 'yeni' WHERE id = ?").run(yid); } return gercek(sql); };
+  const eskiOzet = o.satir('yeni@ornek.com').sifre_ozet;
+  r = await o.uye('giris', { eposta: 'yeni@ornek.com', sifre: S }); o.db.prepare = gercek;
+  k('şifre değişirken eski şifreyle oturum açılamaz', degisti && r.d === 401 && !r.cerez);
+  o.db.ham.prepare('UPDATE uyeler SET sifre_ozet = ? WHERE id = ?').run(eskiOzet, yid);
+  l = []; for (let i = 0; i < 22; i++) l.push(await o.uye('giris', { eposta: 'yeni@ornek.com', sifre: S }, null, '203.0.113.20'));
+  k('başarılı giriş de sınırlıdır', say(l, 200) === 20 && l.at(-1).d === 429);
+
+  // Şifre kotası: dışarıdan tüketilen kota yöneticiyi, kararı ve doğrulamayı durdurmaz.
+  o.db.ham.exec('DELETE FROM uye_eposta');
+  l = []; for (let i = 0; i < 6; i++) l.push(await o.uye('sifre-unuttum', { eposta: KISI }, null, '203.0.113.30'));
+  k('aynı yerden aynı adrese günde en çok 4 istek', say(l, 200) === 4 && l.at(-1).d === 429);
+  const yok = []; for (let i = 0; i < 6; i++) yok.push(await o.uye('sifre-unuttum', { eposta: 'hic-yok@ornek.com' }, null, '203.0.113.31'));
+  k('kayıtsız adreste sınır yanıtı da aynı', yok.map((x) => x.d).join() === l.map((x) => x.d).join());
+  k('dışarıdan dolan kota yöneticinin gönderimini durdurmaz', (await o.yon(`uyeler/${id}/sifre-eposta`, {})).ok && (await o.yon(`uyeler/${id}/durum`, { durum: 'askida', haber: true })).haber === 'gonderildi');
+  await o.yon(`uyeler/${id}/durum`, { durum: 'onayli' });
+  const ek = o.db.ham.prepare("INSERT INTO uye_eposta (id, uye_id, tur, zaman) VALUES (?, ?, 'dogrulama', ?)");
+  for (let i = 0; i < 60; i++) ek.run('g' + i, 'x' + i, new Date().toISOString());
+  n = o.giden.length;
+  await o.uye('kayit', talep('tavan1@ornek.com')); await o.uye('kayit', talep('tavan2@ornek.com'));
+  k('genel tavan dolunca üyeye gitmez, ekip bir kez uyarılır', !o.giden.slice(n).some((x) => x.to.startsWith('tavan')) && o.giden.slice(n).filter((x) => x.to === 'ekip@idexya.test').length === 1);
+
+  // Başkası üyenin şifre değiştirmesini kilitleyemez; bilgi güncelleme sınırlıdır.
+  for (let i = 0; i < 6; i++) await o.uye('giris', { eposta: 'sifre:' + KISI, sifre: 'yanlis' });
+  const c2 = (await o.uye('giris', { eposta: KISI, sifre: 'YeniSifre2027' })).cerez;
+  k('girişten şifre değiştirme kilitlenemez', (await o.uye('sifre-degistir', { eski: 'YeniSifre2027', yeni: 'YeniSifre2028' }, c2)).ok);
+  l = []; for (let i = 0; i < 22; i++) l.push(await o.uye('bilgi-guncelle', { ad: 'Ad ' + i }, c2));
+  k('bilgi güncelleme saatte 20 ile sınırlı', say(l, 200) === 20 && l.at(-1).d === 429);
+  const yedek = readFileSync(new URL('../worker/yedek.js', import.meta.url), 'utf8');
+  k('doğrulama özetleri ve gönderim sayımı yedeğe girmez', /HARIC = new Set\([^)]*'uye_dogrulama', 'uye_eposta'/.test(yedek));
+  const { uyeEpostaAcik } = await import('../worker/uye-eposta.js').catch(() => ({}));
+  k('robot doğrulaması yoksa üyelik e-postaları açılmaz', !!uyeEpostaAcik && !uyeEpostaAcik({ UYE_EPOSTA_ENABLED: 'true', EPOSTA: {} }) && uyeEpostaAcik({ UYE_EPOSTA_ENABLED: 'true', EPOSTA: {}, TURNSTILE_SECRET: 'x' }));
+}
 
 console.log(h.length ? 'SORUNLAR:\n' + h.join('\n') : 'Tüm kontroller geçti.');
 process.exit(h.length ? 1 : 0);

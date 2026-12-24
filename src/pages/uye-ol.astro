@@ -34,9 +34,10 @@ import UyeCerceve from '../components/UyeCerceve.astro';
 <script>
   import { formBagla, uyeIstek } from '../scripts/uye-sayfa.js';
   const form = document.querySelector('[data-uye-form]');
-  // Davet bağlantısı (/uye-ol/?davet=…): geçerliyse e-posta doldurulur ve jeton kayıtla birlikte gönderilir.
+  // Davet bağlantısı (/uye-ol/#davet=…; eski bağlantılarda ?davet=…): jeton adres çubuğundan silinir. Geçerliyse e-posta doldurulur ve jeton kayıtla birlikte gönderilir.
   // Jeton yoksa form eskisi gibi onay bekleyen üyelik talebi gönderir.
-  let davet = new URLSearchParams(location.search).get('davet') || '';
+  let davet = new URLSearchParams(location.hash.slice(1)).get('davet') || new URLSearchParams(location.search).get('davet') || '';
+  if (davet) history.replaceState(null, '', location.pathname);
   const davetBilgi = document.querySelector('[data-davet-bilgi]');
   const bilgiYaz = (metin, tur) => { davetBilgi.hidden = false; davetBilgi.textContent = metin; davetBilgi.style.background = tur === 'ok' ? 'var(--okb)' : 'var(--errb)'; davetBilgi.style.color = tur === 'ok' ? 'var(--ok)' : 'var(--err)'; };
   if (davet) {
@@ -50,7 +51,7 @@ import UyeCerceve from '../components/UyeCerceve.astro';
         davet = '';
         bilgiYaz('Bu davet bağlantısı geçersiz, süresi dolmuş ya da daha önce kullanılmış. Dilerseniz aşağıdan olağan üyelik talebi gönderebilirsiniz; talebiniz ekibimizin onayına düşer.', 'hata');
       }
-    }).catch(() => { davet = ''; bilgiYaz('Davet bağlantısı şu an doğrulanamadı. Sayfayı yenileyip tekrar deneyin.', 'hata'); });
+    }).catch(() => { davet = ''; bilgiYaz('Davet bağlantısı şu an doğrulanamadı. Bağlantıyı e-postanızdan yeniden açın.', 'hata'); });
   }
   formBagla(form, 'kayit', (v) => {
     if (davet) v.davet = davet;

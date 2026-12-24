@@ -62,6 +62,13 @@ export async function govdeOku(istek, sinir = 20000) {
 }
 
 export const ipAl = (istek) => istek.headers.get('cf-connecting-ip') || 'yerel';
+// Hız sınırı için ağ: IPv6'da tek kişi bütün bir /64'ü kullanır, bu yüzden ilk dört öbek sayılır. IPv4 aynen kalır.
+export function ipAgi(ip) {
+  if (!ip.includes(':') || ip.includes('.')) return ip.replace(/^.*:/, '');
+  const [bas, son] = ip.toLowerCase().split('::'), b = bas ? bas.split(':') : [], s = son ? son.split(':') : [];
+  const tam = son === undefined ? b : [...b, ...Array(Math.max(0, 8 - b.length - s.length)).fill('0'), ...s];
+  return tam.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
 
 // Turnstile: gizli anahtar tanımlıysa zorunlu; değilse 'yapilandirilmadi' döner (sunucu yine hız sınırı uygular).
 export async function robotDogrula(env, jeton, ip) {

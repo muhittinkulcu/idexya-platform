@@ -70,7 +70,8 @@ Son güncelleme: 28 Kasım 2026.
   (`IDOS_ORTAK_URL`, `IDOS_ORTAK_JETON`) gelince açılır. O zamana kadar Entegrasyonlar'da "Tanımlı değil" görünür; panelin geri kalanı etkilenmez.
 - **Ürünler menüsü:** "AI Agency" ve "Marketplace" soluk ve "Yakında" etiketli; henüz açılmaz.
 - **E-posta ile gönderim:** panel teklifleri e-postayla göndermez; bağlantıyı siz iletirsiniz.
-- **Üyelik e-postaları:** `UYE_EPOSTA_ENABLED` ayarı `true` olunca açılır (varsayılan kapalı). Açıkken üye, adresini gelen
+- **Üyelik e-postaları:** `UYE_EPOSTA_ENABLED` ayarı `true` olunca açılır (varsayılan kapalı); robot doğrulaması
+  (Turnstile) tanımlı değilse açılmaz. Açıkken üye, adresini gelen
   bağlantıyla doğrular; doğrulanmamış talep onaylanamaz. Şifresini unutan üye bağlantıyı kendisi ister. Onay, ret ve askı
   haberi ile davet, yalnız siz işaretlerseniz gider. Kapalıyken üyeye e-posta gitmez ve üyelik eskisi gibi çalışır.
   Yeni talep bildirimi bu ayara bağlı değildir; Ayarlar'daki bildirim e-postasına gelir.

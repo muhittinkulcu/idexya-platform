@@ -1,6 +1,6 @@
 // Müşteri alanı (23 Eki 2026): üyeleri CRM müşterisine bağlama (uye_musteri) ve davetle üyelik (davetler).
 // Davet bağlantısındaki jetonun yalnız özeti saklanır; bağlantı yöneticiye bir kez gösterilir. Bağlantıyı yönetici kendisi iletir
-// ya da üyelik e-postaları açıksa tek tek "E-postayla gönder" der (worker/uye-eposta.js); o zaman bağlantı ekranda gösterilmez. Davetli kişi /uye-ol?davet=… sayfasından kaydolur; e-posta davetle aynıysa üyelik onaylı açılır.
+// ya da üyelik e-postaları açıksa tek tek "E-postayla gönder" der (worker/uye-eposta.js); o zaman bağlantı ekranda gösterilmez. Davetli kişi /uye-ol/#davet=… sayfasından kaydolur; e-posta davetle aynıysa üyelik onaylı açılır.
 import { json, hata, simdi, kirp, kimlik, ozet, islemYaz, EPOSTA_DESEN } from './ortak.js';
 import { MODULLER, YETKILER } from './moduller.js';
 import { uyeEpostaAcik, davetGonder, siteAdresi } from './uye-eposta.js';
@@ -107,7 +107,7 @@ export async function yonetimPortalApi(db, yontem, yol, govde, kim, env, istekAd
     await db.prepare('INSERT INTO davetler (ozet, id, eposta, musteri_id, moduller, olusturma, bitis, olusturan) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(await ozet('davet:' + jeton), id, eposta, mid, JSON.stringify(moduller), z, bitis, kim.eposta).run();
     await islemYaz(db, kim.eposta, 'davet_olustur', id, `${eposta}${mid ? ' · müşteri ' + mid : ''} · ${Object.keys(moduller).join(', ') || 'bölüm yok'}`);
-    const davetYolu = '/uye-ol/?davet=' + jeton, adres = siteAdresi(istekAdresi, env, davetYolu);
+    const davetYolu = '/uye-ol/#davet=' + jeton, adres = siteAdresi(istekAdresi, env, davetYolu);
     if (govde.gonder === true) {
       const g = await davetGonder(env, eposta, davetYolu, DAVET_GUN);
       await islemYaz(db, kim.eposta, 'davet_eposta', id, g.ok ? 'gönderildi' : 'gönderilemedi');

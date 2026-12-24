@@ -1,6 +1,6 @@
 // Üyelik: kayıt, giriş, oturum ve yönetim paneli üye işlemleri.
 // Üye oturumu yönetim paneline hiçbir zaman erişim vermez; panel yalnız Cloudflare Access ile açılır.
-import { json, hata, simdi, kimlik, kirp, ozet, islemYaz, EPOSTA_DESEN, ayniKaynak, govdeOku, ipAl, robotDogrula } from './ortak.js';
+import { json, hata, simdi, kimlik, kirp, ozet, islemYaz, EPOSTA_DESEN, ayniKaynak, govdeOku, ipAl, ipAgi, robotDogrula } from './ortak.js';
 import { MODULLER, YETKILER, UYE_DURUM } from './moduller.js';
 import { davetBul, davetSorgulari } from './portal.js';
 import { ekibeBildir } from './eposta.js';
@@ -43,15 +43,23 @@ function cerezliJson(veri, cerezler, durum = 200) {
   return y;
 }
 
-// Yeni oturum açar; çerezleri döndürür.
-async function oturumAc(db, uyeId) {
-  const jeton = rastgele(32), z = simdi();
-  await db.batch([
-    db.prepare('INSERT INTO oturumlar (ozet, uye_id, olusturma, bitis, son_kullanim) VALUES (?, ?, ?, ?, ?)').bind(await tamOzet(jeton), uyeId, z, new Date(Date.now() + OTURUM_GUN * 86400 * 1000).toISOString(), z),
+// Yeni oturum açar; çerezleri döndürür. Oturum, denetlenen şifre hâlâ geçerliyse yazılır: şifre o sırada yenilendiyse ya da
+// üye askıya alındıysa null döner (yoksa eski şifreyle başlayan giriş, yenilemeden sonra açık oturum bırakırdı).
+async function oturumAc(db, u) {
+  const jeton = rastgele(32), z = simdi(), uyeId = u.id;
+  const [yazilan] = await db.batch([
+    db.prepare("INSERT INTO oturumlar (ozet, uye_id, olusturma, bitis, son_kullanim) SELECT ?, id, ?, ?, ? FROM uyeler WHERE id = ? AND sifre_ozet = ? AND durum IN ('onayli', 'bekliyor')").bind(await tamOzet(jeton), z, new Date(Date.now() + OTURUM_GUN * 86400 * 1000).toISOString(), z, uyeId, u.sifre_ozet),
     db.prepare('UPDATE uyeler SET son_giris = ? WHERE id = ?').bind(z, uyeId),
     db.prepare('DELETE FROM oturumlar WHERE bitis < ?').bind(z)
   ]);
-  return oturumCerezleri(jeton);
+  return yazilan.meta && yazilan.meta.changes ? oturumCerezleri(jeton) : null;
+}
+// Sayım ile kayıt tek ifadede: eşzamanlı istekler sınırı birlikte geçemez. basarili = 1, giriş kilidini etkilemez.
+async function sinirla(db, ad, ipOzet, dakika, azami) {
+  const an = Date.now();
+  const r = await db.prepare('INSERT INTO giris_denemeleri (id, zaman, eposta, ip_ozet, basarili) SELECT ?, ?, ?, ?, 1 WHERE (SELECT COUNT(*) FROM giris_denemeleri WHERE eposta = ? AND ip_ozet = ? AND zaman > ?) < ?')
+    .bind(kimlik(), new Date(an).toISOString(), ad, ipOzet, ad, ipOzet, new Date(an - dakika * 60000).toISOString(), azami).run();
+  return !!(r.meta && r.meta.changes);
 }
 // Yanıttan sonra biten iş: üyenin var olup olmadığı yanıt süresinden anlaşılmaz. Hata asıl işlemi durdurmaz.
 async function arkada(ctx, is) {
@@ -89,7 +97,7 @@ async function dogrulandi(db, env, ctx, u, z) {
 export async function uyeApi(istek, env, yol, ctx) {
   const db = env.DB, epostaAcik = uyeEpostaAcik(env);
   const ip = ipAl(istek);
-  const ipOzet = await ozet(ip + (env.IP_TUZ || 'idexya'));
+  const ipOzet = await ozet(ipAgi(ip) + (env.IP_TUZ || 'idexya'));
   if (istek.method === 'POST' && !ayniKaynak(istek)) return hata('Geçersiz kaynak', 403);
 
   if (yol === 'ben' && istek.method === 'GET') {
@@ -116,10 +124,9 @@ export async function uyeApi(istek, env, yol, ctx) {
     if (!EPOSTA_DESEN.test(eposta)) return hata('Geçerli bir e-posta adresi yazın.', 422);
     const sk = sifreKontrol(g.sifre); if (sk) return hata(sk, 422);
     if (g.kvkk !== true) return hata('KVKK aydınlatma metnini onaylayın.', 422);
-    const son = await db.prepare("SELECT COUNT(*) AS n FROM islem_kaydi WHERE islem = 'uye_kayit' AND detay = ? AND zaman > ?").bind(ipOzet, new Date(Date.now() - 3600 * 1000).toISOString()).first();
-    if (son.n >= 5) return hata('Çok fazla deneme. Lütfen bir saat sonra tekrar deneyin.', 429);
     const robot = await robotDogrula(env, g.turnstile, ip);
     if (robot === 'kaldi') return hata('Robot doğrulaması başarısız. Sayfayı yenileyip tekrar deneyin.', 403);
+    if (!(await sinirla(db, 'kayit', ipOzet, 60, 5))) return hata('Çok fazla deneme. Lütfen bir saat sonra tekrar deneyin.', 429);
     const var_ = await db.prepare('SELECT id, eposta, durum, eposta_dogrulandi FROM uyeler WHERE eposta = ?').bind(eposta).first();
     // Davetle kayıt: jeton geçerli, kullanılmamış, süresi dolmamışsa ve e-posta davetle aynıysa üyelik onaylı açılır,
     // davetteki bölümler verilir ve üye müşteriye bağlanır. Davet jetonu yoksa aşağıdaki olağan akış aynen çalışır.
@@ -152,19 +159,22 @@ export async function uyeApi(istek, env, yol, ctx) {
       });
       return json({ ok: true, onayli: true });
     }
-    // Aynı e-posta zaten kayıtlıysa da aynı yanıt verilir: hangi adreslerin üye olduğu dışarıdan öğrenilemez.
+    // Aynı e-posta zaten kayıtlıysa da aynı yanıt verilir; kayıt yanıtı adresin üye olup olmadığını söylemez.
+    // Bilinen sınır: denediği adrese kendi şifresiyle kayıt açıp giriş yapan kişi farkı görebilir (saatte 5 deneme, kayıt iz bırakır).
     if (!var_) {
       const tuz = rastgele(16), z = simdi(), id = kimlik();
-      await db.prepare(`INSERT INTO uyeler (id, olusturma, guncelleme, ad, eposta, telefon, firma, neden, sifre_ozet, sifre_tuz, sifre_tur, durum, kvkk_zamani, iys_izni, iys_zamani)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'bekliyor', ?, ?, ?)`).bind(id, z, z, ad, eposta, kirp(g.telefon, 40) || null, kirp(g.firma, 160) || null, kirp(g.neden, 1000) || null,
+      const yaz = await db.prepare(`INSERT INTO uyeler (id, olusturma, guncelleme, ad, eposta, telefon, firma, neden, sifre_ozet, sifre_tuz, sifre_tur, durum, kvkk_zamani, iys_izni, iys_zamani)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'bekliyor', ?, ?, ?) ON CONFLICT (eposta) DO NOTHING`).bind(id, z, z, ad, eposta, kirp(g.telefon, 40) || null, kirp(g.firma, 160) || null, kirp(g.neden, 1000) || null,
         await sifreOzet(g.sifre, tuz), tuz, TUR, z, g.iys === true ? 1 : 0, g.iys === true ? z : null).run();
-      await islemYaz(db, 'Web sitesi', 'uye_kayit', id, ipOzet);
+      // Aynı adrese aynı anda gelen ikinci kayıt: yanıt aynıdır, ikinci e-posta gitmez.
+      const eklendi = !!(yaz.meta && yaz.meta.changes);
+      await islemYaz(db, 'Web sitesi', 'uye_kayit', eklendi ? id : null, ipOzet);
       // Doğrulama açıkken ekip, adres doğrulanınca haber alır; e-posta gidemezse talep sessiz kalmasın diye hemen.
-      await arkada(ctx, async () => {
+      if (eklendi) await arkada(ctx, async () => {
         const yeni = { id, ad, eposta, firma: kirp(g.firma, 160) };
         const r = epostaAcik ? await dogrulamaGonder(env, yeni) : null;
         if (!r) await talepBildir(env, yeni, 'Doğrulama kapalı');
-        else if (!r.ok) await talepBildir(env, yeni, 'Doğrulama e-postası gönderilemedi');
+        else if (!r.ok && !r.tavan) await talepBildir(env, yeni, 'Doğrulama e-postası gönderilemedi');
       });
     } else {
       // Kayıtlı adreste de aynı süre harcanır: yanıt süresinden üyelik anlaşılmasın.
@@ -183,22 +193,28 @@ export async function uyeApi(istek, env, yol, ctx) {
     const sinir = new Date(Date.now() - 15 * 60 * 1000).toISOString();
     // Kilit e-posta + IP başına (8) ve IP başına (30): başkası bir üyeyi her yerden kilitleyemez.
     // Adrese tüm IP'lerden gelen hata sayısı 50'yi geçerse yine durur (dağıtık deneme).
-    const [e, i, t] = await db.batch([
-      db.prepare('SELECT COUNT(*) AS n FROM giris_denemeleri WHERE eposta = ? AND ip_ozet = ? AND basarili = 0 AND zaman > ?').bind(eposta, ipOzet, sinir),
+    // Başarılı giriş de sayılır (aynı adres ve IP'den 15 dakikada 20). Adres biçiminde olmayan metin kayda yazılmaz.
+    const anahtar = EPOSTA_DESEN.test(eposta) && !eposta.includes(':') ? eposta : 'gecersiz';
+    const [e, i, t, b] = await db.batch([
+      db.prepare('SELECT COUNT(*) AS n FROM giris_denemeleri WHERE eposta = ? AND ip_ozet = ? AND basarili = 0 AND zaman > ?').bind(anahtar, ipOzet, sinir),
       db.prepare('SELECT COUNT(*) AS n FROM giris_denemeleri WHERE ip_ozet = ? AND basarili = 0 AND zaman > ?').bind(ipOzet, sinir),
-      db.prepare('SELECT COUNT(*) AS n FROM giris_denemeleri WHERE eposta = ? AND basarili = 0 AND zaman > ?').bind(eposta, sinir)
+      db.prepare('SELECT COUNT(*) AS n FROM giris_denemeleri WHERE eposta = ? AND basarili = 0 AND zaman > ?').bind(anahtar, sinir),
+      db.prepare('SELECT COUNT(*) AS n FROM giris_denemeleri WHERE eposta = ? AND ip_ozet = ? AND basarili = 1 AND zaman > ?').bind(anahtar, ipOzet, sinir)
     ]);
     if (e.results[0].n >= 8 || i.results[0].n >= 30 || t.results[0].n >= 50) return hata('Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.', 429);
+    if (b.results[0].n >= 20) return hata('Kısa sürede çok fazla giriş yapıldı. 15 dakika sonra tekrar deneyin.', 429);
     const robot = await robotDogrula(env, g.turnstile, ip);
     if (robot === 'kaldi') return hata('Robot doğrulaması başarısız. Sayfayı yenileyip tekrar deneyin.', 403);
-    const u = EPOSTA_DESEN.test(eposta) ? await db.prepare('SELECT * FROM uyeler WHERE eposta = ?').bind(eposta).first() : null;
+    const u = anahtar === eposta ? await db.prepare('SELECT * FROM uyeler WHERE eposta = ?').bind(eposta).first() : null;
     // Üye yoksa da şifre hesaplanır: yanıt süresinden adresin kayıtlı olup olmadığı anlaşılmasın.
     const hesap = await sifreOzet(String(g.sifre || ''), u ? u.sifre_tuz : 'yok-' + eposta);
     const dogru = !!u && esit(hesap, u.sifre_ozet);
-    await db.prepare('INSERT INTO giris_denemeleri (id, zaman, eposta, ip_ozet, basarili) VALUES (?, ?, ?, ?, ?)').bind(kimlik(), simdi(), eposta, ipOzet, dogru ? 1 : 0).run();
+    await db.prepare('INSERT INTO giris_denemeleri (id, zaman, eposta, ip_ozet, basarili) VALUES (?, ?, ?, ?, ?)').bind(kimlik(), simdi(), anahtar, ipOzet, dogru ? 1 : 0).run();
     if (!dogru) return hata('E-posta veya şifre hatalı.', 401);
     if (!['onayli', 'bekliyor'].includes(u.durum)) return hata('Üyeliğiniz şu anda aktif değil. Bilgi için info@idexya.com adresine yazın.', 403);
-    return cerezliJson({ ok: true, durum: u.durum }, await oturumAc(db, u.id));
+    const cerezler = await oturumAc(db, u);
+    if (!cerezler) return hata('E-posta veya şifre hatalı.', 401);
+    return cerezliJson({ ok: true, durum: u.durum }, cerezler);
   }
 
   if (yol === 'cikis') {
@@ -229,7 +245,7 @@ export async function uyeApi(istek, env, yol, ctx) {
     const ayir = await db.prepare('UPDATE uye_dogrulama SET kullanildi = ? WHERE ozet = ? AND kullanildi IS NULL').bind(z, o).run();
     if (!ayir.meta || !ayir.meta.changes) return gecersiz();
     await dogrulandi(db, env, ctx, u, z);
-    return cerezliJson({ ok: true, durum: u.durum }, ayni ? [] : await oturumAc(db, u.id));
+    return cerezliJson({ ok: true, durum: u.durum }, ayni ? [] : (await oturumAc(db, u)) || []);
   }
 
   if (yol === 'dogrulama-gonder') {
@@ -248,12 +264,12 @@ export async function uyeApi(istek, env, yol, ctx) {
     if (!epostaAcik) return hata('Şifre yenileme bağlantısını şu anda ekibimiz gönderiyor. info@idexya.com adresine yazın.', 409);
     const eposta = kirp(g.eposta, 160).toLowerCase();
     if (!EPOSTA_DESEN.test(eposta)) return hata('Geçerli bir e-posta adresi yazın.', 422);
-    const son = await db.prepare("SELECT COUNT(*) AS n FROM giris_denemeleri WHERE eposta = 'sifre-unuttum' AND ip_ozet = ? AND zaman > ?").bind(ipOzet, new Date(Date.now() - 3600000).toISOString()).first();
-    if (son.n >= 10) return hata('Çok fazla deneme. Lütfen bir saat sonra tekrar deneyin.', 429);
     const robot = await robotDogrula(env, g.turnstile, ip);
     if (robot === 'kaldi') return hata('Robot doğrulaması başarısız. Sayfayı yenileyip tekrar deneyin.', 403);
-    // basarili = 1: bu kayıt yalnız sayım içindir, giriş kilidini etkilemez.
-    await db.prepare("INSERT INTO giris_denemeleri (id, zaman, eposta, ip_ozet, basarili) VALUES (?, ?, 'sifre-unuttum', ?, 1)").bind(kimlik(), simdi(), ipOzet).run();
+    // Sınırlar adresin kayıtlı olup olmadığına bakmaz; yanıt iki durumda da aynıdır. Aynı yerden aynı adrese günde 4 istek:
+    // tek kişi başkasının günlük şifre yenileme kotasını (10) bitiremez.
+    if (!(await sinirla(db, 'sifre-unuttum', ipOzet, 60, 10))) return hata('Çok fazla deneme. Lütfen bir saat sonra tekrar deneyin.', 429);
+    if (!(await sinirla(db, 'unuttum-' + (await ozet('unuttum:' + eposta)), ipOzet, 1440, 4))) return hata('Bu adres için bugün çok fazla istek gönderildi. Gelen kutunuzu ve istenmeyen klasörünü kontrol edin ya da info@idexya.com adresine yazın.', 429);
     await arkada(ctx, async () => {
       const u = await db.prepare("SELECT id, eposta FROM uyeler WHERE eposta = ? AND durum IN ('onayli', 'bekliyor')").bind(eposta).first();
       if (u) await sifreGonder(env, u);
@@ -269,6 +285,7 @@ export async function uyeApi(istek, env, yol, ctx) {
     if (!ad) return hata('Ad soyad gerekli.', 422);
     const deg = [ad !== u.ad && 'ad', telefon !== (u.telefon || null) && 'telefon', firma !== (u.firma || null) && 'firma', iys !== (u.iys_izni ? 1 : 0) && (iys ? 'ticari ileti izni verildi' : 'ticari ileti izni geri alındı')].filter(Boolean);
     if (!deg.length) return json({ ok: true, degisen: 0 });
+    if (!(await sinirla(db, 'bilgi-' + u.id, 'uye', 60, 20))) return hata('Çok fazla değişiklik yaptınız. Lütfen bir saat sonra tekrar deneyin.', 429);
     const z = simdi();
     await db.prepare('UPDATE uyeler SET ad = ?, telefon = ?, firma = ?, iys_zamani = CASE WHEN iys_izni != ? THEN ? ELSE iys_zamani END, iys_izni = ?, guncelleme = ? WHERE id = ?').bind(ad, telefon, firma, iys, z, iys, z, u.id).run();
     await islemYaz(db, 'Üye', 'uye_bilgi', u.id, deg.join(', '));
@@ -303,10 +320,10 @@ export async function uyeApi(istek, env, yol, ctx) {
     const u = await oturumUyesi(istek, db);
     if (!u) return hata('Giriş yapın.', 401);
     const sinir = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-    const hatali = await db.prepare("SELECT COUNT(*) AS n FROM giris_denemeleri WHERE eposta = ? AND basarili = 0 AND zaman > ?").bind('sifre:' + u.eposta, sinir).first();
+    const hatali = await db.prepare("SELECT COUNT(*) AS n FROM giris_denemeleri WHERE eposta = ? AND basarili = 0 AND zaman > ?").bind('sifre-' + u.id, sinir).first();
     if (hatali.n >= 5) return hata('Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.', 429);
     if (!esit(await sifreOzet(String(g.eski || ''), u.sifre_tuz), u.sifre_ozet)) {
-      await db.prepare('INSERT INTO giris_denemeleri (id, zaman, eposta, ip_ozet, basarili) VALUES (?, ?, ?, ?, 0)').bind(kimlik(), simdi(), 'sifre:' + u.eposta, ipOzet).run();
+      await db.prepare('INSERT INTO giris_denemeleri (id, zaman, eposta, ip_ozet, basarili) VALUES (?, ?, ?, ?, 0)').bind(kimlik(), simdi(), 'sifre-' + u.id, ipOzet).run();
       return hata('Mevcut şifre hatalı.', 403);
     }
     const sk = sifreKontrol(g.yeni); if (sk) return hata(sk, 422);
@@ -418,7 +435,7 @@ export async function yonetimUyeApi(db, yontem, yol, govde, kim, env, istekAdres
     if (!uyeEpostaAcik(env)) return hata('Üyelik e-postaları kapalı', 409);
     if (!['onayli', 'bekliyor'].includes(u.durum)) return hata('Üyelik aktif değil; önce durumunu değiştirin', 409);
     if (m[2] === 'dogrulama-gonder' && u.eposta_dogrulandi) return hata('Bu adres zaten doğrulandı', 409);
-    const r = await (m[2] === 'sifre-eposta' ? sifreGonder : dogrulamaGonder)(env, u);
+    const r = await (m[2] === 'sifre-eposta' ? sifreGonder : dogrulamaGonder)(env, u, true);
     if (r.sinir) return hata('Bu üyeye kısa sürede çok fazla e-posta gönderildi; 15 dakika sonra yeniden deneyin', 429);
     if (!r.ok) return hata('E-posta gönderilemedi', 502);
     return json({ ok: true });

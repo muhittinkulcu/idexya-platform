@@ -55,7 +55,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
     const bildir = (m, tur = 'ok') => { mesaj.hidden = false; mesaj.className = 'uyari ' + tur; mesaj.textContent = m; };
     const yenile = async (m) => { tum = (await api('uyeler')).uyeler; listeCiz(); await ayrintiYukle(); if (m) ayr.querySelector('[role=status]').hidden = false, Object.assign(ayr.querySelector('[role=status]'), { className: 'uyari ok', textContent: m }); api('ozet').then(sayacGuncelle).catch(() => {}); };
     const dogrulanmali = katalog.epostaAcik && !u.eposta_dogrulandi;
-    const haberKutu = el('input', { type: 'checkbox', checked: !dogrulanmali, disabled: dogrulanmali });
+    const haberKutu = el('input', { type: 'checkbox', disabled: dogrulanmali });
     const HABER = { gonderildi: ' Üyeye e-posta gönderildi.', gonderilemedi: ' Üyeye e-posta gönderilemedi.', dogrulanmadi: ' Adres doğrulanmadığı için e-posta gönderilmedi.' };
     const epostaDugme = (yol, ad, tamam) => el('button', { type: 'button', class: 'dugme', onclick: async (o) => {
       const dg = o.currentTarget; dg.disabled = true;
