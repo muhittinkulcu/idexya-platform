@@ -81,20 +81,22 @@ import Yonetim from '../../layouts/Yonetim.astro';
     const eposta = el('input', { type: 'email', name: 'eposta', required: true, autocomplete: 'off', maxlength: '160' });
     const musteri = el('select', { name: 'musteri_id' }, musteriSecenek(musteriler, prm('musteri'), 'Müşteriye bağlama (isteğe bağlı)'));
     const sonuc = el('div', { hidden: true });
+    const gonderKutu = el('input', { type: 'checkbox' });
     const form = el('form', { class: 'kart', 'aria-label': 'Yeni davet', style: 'padding: 16px; display: flex; flex-direction: column; gap: 12px', onsubmit: async (o) => {
       o.preventDefault();
       const d = o.currentTarget.querySelector('button[type=submit]');
-      const istek = { eposta: eposta.value.trim(), musteri_id: musteri.value || null, moduller: Object.fromEntries(Object.entries(secimler).filter(([, s]) => s.value).map(([k, s]) => [k, s.value])) };
+      const istek = { eposta: eposta.value.trim(), musteri_id: musteri.value || null, moduller: Object.fromEntries(Object.entries(secimler).filter(([, s]) => s.value).map(([k, s]) => [k, s.value])), gonder: v.epostaAcik && gonderKutu.checked };
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(istek.eposta)) { bildir('Geçerli bir e-posta adresi yazın.', 'hata'); return; }
       d.disabled = true;
       try {
         const r = await api('portal/davetler', istek);
-        const adres = location.origin + r.yol;
+        const adres = r.adres || '';
         const kutu = el('input', { readonly: true, value: adres, 'aria-label': 'Davet bağlantısı', style: 'flex: 1 1 260px; min-width: 0; min-height: 36px; padding: 0 10px; border: 1px solid rgb(var(--line)); border-radius: var(--ik-yaricap, 5px); background: var(--bg); color: var(--tx); font: inherit; font-size: 12px' });
-        sonuc.replaceChildren(el('div', { class: 'uyari ok', style: 'display: flex; flex-direction: column; gap: 8px' },
-          el('strong', {}, `Davet oluşturuldu: ${istek.eposta}`),
+        if (r.gonderildi) sonuc.replaceChildren(el('div', { class: 'uyari ok' }, `Davet ${istek.eposta} adresine gönderildi. ${v.gun} gün (${tarih(r.bitis)} tarihine kadar) ve bir kez geçerli.`));
+        else sonuc.replaceChildren(el('div', { class: 'uyari ' + (r.gonderildi === false ? 'hata' : 'ok'), style: 'display: flex; flex-direction: column; gap: 8px' },
+          el('strong', {}, r.gonderildi === false ? `E-posta gönderilemedi; davet oluşturuldu: ${istek.eposta}` : `Davet oluşturuldu: ${istek.eposta}`),
           el('div', { style: 'display: flex; gap: 8px; flex-wrap: wrap; align-items: center' }, kutu, el('button', { type: 'button', class: 'dugme kucuk', onclick: async () => { try { await navigator.clipboard.writeText(adres); bildir('Bağlantı kopyalandı.'); } catch (e) { kutu.select(); } } }, 'Kopyala')),
-          el('span', { style: 'font-size: 13px' }, `Bu bağlantı yalnız şimdi gösterilir; sistemde yalnız özeti saklanır. Uygulama e-posta göndermez: bağlantıyı davetliye kendiniz, güvenli bir kanaldan iletin. ${v.gun} gün (${tarih(r.bitis)} tarihine kadar) ve bir kez geçerli; yalnız ${istek.eposta} adresiyle kaydolunca çalışır.`)));
+          el('span', { style: 'font-size: 13px' }, `Bu bağlantı yalnız şimdi gösterilir; sistemde yalnız özeti saklanır. Bağlantıyı davetliye kendiniz, güvenli bir kanaldan iletin. ${v.gun} gün (${tarih(r.bitis)} tarihine kadar) ve bir kez geçerli; yalnız ${istek.eposta} adresiyle kaydolunca çalışır.`)));
         sonuc.hidden = false;
         eposta.value = ''; musteri.value = ''; Object.values(secimler).forEach((s) => { s.value = ''; });
         bildir('');
@@ -103,9 +105,10 @@ import Yonetim from '../../layouts/Yonetim.astro';
       finally { d.disabled = false; }
     } },
       el('h2', { style: 'margin: 0; font-size: 16px; color: var(--head)' }, 'Yeni davet'),
-      el('div', { class: 'uyari bilgi' }, 'Uygulama e-posta göndermez. Davet oluşturunca bağlantı bir kez gösterilir; kopyalayıp davetliye kendiniz iletirsiniz.'),
+      el('div', { class: 'uyari bilgi' }, v.epostaAcik ? 'Davet, düğmeye bastığınızda davetlinin adresine gönderilir. İşareti kaldırırsanız bağlantı bir kez gösterilir; kendiniz iletirsiniz.' : 'Davet oluşturunca bağlantı bir kez gösterilir; kopyalayıp davetliye kendiniz iletirsiniz.'),
       el('div', { style: 'display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px' }, el('label', { class: 'alan' }, 'Davetlinin e-postası', eposta), el('label', { class: 'alan' }, 'CRM müşterisi', musteri)),
       el('div', { style: 'display: flex; flex-direction: column' }, el('strong', { style: 'font-size: 14px; color: var(--head); padding-bottom: 6px' }, 'Açılacak bölümler'), modulSatir),
+      v.epostaAcik ? el('label', { style: 'display: inline-flex; gap: 6px; align-items: center; font-size: 13px; cursor: pointer; align-self: flex-start' }, gonderKutu, 'Daveti e-postayla gönder') : '',
       el('div', {}, el('button', { type: 'submit', class: 'dugme ana' }, 'Davet oluştur')),
       sonuc);
     const listeKutu = el('section', { class: 'kart', 'aria-label': 'Davetler', style: 'overflow: hidden' });
@@ -126,7 +129,7 @@ import Yonetim from '../../layouts/Yonetim.astro';
             [d.musteri_id ? 'Müşteri: ' + (d.musteri_ad || 'silinmiş kart') : 'Müşteriye bağlanmayacak',
              'Bölümler: ' + (d.moduller.length ? d.moduller.map((m) => `${katalog[m.modul] ? katalog[m.modul].ad : m.modul} (${v.yetkiler[m.yetki]})`).join(', ') : 'yok')].join(' · ')),
           el('span', { style: 'font-size: 12px; color: var(--tx2)' },
-            `Oluşturma ${tarih(d.olusturma)} · ${d.olusturan} · `,
+            `Oluşturma ${tarih(d.olusturma)} · ${d.olusturan} · `, d.eposta_gonderildi ? 'e-postayla gönderildi · ' : '',
             d.kullanildi ? el('span', {}, `kullanıldı ${tarih(d.kullanildi)}`, d.uye_id ? [' · ', el('a', { href: '/members?id=' + encodeURIComponent(d.uye_id) }, d.uye_ad || 'üye')] : '')
               : d.iptal ? `iptal ${tarih(d.iptal)} · ${d.iptal_eden}` : `son geçerlilik ${tarih(d.bitis)}`)))
           : [el('div', { class: 'bos' }, 'Henüz davet oluşturulmadı.')]));

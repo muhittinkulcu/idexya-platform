@@ -1,11 +1,11 @@
 // Veritabanı yedeği (Muhittin, 26 Eki 2026): D1'deki tablolar JSON olarak dışa aktarılır ve gzip ile sıkıştırılır.
 // · YEDEK (R2) bağlıysa her gün zamanlayıcıyla yedek/<YYYY-AA-GG>.json.gz yazılır; son 30 gün saklanır.
 // · R2 olmasa da panelden anlık yedek indirilebilir.
-// Yedeğe girmeyenler: oturumlar, giriş denemeleri, şifre yenileme kayıtları (kısa ömürlü güvenlik verisi), IDOS'tan ve
+// Yedeğe girmeyenler: oturumlar, giriş denemeleri, şifre yenileme ve adres doğrulama kayıtları (kısa ömürlü güvenlik verisi), IDOS'tan ve
 // Instagram'dan yeniden çekilebilen tablolar ve ayarlar içindeki erişim anahtarları. Geri yükleme panelden yapılmaz (geri dönüşü zor işlem).
 import { json, hata, simdi, islemYaz } from './ortak.js';
 
-const HARIC = new Set(['oturumlar', 'giris_denemeleri', 'sifre_yenileme', 'instagram_akis', 'reklam_ozet', 'ana_musteri', 'ana_hesap_esleme', 'd1_migrations']);
+const HARIC = new Set(['oturumlar', 'giris_denemeleri', 'sifre_yenileme', 'uye_dogrulama', 'uye_eposta', 'instagram_akis', 'reklam_ozet', 'ana_musteri', 'ana_hesap_esleme', 'd1_migrations']);
 const GIZLI_AYAR = new Set(['instagram_token']);
 const SAKLAMA_GUN = 30;
 const SAYFA = 500;

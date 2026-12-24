@@ -1,0 +1,25 @@
+---
+import UyeCerceve from '../components/UyeCerceve.astro';
+---
+<UyeCerceve baslik="E-postanızı doğrulayın" aciklama="Bu bağlantı bir kez ve 24 saat içinde kullanılabilir.">
+<form class="uye-kart" data-uye-form novalidate>
+<label class="uye-alan" data-sifre-alani>Şifre<input name="sifre" type="password" autocomplete="current-password"><small>Üye olurken belirlediğiniz şifre. Hesabın size ait olduğunu böyle anlıyoruz.</small></label>
+<p data-form-durum class="uye-durum" role="status" aria-live="polite" hidden></p>
+<button type="submit" class="uye-dugme">E-postamı doğrula</button>
+<p class="uye-alt" style="margin: 0"><a href="/sifremi-unuttum">Şifremi unuttum</a></p>
+</form>
+<script>
+  import { formBagla, durumYaz, uyeIstek } from '../scripts/uye-sayfa.js';
+  const form = document.querySelector('[data-uye-form]'), alan = form.querySelector('[data-sifre-alani]');
+  const jeton = location.hash.slice(1);
+  if (jeton) history.replaceState(null, '', location.pathname);
+  else durumYaz(form, 'Bağlantı eksik. E-postadaki bağlantıyı eksiksiz açın.', 'hata');
+  // Bu cihazda oturum açıksa şifre istenmez; oturum başka hesabınsa sunucu şifre ister ve alan yeniden görünür.
+  uyeIstek('ben').then((s) => { if (s.uye) alan.hidden = true; }).catch(() => {});
+  formBagla(form, 'eposta-dogrula', (v) => {
+    if (!jeton) return 'Bağlantı eksik. E-postadaki bağlantıyı eksiksiz açın.';
+    if (!alan.hidden && !v.sifre) return 'Şifrenizi yazın.';
+    v.jeton = jeton; alan.hidden = false; return null;
+  }, () => { location.href = '/hesabim'; });
+</script>
+</UyeCerceve>

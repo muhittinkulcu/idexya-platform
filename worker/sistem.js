@@ -3,6 +3,7 @@
 import { envanterUyarilari } from './envanter.js';
 import { yedekDurum } from './yedek.js';
 import { siteSaglikUyarilari } from './site-saglik.js';
+import { uyeEpostaAcik } from './uye-eposta.js';
 import { json, hata, simdi, kimlik, kirp, islemYaz, EPOSTA_DESEN } from './ortak.js';
 import { reklamKurulu } from './reklam.js';
 import { akisKurulu } from './instagram.js';
@@ -172,6 +173,7 @@ export async function yonetimSistemApi(db, env, yontem, yol, govde, kim) {
       { k: 'asistan', ad: 'Yapay zekâ asistanı (Claude)', durum: var_(env.ANTHROPIC_API_KEY) ? 'bagli' : 'eksik', detay: `Bu ay ${asistanAy ? asistanAy.n : 0} yanıt · aylık sınır ${Number(env.ASISTAN_AYLIK_SINIR || 3000)}`, ayar: 'ANTHROPIC_API_KEY (gizli), ASISTAN_AYLIK_SINIR' },
       { k: 'yedek', ad: 'Veritabanı yedeği (R2)', durum: env.YEDEK ? 'bagli' : 'eksik', detay: 'Panel verisi her gün sıkıştırılmış JSON olarak R2 deposuna yazılır; son 30 gün saklanır.', ayar: 'YEDEK (R2 deposu bağlantısı, wrangler.json)' },
       { k: 'eposta', ad: 'E-posta bildirimleri (Cloudflare Email Service)', durum: env.EPOSTA ? 'bagli' : 'eksik', detay: 'Yeni talep, destek ve teklif kararlarını Ayarlar’daki bildirim adresine gönderir. Gönderen: bildirim@idexya.com.', ayar: 'send_email bağlantısı EPOSTA (wrangler.jsonc) + idexya.com için Email Sending etkinleştirme' },
+      { k: 'uye_eposta', ad: 'Üyelik e-postaları', durum: uyeEpostaAcik(env) ? 'bagli' : 'kapali', detay: 'Açıkken üyeler e-posta adresini doğrular, şifresini kendisi yeniler ve karar haberi alır. Kapalıyken üyeye e-posta gitmez, doğrulama istenmez. Robot doğrulaması (Turnstile) tanımlı değilse açılmaz.', ayar: 'UYE_EPOSTA_ENABLED=true, TURNSTILE_SECRET' },
       { k: 'instagram', ad: 'Instagram otomatik akışı', durum: akisKurulu(env) ? 'bagli' : 'eksik', detay: 'Sitedeki Instagram bölümü hesabın son gönderilerini kendiliğinden gösterir.', ayar: 'INSTAGRAM_TOKEN (gizli, Instagram profesyonel hesabının uzun ömürlü erişim anahtarı)' },
       { k: 'iptuz', ad: 'IP özetleme tuzu', durum: var_(env.IP_TUZ) ? 'bagli' : 'eksik', detay: 'IP adresleri saklanmaz; hız sınırı için tuzlanmış özeti tutulur.', ayar: 'IP_TUZ (gizli)' },
       { k: 'arama', ad: 'Üye içeriklerinin aramaya açılması', durum: env.ARAMA_ACIK === 'evet' ? 'bagli' : 'kapali', detay: 'Açıkken, “herkese açık” ve “aramaya açık” işaretli içerikler arama motorlarına gösterilir.', ayar: 'ARAMA_ACIK=evet' }

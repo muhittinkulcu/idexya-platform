@@ -38,6 +38,10 @@ export const SEMA = [
   `CREATE INDEX IF NOT EXISTS giris_eposta ON giris_denemeleri (eposta, zaman)`,
   `CREATE INDEX IF NOT EXISTS giris_ip ON giris_denemeleri (ip_ozet, zaman)`,
   `CREATE TABLE IF NOT EXISTS sifre_yenileme (ozet TEXT PRIMARY KEY, uye_id TEXT NOT NULL, olusturma TEXT NOT NULL, bitis TEXT NOT NULL, kullanildi TEXT, olusturan TEXT NOT NULL)`,
+  // Üyelik e-postaları (worker/uye-eposta.js): doğrulama bağlantılarının özeti ve gönderim sınırı sayımı (adres ve içerik tutulmaz).
+  `CREATE TABLE IF NOT EXISTS uye_dogrulama (ozet TEXT PRIMARY KEY, uye_id TEXT NOT NULL, eposta TEXT NOT NULL, olusturma TEXT NOT NULL, bitis TEXT NOT NULL, kullanildi TEXT)`,
+  `CREATE TABLE IF NOT EXISTS uye_eposta (id TEXT PRIMARY KEY, uye_id TEXT NOT NULL, tur TEXT NOT NULL, zaman TEXT NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS uye_eposta_uye ON uye_eposta (uye_id, zaman)`,
   `CREATE TABLE IF NOT EXISTS icerikler (
     id TEXT PRIMARY KEY, olusturma TEXT NOT NULL, guncelleme TEXT NOT NULL, yazar TEXT NOT NULL,
     baslik TEXT NOT NULL, kisa_ad TEXT NOT NULL UNIQUE, ozet TEXT, govde TEXT, kategori TEXT,
@@ -236,6 +240,8 @@ export const EK_SUTUNLAR = [
   // Silme yerine arşiv (toplu seçim kuralı): arşivlenme zamanı; boşsa kayıt etkin. Arşivlenen kayıt listelerde gizlenir, silinmez.
   ['musteriler', 'arsiv', 'TEXT'],
   ['site_saglik_hedef', 'arsiv', 'TEXT'],
+  // Üyelik: adresin doğrulandığı an (boşsa doğrulanmadı), ticari ileti izninin son değiştiği an, davetin panelden e-postalandığı an.
+  ['uyeler', 'eposta_dogrulandi', 'TEXT'], ['uyeler', 'iys_zamani', 'TEXT'], ['davetler', 'eposta_gonderildi', 'TEXT'],
   // Teklif dosyasının kaynağı: 'yukleme' (Canva PDF'i yüklendi) | 'sablon' (panelde şablondan üretildi)
   ['teklif_dosyalari', 'kaynak', "TEXT NOT NULL DEFAULT 'yukleme'"],
   // Teklif tutarları türe göre (12 Kas 2026: aylık ve tek seferlik toplanmaz). Boşsa o türde kalem yok; eski teklifte hepsi boş.
