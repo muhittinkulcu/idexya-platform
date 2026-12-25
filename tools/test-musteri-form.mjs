@@ -170,6 +170,21 @@ globalThis.fetch = asilFetch;
 const td = await jsn(await istek(`teklifler/${tid}`));
 k('teklif ayrıntısı form durumunu taşır', 'form_idos_durum' in td.teklif && 'form_idos_hata' in td.teklif);
 
+// Ön dolum: yalnız IDOS kaydındaki unvan, web sitesi ve Instagram; iç not taşıyabilen alanlar ve başka müşterinin kaydı görünmez
+const { belirtme } = await import('../worker/form-musteri.js');
+k('sayı ekleri okunuşa göre', [0, 1, 2, 3, 6, 9, 10, 17, 20, 23].map(belirtme).join(' ') === "0'ı 1'i 2'si 3'ü 6'sı 9'u 10'u 17'si 20'si 23'ü");
+sh = await (await site(fy + '/kontrol', { headers: ck })).text();
+k('kontrol sayfasında bütçe Türkçe biçimde', sh.includes('50.000 TL'));
+db.ham.prepare("UPDATE teklif_kod SET zaman = '2000-01-01T00:00:00.000Z'").run();
+await form(yol2 + '/kabul', { ad: 'Ayşe Yılmaz', onay: 'evet' }, ck2);
+const kayitEkle = (id, ad) => db.ham.prepare("INSERT INTO ana_musteri (musteri_id, marka, durum, veri, guncelleme, cekim, parti) VALUES (?, ?, 'aktif', ?, ?, ?, 'tek')")
+  .run(id, ad, JSON.stringify({ unvan: ad + ' A.Ş.', web_sitesi: `https://${id}.example/`, sosyal: { instagram: `https://www.instagram.com/${id}` }, ana_hedef: 'iç not' }), z, z);
+k('IDOS kaydı yoksa form boş alanla açılır', (await site(yol2 + '/form/hesaplar', { headers: ck2 })).status === 200);
+kayitEkle('idos-m1', 'Örnek'); kayitEkle('idos-m2', 'Başka');
+const s1 = await (await site(yol2 + '/form/firma', { headers: ck2 })).text(), s2 = await (await site(yol2 + '/form/hesaplar', { headers: ck2 })).text(), s3 = await (await site(yol2 + '/form/hedef', { headers: ck2 })).text();
+k('unvan, web sitesi ve Instagram kayıttan önerilir', s1.includes('value="Örnek A.Ş."') && s2.includes('https://idos-m1.example/') && s2.includes('instagram.com/idos-m1') && s2.includes('Kayıtlarımızdan aldık'));
+k('iç not ve başka müşterinin kaydı görünmez', !s3.includes('iç not') && ![s1, s2, s3].some((x) => /Başka|idos-m2/.test(x)));
+
 // Biçim kuralları IDOS ile aynı (girişte düzeltilir)
 const { dogrula } = await import(gecici).then(() => import('../worker/form-musteri.js'));
 const S = (id, tur = 'metin') => ({ id, tur });

@@ -18,7 +18,7 @@ const YARDIM = ['yaz', 'yardim', 'yok'];
 export const ADIMLAR = [
   { id: 'firma', ad: 'Firma', baslik: 'Firmanız', aciklama: 'Fatura ve iletişim için. Görüşmemizden aldıklarımızı doldurduk; yanlışsa düzeltin.', sorular: [
     { id: 'firma_adi', ad: 'Marka adı', tur: 'metin', modul: 'musteri_kaydi', on: 'firma', zorunlu: true },
-    { id: 'unvan', ad: 'Ticari unvan', tur: 'metin', modul: 'muhasebe', ipucu: 'Faturada yazacak tam unvan' },
+    { id: 'unvan', ad: 'Ticari unvan', tur: 'metin', modul: 'muhasebe', kayit: 'unvan', ipucu: 'Faturada yazacak tam unvan' },
     { id: 'yetkili', ad: 'Yetkili kişi', tur: 'metin', modul: 'musteri_kaydi', on: 'ad', zorunlu: true },
     { id: 'telefon', ad: 'Telefon', tur: 'metin', modul: 'musteri_kaydi', on: 'telefon', zorunlu: true },
     { id: 'fatura_eposta', ad: 'Fatura e-postası', tur: 'metin', modul: 'muhasebe', on: 'eposta' },
@@ -38,8 +38,8 @@ export const ADIMLAR = [
     { id: 'meta_reklam', ad: 'Meta reklam hesabı', tur: 'metin', modul: 'marketing', kosul: ['meta', 'facebook', 'instagram', 'sosyal'] },
     { id: 'google_ads_durum', ad: 'Google Ads müşteri numarası', tur: 'secim', modul: 'marketing', secenekler: ['Numarayı yazacağım', 'Bilmiyorum, yardım istiyorum', 'Hesabım yok'], degerler: YARDIM, kosul: ['google'] },
     { id: 'google_ads', ad: 'Google Ads numarası', tur: 'metin', modul: 'marketing', ipucu: '123-456-7890 biçiminde', kosul: ['google'] },
-    { id: 'web_sitesi', ad: 'Web sitesi', tur: 'metin', modul: 'musteri_kaydi' },
-    { id: 'instagram', ad: 'Instagram', tur: 'metin', modul: 'musteri_kaydi' },
+    { id: 'web_sitesi', ad: 'Web sitesi', tur: 'metin', modul: 'musteri_kaydi', kayit: 'web_sitesi' },
+    { id: 'instagram', ad: 'Instagram', tur: 'metin', modul: 'musteri_kaydi', kayit: 'instagram' },
     { id: 'whatsapp', ad: 'WhatsApp iş hattınız var mı?', tur: 'secim', modul: 'marketing', secenekler: ['Evet, firma telefonuyla aynı', 'Evet, farklı numara', 'Yok'] }] },
   { id: 'marka', ad: 'Marka ve kurallar', baslik: 'Marka ve kurallar', aciklama: 'İçerik ve reklam metinlerini size uygun yazmamız için.', sorular: [
     { id: 'ses_tonu', ad: 'Markanızın konuşma tonu', tur: 'secim', modul: 'ai_tanimi', secenekler: ['Samimi', 'Kurumsal', 'Eğlenceli', 'Lüks ve sade'] },
@@ -81,7 +81,23 @@ async function yanitlar(db, t) {
   const r = await db.prepare('SELECT soru, deger, kaynak, zaman FROM form_yanit WHERE teklif_id = ?').bind(t.id).all();
   return Object.fromEntries(r.results.map((x) => [x.soru, x]));
 }
-const onDolum = (s, mus) => (s.on && mus && mus[s.on] ? String(mus[s.on]) : '');
+const onDolum = (s, mus) => (s.on && mus && mus[s.on] ? String(mus[s.on]) : s.kayit && mus && mus.kayit && mus.kayit[s.kayit] ? String(mus.kayit[s.kayit]) : '');
+// IDOS kaydından yalnız firmanın kendi açık bilgileri (unvan, site, Instagram) önerilir. Hedef, bölge, kitle ve kural
+// alanları ekibin iç notlarını taşıyabilir; müşteriye gösterilmez. Kayıt okunamazsa form boş alanla açılır.
+async function kayitBilgisi(db, mus) {
+  try {
+    const r = await db.prepare('SELECT a.veri FROM musteriler m JOIN ana_musteri a ON a.musteri_id = m.ana_kayit_id WHERE m.id = ?').bind(mus.id).first();
+    const v = r ? JSON.parse(r.veri) : null;
+    return v && { unvan: v.unvan, web_sitesi: v.web_sitesi, instagram: v.sosyal && v.sosyal.instagram };
+  } catch (e) { console.error('form ön dolum', e && e.message); return null; }
+}
+// 0'ı, 1'i, 3'ü, 6'sı, 17'si, 20'si: sayının okunuşuna göre belirtme eki.
+export function belirtme(n) {
+  const son = n % 10;
+  if (son) return `${n}'${['', 'i', 'si', 'ü', 'ü', 'i', 'sı', 'si', 'i', 'u'][son]}`;
+  return `${n}'${{ 0: 'ı', 10: 'u', 20: 'si', 30: 'u' }[n] || 'ı'}`;
+}
+const gorunenYanit = (s, v) => (s.tur === 'para' && /^\d+(\.\d+)?$/.test(v) ? `${Number(v).toLocaleString('tr-TR')} TL` : v);
 
 // --- HTML ---
 const EK_STIL = `main{max-width:1180px}.duzen{display:grid;grid-template-columns:300px 1fr;gap:24px;align-items:start}@media (max-width:760px){.duzen{grid-template-columns:1fr}}
@@ -98,14 +114,14 @@ function cerceve(kac, sayfa, t, mus, adimlar, aktif, sayilar, govde) {
   const nav = [...adimlar, KONTROL].map((a) => { const tamam = a.sorular && a.sorular.every((s) => !s.zorunlu || (sayilar.y[s.id] && sayilar.y[s.id].deger)) && a.sorular.some((s) => sayilar.y[s.id]);
     return `<a href="/teklif/${t.musteri_anahtari}/form/${a.id}"${a.id === aktif ? ' aria-current="step"' : ''}>${tamam ? '✓ ' : ''}${kac(a.ad)}</a>`; }).join('');
   return sayfa(`<style>${EK_STIL}</style><div class="duzen"><nav class="yan" aria-label="Form adımları"><h2>${kac((mus && (mus.firma || mus.ad)) || 'Firmanız')} için başlangıç formu</h2>
-<span class="ince" style="color:#B4BECB">Yaklaşık 10 dakika. ${sayilar.toplam} sorunun ${sayilar.dolu}'${sayilar.dolu === 1 ? 'i' : 'ı'} tamam.</span>
+<span class="ince" style="color:#B4BECB">Yaklaşık 10 dakika. ${sayilar.toplam} sorunun ${belirtme(sayilar.dolu)} tamam.</span>
 <div class="cubuk" role="progressbar" aria-valuenow="${yuzde}" aria-valuemin="0" aria-valuemax="100"><i style="width:${yuzde}%"></i></div>${nav}</nav>
 <div style="display:flex;flex-direction:column;gap:16px">${govde}</div></div>`, { baslik: 'Başlangıç formu · Idexya' });
 }
 
 function soruHtml(kac, s, y, mus, hata) {
   const deger = y ? y.deger : onDolum(s, mus);
-  const kaynak = !y && deger ? 'Görüşmemizden aldık; yanlışsa düzeltin' : s.ipucu || '';
+  const kaynak = !y && deger ? (s.kayit ? 'Kayıtlarımızdan aldık; yanlışsa düzeltin' : 'Görüşmemizden aldık; yanlışsa düzeltin') : s.ipucu || '';
   const not = `${hata ? `<span class="yardim" style="color:var(--err)" role="alert">${kac(hata)}</span>` : ''}${kaynak ? `<span class="yardim">${kac(kaynak)}</span>` : ''}`;
   if (s.tur === 'secim') return `<fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;grid-column:1/-1"><legend style="font-size:14px;font-weight:600;margin-bottom:8px">${kac(s.ad)}</legend>
 <div class="cipler">${s.secenekler.map((o) => `<label class="cip"><input type="radio" name="${s.id}" value="${kac(o)}"${o === deger ? ' checked' : ''}><span>${kac(o)}</span></label>`).join('')}</div>${not}</fieldset>`;
@@ -117,7 +133,8 @@ function soruHtml(kac, s, y, mus, hata) {
 // --- İstek ---
 // ctx: { db, env, istek, t, mus, kac, sayfa, git, formOku, yol (teklif yolu) }; adim: null | adım kimliği
 export async function formIstegi(ctx, adim) {
-  const { db, env, istek, t, mus, kac, sayfa, git } = ctx;
+  const { db, env, istek, t, kac, sayfa, git } = ctx;
+  const mus = ctx.mus ? { ...ctx.mus, kayit: await kayitBilgisi(db, ctx.mus) } : ctx.mus;
   const adimlar = sorulanAdimlar(t), sorular = tumSorular(adimlar);
   const tabanYol = `${ctx.yol}/form`;
   const y = await yanitlar(db, t);
@@ -168,13 +185,13 @@ export async function formIstegi(ctx, adim) {
     Object.assign(y, await yanitlar(db, t));
   }
   const kayit = Object.values(y).map((x) => x.zaman).sort().pop();
-  const saat = kayit ? new Date(new Date(kayit).getTime() + 3 * 3600000).toISOString().slice(11, 16) : null;
+  const saat = kayit ? new Date(new Date(kayit).getTime() + 3 * 3600000).toISOString().slice(11, 16).replace(':', '.') : null;
   return cerceve(kac, sayfa, t, mus, adimlar, adim, sayilar, `<section class="kart"><h1>${kac(a.baslik)}</h1><p class="ince">${kac(a.aciklama)}</p>
 ${a.sifre ? '<p class="not ok">Şifre istemiyoruz. Forma şifre yazmayın.</p>' : ''}
 ${gonderildi ? '<p class="not">Formu gönderdiniz; yanıtlar artık değiştirilemez. Düzeltme için Idexya ile iletişime geçin.</p>' : ''}
 <form method="post" action="${tabanYol}/${adim}" style="display:flex;flex-direction:column;gap:18px"><div class="alan">${a.sorular.map((s) => soruHtml(kac, s, y[s.id], mus, hatalar[s.id])).join('')}</div>
 ${gonderildi ? '' : `<div class="alt">${onceki ? '<button type="submit" name="geri" value="1">‹ Geri</button>' : '<span></span>'}<button class="ana" type="submit">Kaydet ve ilerle</button></div>`}</form>
-${saat ? `<p class="ince" style="text-align:center">Yanıtlarınız ${saat}'de kaydedildi. Formu kapatıp sonra sürdürebilirsiniz.</p>` : ''}</section>`);
+${saat ? `<p class="ince" style="text-align:center">Yanıtlarınız saat ${saat} itibarıyla kaydedildi. Formu kapatıp sonra sürdürebilirsiniz.</p>` : ''}</section>`);
 }
 
 function kontrolSayfasi(ctx, adimlar, y, sayilar, hata, yeniGonderildi = false) {
@@ -182,7 +199,7 @@ function kontrolSayfasi(ctx, adimlar, y, sayilar, hata, yeniGonderildi = false) 
   const tabanYol = `${ctx.yol}/form`;
   const gonderildi = !!t.form_gonderim || yeniGonderildi;
   const bolumler = adimlar.map((a) => `<section class="kart"><div style="display:flex;justify-content:space-between;gap:10px"><h2>${kac(a.ad)}</h2>${gonderildi ? '' : `<a href="${tabanYol}/${a.id}">Düzelt</a>`}</div>
-<dl>${a.sorular.map((s) => `<dt>${kac(s.ad)}</dt><dd style="text-align:left">${y[s.id] && y[s.id].deger ? kac(y[s.id].deger) : '<span class="ince">—</span>'}</dd>`).join('')}</dl></section>`).join('');
+<dl>${a.sorular.map((s) => `<dt>${kac(s.ad)}</dt><dd style="text-align:left">${y[s.id] && y[s.id].deger ? kac(gorunenYanit(s, y[s.id].deger)) : '<span class="ince">—</span>'}</dd>`).join('')}</dl></section>`).join('');
   return cerceve(kac, sayfa, t, mus, adimlar, 'kontrol', sayilar, `${yeniGonderildi || t.form_gonderim ? '<p class="not ok" role="status">Formunuz bize ulaştı. Teşekkür ederiz; yanıtları inceleyip kurulum için sizinle iletişime geçeceğiz.</p>' : ''}
 ${hata ? `<p class="not hata" role="alert">${kac(hata)}</p>` : ''}<section class="kart"><h1>Kontrol</h1><p class="ince">Yanıtlarınızı gözden geçirin. Gönderdikten sonra değiştirilemez.</p></section>${bolumler}
 ${gonderildi ? '' : `<form method="post" action="${tabanYol}/kontrol"><button class="ana" type="submit">Formu gönder</button></form>`}`);
