@@ -87,7 +87,7 @@
       {
        "ad": "Müşteriler",
        "url": "https://marketing.idexya.com/clients",
-       "aciklama": "Müşteri listesi, markalar, yeni hesaplar ve toplu düzenleme.",
+       "aciklama": "Müşteri listesi, markalar, müşteri hedefleri, yeni hesaplar ve toplu düzenleme.",
        "sayfalar": [
         {
          "ad": "Müşteri listesi",
@@ -96,6 +96,10 @@
         {
          "ad": "Markalar",
          "url": "https://marketing.idexya.com/clients/brands"
+        },
+        {
+         "ad": "Müşteri hedefleri",
+         "url": "https://marketing.idexya.com/clients/goals"
         },
         {
          "ad": "Yeni hesaplar",

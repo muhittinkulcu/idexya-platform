@@ -26,6 +26,12 @@ gönderen insandır. Otomatik gönderim istisnaları yalnız şunlardır:
   müşteri kartında kayıtlı e-postaya, yalnız 6 haneli tek kullanımlık kod gider; teklif içeriği ya da
   bağlantı yazılmaz. Kod 10 dakika geçerlidir; teklif başına 15 dakikada en çok 3, günde en çok 10 kod
   gönderilir. Gönderim `TEKLIF_KOD_ENABLED` anahtarına bağlıdır, varsayılanı kapalıdır.
+- Panel'de üyelik e-postaları: yalnız bu adresle üyelik ya da şifre formu doldurulunca veya yönetici panelden
+  isteyince, yalnız üyelikte yazılı adrese gider. Türleri adres doğrulama (24 saat), şifre yenileme (1 saat) ve "bu
+  adresle zaten üyelik var" bilgisidir. Bağlantılar tek kullanımlıktır; kullanıcının yazdığı metin e-postaya konmaz.
+  Her tür için üye başına 15 dakikada en çok 3, günde en çok 10; formlardan başlayanların tümünde saatte en çok 60,
+  günde en çok 300 e-posta gönderilir. Robot doğrulaması yoksa gönderilmez. Karar haberi ve davet bu istisnaya girmez;
+  yönetici tek tek gönderir. Gönderim `UYE_EPOSTA_ENABLED` anahtarına bağlıdır, varsayılanı kapalıdır.
 
 ## 3. Ön yüz canlı hesaba yazmaz
 
