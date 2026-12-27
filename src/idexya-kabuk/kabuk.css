@@ -361,7 +361,9 @@ html[data-tema=koyu] .ik-logo-x{background:#FFFFFF}
   .ik-masa{display:none!important}.ik-tel{display:inline-flex}
   .ik-ust{gap:6px 8px;padding:0 8px}.ik-ust .ik-ikon{width:34px;height:34px}
   .ik-logo{padding-right:0;margin-right:auto}
-  .ik-kapsul{padding:0 10px;margin-right:0}
+  .ik-kapsul{padding:0 10px;margin-right:0;min-width:0}
+  /* Uyarı metni uzunsa üst çubuk taşmasın: saat gizlenir (ipucunda ve erişilebilir adda durur), metin gerekirse üç noktayla kısalır. */
+  .ik-kapsul-uyari .ik-ayrac,.ik-kapsul-uyari .ik-ayrac~*{display:none}.ik-kapsul-uyari{max-width:calc(100vw / var(--ik-olcek,1) - 148px)}.ik-kapsul-uyari .ik-kapsul-bag{min-width:0}
   .ik-ara-kap{order:9;flex:1 0 100%;padding-bottom:8px}.ik-ara-alan{max-width:none}
   .ik-ust-yuva{order:10;flex:1 0 100%;padding-bottom:8px}.ik-ust-yuva-sag{order:11}
   /* Telefonda üst alan üç-dört satıra çıkabilir (arama, müşteri, tarih): sabitlenmez, içerik alanını kapatmasın. */
