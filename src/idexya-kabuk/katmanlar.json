@@ -1094,16 +1094,12 @@
          "url": "https://creative.idexya.com/content/status"
         },
         {
-         "ad": "Yayın planı",
+         "ad": "Planlayıcı",
          "url": "https://creative.idexya.com/content/schedule"
         },
         {
          "ad": "Stüdyo",
          "url": "https://creative.idexya.com/content/studio"
-        },
-        {
-         "ad": "Planlayıcı",
-         "url": "https://creative.idexya.com/content/studio?view=planner"
         }
        ]
       }
