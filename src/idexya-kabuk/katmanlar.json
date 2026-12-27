@@ -1079,7 +1079,7 @@
       {
        "ad": "İçerikler",
        "url": "https://creative.idexya.com/content",
-       "aciklama": "Arşiv, yayınlananlar ve yayın planı.",
+       "aciklama": "Arşiv, yayınlananlar, stüdyo ve planlayıcı.",
        "sayfalar": [
         {
          "ad": "Arşiv",
@@ -1096,6 +1096,14 @@
         {
          "ad": "Yayın planı",
          "url": "https://creative.idexya.com/content/schedule"
+        },
+        {
+         "ad": "Stüdyo",
+         "url": "https://creative.idexya.com/content/studio"
+        },
+        {
+         "ad": "Planlayıcı",
+         "url": "https://creative.idexya.com/content/studio?view=planner"
         }
        ]
       }
