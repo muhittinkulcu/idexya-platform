@@ -317,6 +317,10 @@
        "sekme": "Reklam yöneticisi",
        "sayfalar": [
         {
+         "ad": "İçerikten reklam",
+         "url": "https://marketing.idexya.com/meta/from-posts"
+        },
+        {
          "ad": "Kreatif merkezi",
          "url": "https://marketing.idexya.com/meta/creatives"
         },
