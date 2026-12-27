@@ -275,7 +275,7 @@ class IdexyaKabuk extends HTMLElement {
   sabitle(v) {
     this.sabit = !!v; yaz('idx-ust-sabit', this.sabit);
     this.ust.classList.toggle('ik-sabit', this.sabit); this.sekmeOlc();
-    this.sabitDugme.setAttribute('aria-pressed', String(this.sabit));
+    this.sabitDugme.setAttribute('aria-pressed', this.sabit);
     const t = this.sabit ? 'Üst çubuk sabit: kaydırınca da görünür. Serbest bırakmak için tıkla' : 'Üst çubuk serbest: sayfayla kayar. Sabitlemek için tıkla';
     this.sabitDugme.setAttribute('aria-label', t); this.sabitDugme.title = t;
   }
@@ -312,9 +312,7 @@ class IdexyaKabuk extends HTMLElement {
     const t = kul.ad + (kul.rol ? ', ' + kul.rol : '');
     this.profilDugme.setAttribute('aria-label', 'Profil: ' + t); this.profilDugme.title = t;
     this.profilDugme.textContent = kul.ad.charAt(0).toLocaleUpperCase('tr-TR');
-    this.profil.replaceChildren(...[h('div', { class: 'ik-profil-ad' }, kul.ad), kul.rol ? h('div', { class: 'ik-soluk' }, kul.rol) : null,
-      this.a.ayarlarUrl ? h('a', { href: this.a.ayarlarUrl, 'data-ik-git': '', class: 'ik-profil-ayar' }, svg(I.ayar, 14), 'Ayarlar') : null,
-      this.a.cikisUrl ? h('a', { href: this.a.cikisUrl, 'data-ik-git': '', class: 'ik-profil-cikis' }, 'Çıkış yap') : null].filter(Boolean));
+    this.profil.replaceChildren(...this.hesapOge());
     this.hesapCiz();
   }
 
@@ -334,6 +332,14 @@ class IdexyaKabuk extends HTMLElement {
     const ipucu = sağa ? 0 : (kap.querySelector('.ik-asistan-ipucu').offsetWidth + 10);
     kap.style.left = (p.x - ipucu) + 'px'; kap.style.top = p.y + 'px';
     if (!sürüklerken) this._kediKonum = { x: p.x / W, y: p.y / H };
+  }
+
+  // Profil (telefon) ve hesap (sol alt) menüsünün ortak içeriği.
+  hesapOge() {
+    const kul = this.a.kullanici || { ad: 'Kullanıcı', rol: '' };
+    return [h('div', { class: 'ik-profil-ad' }, kul.ad), kul.rol ? h('div', { class: 'ik-soluk' }, kul.rol) : null,
+      this.a.ayarlarUrl ? h('a', { href: this.a.ayarlarUrl, 'data-ik-git': '', class: 'ik-profil-ayar' }, svg(I.ayar, 14), 'Ayarlar') : null,
+      this.a.cikisUrl ? h('a', { href: this.a.cikisUrl, 'data-ik-git': '', class: 'ik-profil-cikis' }, 'Çıkış yap') : null].filter(Boolean);
   }
 
   hesapCiz() {
@@ -376,7 +382,7 @@ class IdexyaKabuk extends HTMLElement {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault(); this.aramaAc();
       this.secim = Math.max(0, Math.min(n - 1, this.secim + (e.key === 'ArrowDown' ? 1 : -1)));
-      this.sonuc.querySelectorAll('[role=option]').forEach((o) => o.setAttribute('aria-selected', String(o.id === 'ik-ara-' + this.secim)));
+      this.sonuc.querySelectorAll('[role=option]').forEach((o) => o.setAttribute('aria-selected', o.id === 'ik-ara-' + this.secim));
       const s = D.getElementById('ik-ara-' + this.secim);
       if (s) { this.giris.setAttribute('aria-activedescendant', s.id); s.scrollIntoView({ block: 'nearest' }); }
     } else if (e.key === 'Enter' && n && this.acik === 'arama') {
@@ -587,11 +593,12 @@ class IdexyaKabuk extends HTMLElement {
     this.sekmePanelKapat();
     // Düğmeler yenilenince eskisinin "fare ayrıldı" olayı gelmez; ondan açılan büyük panel açık kalmasın (16 Ara 2026).
     if (this._sekmeD) this.ucanKapat();
-    this.sekmeNav.replaceChildren(...Array.from(gruplar.values(), (g) => {
+    // Kişisel sıra (Muhittin, 27 Ara 2026): simge sürüklenir ya da Shift + ok ile taşınır (sekmeTut); Ana sayfa hep ilk.
+    this.sekmeNav.replaceChildren(...menuSirasi([...gruplar.values()], oku('idx-ust-sira', null)).map((g) => {
       const d = h('button', { type: 'button', class: 'ik-sekme-grup', 'data-grup': g.anahtar, title: g.ad, 'aria-label': `${g.ad}: ${g.sayfalar.length} açık sayfa`,
         css: g.ton ? { '--t': g.ton } : null, 'aria-controls': 'ik-sekme-panel', 'aria-expanded': 'false',
-        'data-etkin': g.sayfalar.some((s) => s.url === u),
-        onpointerenter: (e) => { if (e.pointerType === 'mouse') { clearTimeout(this.sekmeBekle); if (!TEL.matches && this.a.katmanlar.some((x) => x.anahtar === (g.anahtar === 'ana' ? this.ana?.anahtar : g.anahtar))) { this.sekmePanelKapat(); clearTimeout(this._ucanZ); clearTimeout(this._acZ); this._acZ = setTimeout(() => { this._istek = d; sonra(() => this._istek === d && this.sekmeUcan(g, d)); }, 90); } else if (this.sekmeAcik !== d) ciz(g, d); } },
+        'data-etkin': g.sayfalar.some((s) => s.url === u), draggable: String(g.anahtar !== 'ana'), ondragstart: (e) => this.sekmeTut?.(e, d),
+        onpointerenter: (e) => { if (e.pointerType === 'mouse') { clearTimeout(this.sekmeBekle); if (!TEL.matches && (g.anahtar === 'ana' || this.a.katmanlar.some((x) => x.anahtar === g.anahtar))) { this.sekmePanelKapat(); clearTimeout(this._ucanZ); clearTimeout(this._acZ); this._acZ = setTimeout(() => { this._istek = d; sonra(() => this._istek === d && this.sekmeUcan(g, d)); }, 90); } else if (this.sekmeAcik !== d) ciz(g, d); } },
         onpointerleave: (e) => { if (e.pointerType === 'mouse') this.sekmeAyril(); },
         onclick: (e) => {
           if (this.sekmeAcik === d && e.pointerType && e.pointerType !== 'mouse') this.sekmePanelKapat();
@@ -599,6 +606,7 @@ class IdexyaKabuk extends HTMLElement {
         },
         onkeydown: (e) => {
           if (e.key === 'ArrowDown') { e.preventDefault(); ciz(g, d); this.sekmePanel.querySelector('a')?.focus(); }
+          if (e.shiftKey && /ArrowL|ArrowR/.test(e.key)) { e.preventDefault(); this.sekmeTut?.(e, d); d.focus(); }
         }
       }, SIMGE[g.simge] ? h('span', { class: 'ik-kare ik-sekme-kare' }, svg(SIMGE[g.simge], 17, 1.8)) : g.ad, h('span', { class: 'ik-sekme-sayi' }, String(g.sayfalar.length)));
       g.dugme = d;
@@ -722,7 +730,7 @@ class IdexyaKabuk extends HTMLElement {
     if (!this.yan || this.cekmeceAcik === v) return;
     this.cekmeceAcik = v;
     this.yan.classList.toggle('ik-cekmece-acik', v);
-    this.menuDugme.setAttribute('aria-expanded', String(v));
+    this.menuDugme.setAttribute('aria-expanded', v);
     this.menuDugme.setAttribute('aria-label', v ? 'Menüyü kapat' : 'Menüyü aç');
     if (!this.acik) {
       this.perde.hidden = !v; this.perde.className = 'ik-perde ik-perde-cekmece';

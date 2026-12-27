@@ -122,6 +122,17 @@ const yontemler = {
     // Sağdaki sekmede panel ekrana sığacak kadar sola kayar (CSS'teki en büyük genişlik 980) ama yan menüyü örtmez.
     this.ucan.style.setProperty('--ucan-sol', Math.max(this.yan.getBoundingClientRect().right / Z() + 8, Math.min(d.getBoundingClientRect().left / Z(), innerWidth / Z() - 1000)) + 'px');
   },
+  // Modül simgesini taşır (Muhittin, 27 Ara 2026): sürüklerken üstüne gelinen simgenin yerine geçer; klavyede Shift + sağ/sol ok.
+  sekmeTut(e, d) {
+    const n = this.sekmeNav, tasi = (x) => {
+      if (x?.draggable && x !== d) x[x.offsetLeft > d.offsetLeft ? 'after' : 'before'](d);
+      yaz('idx-ust-sira', [...n.children].map((y) => y.dataset.grup));
+    };
+    this.ucanKapat(); this.sekmePanelKapat();
+    if (e.key) tasi(e.key < 'ArrowM' ? d.previousSibling : d.nextSibling);
+    else n.ondragover = (ev) => { ev.preventDefault(); tasi(ev.target.closest('.ik-sekme-grup')); };
+    d.ondragend = () => (n.ondragover = null);
+  },
   // Sıra düzenleme: her satırda yukarı/aşağı düğmeleri ve sürükle-bırak; Kaydet kalıcı yapar, Vazgeç bırakır, Varsayılan kaydı siler.
   siraCiz() {
     const l = this.siraDuzen, ad = new Map(this.a.katmanlar.map((x) => [x.anahtar, x]));
@@ -147,15 +158,12 @@ const yontemler = {
   hesapMenu(d) {
     let m = this.hesapKap.querySelector('.ik-hesap-menu');
     if (!m) {
-      const kul = this.a.kullanici || { ad: 'Kullanıcı', rol: '' };
       m = h('div', { id: 'ik-hesap-menu', class: 'ik-acilir ik-hesap-menu', hidden: true },
-        ...[h('div', { class: 'ik-profil-ad' }, kul.ad), kul.rol ? h('div', { class: 'ik-soluk' }, kul.rol) : null,
-          this.a.ayarlarUrl ? h('a', { href: this.a.ayarlarUrl, 'data-ik-git': '', class: 'ik-profil-ayar' }, svg(I.ayar, 14), 'Ayarlar') : null,
-          this.a.cikisUrl ? h('a', { href: this.a.cikisUrl, 'data-ik-git': '', class: 'ik-profil-cikis' }, 'Çıkış yap') : null].filter(Boolean));
+        ...this.hesapOge());
       this.hesapKap.append(m);
     }
     const ac = m.hidden;
-    m.hidden = !ac; d.setAttribute('aria-expanded', String(ac));
+    m.hidden = !ac; d.setAttribute('aria-expanded', ac);
     if (!ac) return;
     m.querySelector('a')?.focus();
     const kapat = (ev) => {
@@ -241,7 +249,7 @@ const yontemler = {
     // Grubu olmayan maddede mega menü yoktur (boş pencere açılmaz).
     if (!k || !k.gruplar.length) return this.ucanKapat();
     if (this._sekmeD) this.ucanKapat();
-    this.rayDugmeleri.forEach((x, i) => x.setAttribute('aria-expanded', String(i === ki)));
+    this.rayDugmeleri.forEach((x, i) => x.setAttribute('aria-expanded', i === ki));
     if (this.ucanGrup !== ki || u.hidden) {
       this.ucanGrup = ki;
       u.setAttribute('aria-label', k.ad);
@@ -286,7 +294,7 @@ const yontemler = {
         const sec = (g) => {
           if (acik === g) return;
           acik = g;
-          k.gruplar.forEach((y, i) => { liste[i].setAttribute('aria-pressed', String(y === g)); icler[i].hidden = y !== g; });
+          k.gruplar.forEach((y, i) => { liste[i].setAttribute('aria-pressed', y === g); icler[i].hidden = y !== g; });
           this.onzCiz(ilkOz(g));
         };
         const liste = k.gruplar.map((g) => h('button', {

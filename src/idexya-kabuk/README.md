@@ -356,6 +356,7 @@ anahtarlarını (kabuğun ve ürünün oturum kayıtları) siler.
 | `idx-olcek` | `{ o: 85–120, yazi: 12–16, satir: 34\|38\|46\|54, kurus, alt, golge, cizgi, simge }`; varsayılan Meta ölçeği (100, 14, 46). Kabuk `<html>` üzerinde `zoom`, `--ik-olcek`, `--ik-tablo-yazi`, `--ik-tablo-satir` ve `data-ik-olcek` (açık anahtarlar) yazar. Ürün tablosu bu değişkenleri okur; ekran yüksekliği `calc(100dvh / var(--ik-olcek,1))`, ekran ölçüsünden stil yazan kod ölçeğe böler |
 | `idx-sekme` | Açık sekmeler `[{ ad, url, sabit? }]`, ilk sekme ana ekran; adı bilinmeyen adres saklanmaz. 16 sayfada en eski sabit olmayan sayfa düşer. |
 | `idx-sekme-gorunum` | Sekme çubuğu tercihleri `{ sabit: true, gizli: false }` |
+| `idx-ust-sira` | Üst çubuktaki modül simgelerinin kişisel sırası `[anahtar]` (27 Ara 2026): simge sürüklenir ya da odaktayken Shift + sağ/sol ok ile taşınır; Ana sayfa hep ilk. Çıkışta silinmez. |
 | `idx-yan-dar` | Yan menü daraltılmış mı |
 | `idx-ust-sabit` | Üst çubuk sabit mi |
 | `idx-musteri` | Ortak aktif müşteri: IDOS `client_id` (düz metin, ad değil). Üç modül aynı seçimi okur ve yazar; `kabuk-cekirdek.js` `musteriOku(localStorage)` / `musteriYaz(localStorage, id)`. Başka sekmedeki değişiklik `storage` olayıyla gelir. Ürün kendi kimliğini (Creative marka, Website/CRM kartı) IDOS kimliğine çevirir; eşi olmayan kayıt anahtara yazılmaz |
