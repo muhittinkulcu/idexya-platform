@@ -99,6 +99,7 @@ export const DOSYALAR = {
       yazar: m('Yazar adı (boşsa “Idexya ekibi”)', 80),
       tarih: m('Yayın tarihi (YYYY-AA-GG)', 10, { desen: '^\\d{4}-\\d{2}-\\d{2}$', desenHata: 'YYYY-AA-GG biçiminde olmalı (ör. 2026-10-28)' }),
       guncelleme: m('Son güncelleme tarihi (YYYY-AA-GG)', 10, { desen: '^\\d{4}-\\d{2}-\\d{2}$', desenHata: 'YYYY-AA-GG biçiminde olmalı (ör. 2026-10-28)' }),
+      video: m('Video dosyasının adı (public/video klasöründe, uzantısız)', 80, { desen: '^[a-z0-9-]+$', desenHata: 'Yalnız küçük harf, rakam ve tire kullanın' }),
       kapak: m('Kapak çizimi (arama, sosyal, analitik, konsol, etiket, magaza, pazaryeri, yonetim, birlesik, site, seo, icerik)', 20)
     } } }
   },

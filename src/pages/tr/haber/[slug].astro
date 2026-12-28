@@ -78,7 +78,7 @@ const ld = {
       </p>
       <div class="bh-paylas" aria-label="Yazıyı paylaşın">{PAYLAS.map(([ad, url, yol]) => <a href={url} target="_blank" rel="noopener" aria-label={`${ad} ile paylaşın`} title={ad}><Fragment set:html={ikon(yol)} /></a>)}<button type="button" data-kopyala={adres} aria-label="Bağlantıyı kopyalayın" title="Bağlantıyı kopyalayın"><Fragment set:html={ikon('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path>')} /></button></div>
     </div>
-    <KapakGorsel tur={`d:${yaziKapak(y)}`} baslik={y.baslik} />
+    <div class:list={[y.video && 'bh-kapak-genis']}><KapakGorsel tur={`d:${yaziKapak(y)}`} baslik={y.baslik} /></div>
   </div>
 </div></section>
 
@@ -90,6 +90,12 @@ const ld = {
     <div class="bh-sol-paylas"><b>Paylaşın</b><div class="bh-paylas" aria-label="Yazıyı paylaşın">{PAYLAS.map(([ad, url, yol]) => <a href={url} target="_blank" rel="noopener" aria-label={`${ad} ile paylaşın`} title={ad}><Fragment set:html={ikon(yol)} /></a>)}<button type="button" data-kopyala={adres} aria-label="Bağlantıyı kopyalayın" title="Bağlantıyı kopyalayın"><Fragment set:html={ikon('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path>')} /></button></div></div>
   </aside>
   <article class="bh-yazi">
+    {y.video && (
+      <figure class="bh-video">
+        <video controls playsinline preload="none" width="720" height="1280" poster={`/video/${y.video}.jpg`} aria-label={`Video: ${y.baslik}`}><source src={`/video/${y.video}.mp4`} type="video/mp4" /></video>
+        <figcaption><b>Önce videoyu izleyin</b><span>Konunun kısa anlatımı. Ayrıntısı yazının devamında.</span></figcaption>
+      </figure>
+    )}
     {basliklar.length > 1 && (
       <nav class="bh-icindekiler bh-mobil" aria-label="İçindekiler"><b>Bu yazıda</b><ol>{basliklar.map((b) => <li><a href={`#${b.id}`}>{b.ad}</a></li>)}</ol></nav>
     )}
@@ -159,6 +165,11 @@ const ld = {
   .bh-yazi :global(ol){margin:0;padding-left:24px;display:flex;flex-direction:column;gap:10px}
   .bh-yazi :global(ul){margin:0;padding-left:24px;display:flex;flex-direction:column;gap:10px}
   .bh-yazi :global(ul li::marker){color:var(--brand)}
+  .bh-video{margin:0;padding:20px;border-radius:22px;background:var(--tint);display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:center}
+  .bh-video video{display:block;width:100%;height:auto;aspect-ratio:9/16;border-radius:18px;background:#0B1220}
+  .bh-video figcaption{display:flex;flex-direction:column;gap:8px}.bh-video b{font-size:24px;line-height:1.25;color:var(--head)}.bh-video span{font-size:17px;line-height:1.6}
+  @media (max-width:1000px){.bh-kapak-genis{display:none}}
+  @media (max-width:640px){.bh-video{grid-template-columns:minmax(0,1fr)}.bh-video video{max-width:320px;margin:0 auto}}
   .bh-son{margin-top:28px;padding:28px;border-radius:22px;background:var(--tint)}
   .bh-son h2{margin:0 0 10px;font-size:24px;line-height:1.25;color:var(--head)}
   .bh-son p{margin:0;font-size:16.5px;line-height:1.65}
