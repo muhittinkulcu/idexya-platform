@@ -1,5 +1,6 @@
 // Idexya Platform sunucu tarafı: talep formu ve yönetim paneli API'si.
 // Statik sayfalar Workers Static Assets'ten gelir; bu dosya yalnız /api/* ve /yonetim* için çalışır.
+import { videoYanit } from './video.js';
 import { createRemoteJWKSet } from 'jose';
 import { ONYUKLEME_YOL, onyuklemeYaniti, onyuklemeBasligi } from './onyukleme.js';
 import { jetonDogrula, jetonEposta, kaynakIzinli, yerelGiris } from './erisim.js';
@@ -367,6 +368,7 @@ async function isle(istek, env, ctx, os) {
     if (!panel && (yol === '/referans' || yol === '/referans/')) { await semaKur(env.DB); return await referansSayfasi(istek, env, ctx); }
     // Müşterinin teklif sayfası (worker/teklif-musteri.js): yalnız site alanında; e-postaya giden tek kullanımlık kodla açılır.
     if (!panel && (yol === '/teklif' || yol.startsWith('/teklif/'))) { await semaKur(env.DB); return await teklifMusteriSayfasi(istek, env, ctx); }
+    if (yol.startsWith('/video/')) return await videoYanit(istek, env);
     if (yol.startsWith('/kabuk/')) return hata('Bulunamadı', 404);
     if (/^\/uye\/uye-icerik\/?$/.test(yol)) return Response.redirect(new URL('/icerik/', istek.url).toString(), 302);
     if (yol.startsWith('/uye/')) return env.ASSETS.fetch(istek);
