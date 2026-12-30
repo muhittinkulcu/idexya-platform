@@ -97,10 +97,10 @@ export const DOSYALAR = {
       ozet: u('Özet (arama sonuçlarında ve kartlarda görünür)', 300, { zorunlu: true }),
       govde: z('Metin', 30000, { zorunlu: true }),
       yazar: m('Yazar adı (boşsa “Idexya ekibi”)', 80),
-      tarih: m('Yayın tarihi (YYYY-AA-GG)', 10, { desen: '^\\d{4}-\\d{2}-\\d{2}$', desenHata: 'YYYY-AA-GG biçiminde olmalı (ör. 2026-10-28)' }),
+      tarih: m('Yayın tarihi (YYYY-AA-GG; ileri tarihli yazı o gün derlenince görünür)', 10, { desen: '^\\d{4}-\\d{2}-\\d{2}$', desenHata: 'YYYY-AA-GG biçiminde olmalı (ör. 2026-10-28)' }),
       guncelleme: m('Son güncelleme tarihi (YYYY-AA-GG)', 10, { desen: '^\\d{4}-\\d{2}-\\d{2}$', desenHata: 'YYYY-AA-GG biçiminde olmalı (ör. 2026-10-28)' }),
       video: m('Video dosyasının adı (public/video klasöründe, uzantısız)', 80, { desen: '^[a-z0-9-]+$', desenHata: 'Yalnız küçük harf, rakam ve tire kullanın' }),
-      kapak: m('Kapak çizimi (arama, sosyal, analitik, konsol, etiket, magaza, pazaryeri, yonetim, birlesik, site, seo, icerik)', 20)
+      kapak: m('Kapak çizimi (arama, sosyal, analitik, konsol, etiket, magaza, pazaryeri, yonetim, birlesik, site, seo, icerik) ya da r:/kanal/… görsel yolu', 120, { desen: '^([a-z]+|r:/kanal/[a-z0-9/-]+\\.webp)$', desenHata: 'Çizim adı ya da r:/kanal/ ile başlayan .webp yolu olmalı' })
     } } }
   },
   sss: {

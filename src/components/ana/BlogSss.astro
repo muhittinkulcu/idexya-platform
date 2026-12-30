@@ -3,7 +3,7 @@
 // SSS metinleri src/data/sss.json'dan gelir (panelde Menüler ve SSS'ten düzenlenir).
 import Baslik from './Baslik.astro';
 import Bulten from './Bulten.astro';
-import yazilar from '../../data/yazilar.json';
+import yazilar from '../../data/yayinda.js';
 import sss from '../../data/sss.json';
 const SSS = sss.map((x) => [x.soru, x.cevap]);
 const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: SSS.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };

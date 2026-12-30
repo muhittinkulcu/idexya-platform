@@ -8,7 +8,7 @@ import KapakGorsel from '../../../components/KapakGorsel.astro';
 import platformlar from '../../../data/platformlar.json';
 import gruplar from '../../../data/hizmetler.json';
 import paketler from '../../../data/paketler.json';
-import yazilar from '../../../data/yazilar.json';
+import yazilar from '../../../data/yayinda.js';
 export function getStaticPaths() {
   return platformlar.map((p) => ({ params: { slug: p.slug }, props: { p } }));
 }

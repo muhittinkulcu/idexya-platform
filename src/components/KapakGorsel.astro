@@ -38,7 +38,7 @@ const ARIA: Record<string, string> = {
 const u = Math.random().toString(36).slice(2, 8); // aynı sayfada birden çok kapak: tanım kimlikleri çakışmasın
 const gun = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 ---
-<figure class="kg">
+{tur.startsWith("d:r:") ? <figure class="kg"><img src={tur.slice(4)} alt="" style="display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover" /></figure> : <figure class="kg">
   <svg viewBox="0 0 560 420" role="img" aria-label={(baslik ? baslik + ': ' : '') + ARIA[ciz] + ' (temsilî görsel)'}>
     <defs>
       <linearGradient id={`kg-zemin-${u}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A3A7A"/><stop offset="1" stop-color="#001B42"/></linearGradient>
@@ -349,7 +349,7 @@ const gun = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
     )}
   </svg>
   <figcaption>Temsilî görsel</figcaption>
-</figure>
+</figure>}
 <style>
   .kg{position:relative;margin:0;border-radius:28px;overflow:hidden;box-shadow:0 40px 80px -40px rgba(0,37,89,.55),0 0 0 1px rgba(0,37,89,.08);background:#001B42}
   .kg svg{display:block;width:100%;height:auto}
