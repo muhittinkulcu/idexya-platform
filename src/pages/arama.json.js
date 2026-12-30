@@ -1,6 +1,6 @@
 // Site içi arama dizini (derlemede üretilir). Yalnız herkese açık sayfalar; üyelik ve yönetim sayfaları girmez.
 import gruplar from '../data/hizmetler.json';
-import yazilar from '../data/yazilar.json';
+import yazilar from '../data/yayinda.js';
 export function GET() {
   const sayfalar = [
     { t: 'Ana sayfa', u: '/', d: '360° dijital performans ajansı: reklam, e-ticaret, SEO ve yazılım tek ekipte.', k: 'Sayfa' },

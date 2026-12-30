@@ -10,8 +10,9 @@ import CagriKutusu from '../../../components/CagriKutusu.astro';
 import KatmanStil from '../../../components/KatmanStil.astro';
 import KapakGorsel from '../../../components/KapakGorsel.astro';
 import Bulten from '../../../components/ana/Bulten.astro';
-import YAZILAR from '../../../data/yazilar.json';
+import YAZILAR from '../../../data/yayinda.js';
 import { metinHtml } from '../../../../worker/metin.js';
+import { sayfaliKanallar, kanalYazilari } from '../../../data/kanallar.js';
 import { yaziKapak } from '../../../data/yazi-kapak.js';
 import gruplar from '../../../data/hizmetler.json';
 import paketler from '../../../data/paketler.json';
@@ -24,12 +25,15 @@ const dakika = Math.max(1, Math.round(kelime / 200));
 const capa = (t: string) => t.toLocaleLowerCase('tr-TR').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ş/g, 's').replace(/ü/g, 'u').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const yalin = (t: string) => t.replace(/\*\*|(^|\s)_|_(?=\s|$)/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').trim();
 const basliklar = [...String(y.govde).matchAll(/^## (.+)$/gm)].map((m) => ({ ad: yalin(m[1]), id: capa(yalin(m[1])) }));
-const govdeHtml = metinHtml(y.govde).replace(/<h2>([\s\S]*?)<\/h2>/g, (_, t) => `<h2 id="${capa(t.replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/g, ''))}">${t}</h2>`);
+const govdeHtml = metinHtml(y.govde).replace(/<blockquote><p>([\s\S]*?)<\/p><\/blockquote>/g, (m: string, t: string) => y.kategori === 'Yapay zekâ' ? `<blockquote class="kop"><p>${t}</p><button type="button" data-kop>Kopyala</button></blockquote>` : m).replace(/<h2>([\s\S]*?)<\/h2>/g, (_, t) => `<h2 id="${capa(t.replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/g, ''))}">${t}</h2>`);
 // Konuya göre kapak çizimi, ilgili hizmet ve paket
 const KONU: Record<string, { hizmetler: string[]; paket: string }> = {
   Reklam: { hizmetler: ['google-ads-yonetimi', 'meta-business-ads-yonetimi', 'dijital-pazarlama-yonetimi'], paket: 'birlesik' },
+  'Yapay zekâ': { hizmetler: ['dijital-pazarlama-yonetimi', 'web-tasarim-hizmetleri', 'teknik-seo'], paket: 'birlesik' },
   'E-ticaret': { hizmetler: ['e-ticaret-yonetimi', 'e-ticaret-pazaryeri-yonetimi', 'e-ticaret-entegrasyon-yonetimi'], paket: 'eticaret-yonetim' }
 };
+const kanal = sayfaliKanallar(YAZILAR).find((k) => k.konu === y.kategori);
+const kartlar = kanal && kanalYazilari(kanal, YAZILAR)[0].slug === y.slug ? kanal.sayfa.akis.filter((a) => a[1] === 'Karusel') : [];
 const konu = KONU[y.kategori] || KONU.Reklam;
 const tumHizmet = gruplar.flatMap((g) => g.hizmetler);
 const hizmetler = konu.hizmetler.map((s) => tumHizmet.find((h) => h.slug === s)).filter(Boolean);
@@ -100,6 +104,7 @@ const ld = {
       <nav class="bh-icindekiler bh-mobil" aria-label="İçindekiler"><b>Bu yazıda</b><ol>{basliklar.map((b) => <li><a href={`#${b.id}`}>{b.ad}</a></li>)}</ol></nav>
     )}
     <Fragment set:html={govdeHtml} />
+    {kanal && kartlar.length > 0 && <section class="ks" aria-labelledby="ks-b"><div class="ks-bas"><h2 id="ks-b">Bu konunun paylaşımları</h2><a href={`/tr/kanal/${kanal.slug}`}>Kanalı aç</a></div><div class="ks-iz">{kartlar.map((k) => <img src={`/kanal/${kanal.slug}/${k[3]}.webp`} alt={k[2]} width="540" height="675" loading="lazy" />)}</div></section>}
     <div class="bh-paylas-son"><b>Bu yazıyı paylaşın</b><div class="bh-paylas" aria-label="Yazıyı paylaşın">{PAYLAS.map(([ad, url, yol]) => <a href={url} target="_blank" rel="noopener" aria-label={`${ad} ile paylaşın`} title={ad}><Fragment set:html={ikon(yol)} /></a>)}<button type="button" data-kopyala={adres} aria-label="Bağlantıyı kopyalayın" title="Bağlantıyı kopyalayın"><Fragment set:html={ikon('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path>')} /></button></div></div>
     <aside class="bh-son" aria-label="Sonraki adım">
       <h2>Bunu kendi hesabınızda görmek ister misiniz?</h2>
@@ -143,6 +148,7 @@ const ld = {
 <div id="analiz"><CagriKutusu /></div>
 <KatmanStil />
 <script>
+  document.querySelectorAll('[data-kop]').forEach((d) => d.addEventListener('click', async () => { try { await navigator.clipboard.writeText(d.previousElementSibling.textContent); d.textContent = 'Kopyalandı'; setTimeout(() => { d.textContent = 'Kopyala'; }, 2000); } catch {} }));
   document.querySelectorAll('[data-kopyala]').forEach((d) => d.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(d.getAttribute('data-kopyala')); d.setAttribute('data-tamam', ''); d.setAttribute('aria-label', 'Bağlantı kopyalandı'); setTimeout(() => { d.removeAttribute('data-tamam'); d.setAttribute('aria-label', 'Bağlantıyı kopyalayın'); }, 2000); } catch {}
   }));
@@ -165,6 +171,9 @@ const ld = {
   .bh-yazi :global(ol){margin:0;padding-left:24px;display:flex;flex-direction:column;gap:10px}
   .bh-yazi :global(ul){margin:0;padding-left:24px;display:flex;flex-direction:column;gap:10px}
   .bh-yazi :global(ul li::marker){color:var(--brand)}
+  .bh-yazi :global(.kop){display:flex;gap:18px;align-items:flex-start;justify-content:space-between}.bh-yazi :global(.kop button){flex:none;min-height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--head);font:inherit;font-size:14.5px;font-weight:700;cursor:pointer}
+  @media (max-width:640px){.bh-yazi :global(.kop){flex-direction:column}}
+  .ks-bas{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:16px}.ks h2{margin:0;font-size:26px}.ks-bas a{font-size:15.5px;font-weight:700;color:var(--acc)}.ks-iz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.ks-iz img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--line)}
   .bh-video{margin:0;padding:20px;border-radius:22px;background:var(--tint);display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:center}
   .bh-video video{display:block;width:100%;height:auto;aspect-ratio:9/16;border-radius:18px;background:#0B1220}
   .bh-video figcaption{display:flex;flex-direction:column;gap:8px}.bh-video b{font-size:24px;line-height:1.25;color:var(--head)}.bh-video span{font-size:17px;line-height:1.6}

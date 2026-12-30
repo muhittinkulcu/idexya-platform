@@ -31,7 +31,7 @@ const PAKET_SUTUN = KATEGORILER.map((s) => ({ ...s, paketler: s.idler.map((id) =
 const PAKET_GORSEL = { 'google-ads': 'arama', 'meta-ads': 'sosyal', birlesik: 'birlesik', 'kurumsal-site': 'site', 'eticaret-site': 'magaza', 'eticaret-yonetim': 'yonetim', pazaryeri: 'pazaryeri', seo: 'seo', 'sosyal-medya': 'icerik' };
 const kademeCapa = (k) => 'k-' + k.ad.toLocaleLowerCase('tr-TR').replace(/[^a-z0-9çğıöşü]+/g, '-');
 // Blog mega menüsü: solda "Son yazılar" ve konular, sağda konunun yazıları kapaklı sütunlarda.
-const BLOG_KONU = { Reklam: { ikon: 'dijital-reklam', aciklama: 'Google ve Meta’da bütçe, teklif ve kreatif kararları' }, 'E-ticaret': { ikon: 'e-ticaret', aciklama: 'Mağaza, pazaryeri ve satış değeri' }, 'Ölçüm': { ikon: 'olcum', aciklama: 'GA4, Tag Manager ve dönüşüm ölçümü' }, SEO: { ikon: 'seo', aciklama: 'Arama ve yapay zekâ görünürlüğü' } };
+const BLOG_KONU = { 'Yapay zekâ': { ikon: 'yazi', aciklama: 'Yapay zekâyı doğru ve güvenli kullanmak' }, Reklam: { ikon: 'dijital-reklam', aciklama: 'Google ve Meta’da bütçe, teklif ve kreatif kararları' }, 'E-ticaret': { ikon: 'e-ticaret', aciklama: 'Mağaza, pazaryeri ve satış değeri' }, 'Ölçüm': { ikon: 'olcum', aciklama: 'GA4, Tag Manager ve dönüşüm ölçümü' }, SEO: { ikon: 'seo', aciklama: 'Arama ve yapay zekâ görünürlüğü' } };
 const BLOG_SEKME = [{ ad: 'Son yazılar', ikon: 'yazi', aciklama: 'Bütün konulardan en yeniler', yazilar: yazilar, href: '/tr/haberler' },
   ...[...new Set(yazilar.map((y) => y.kategori))].map((k) => ({ ad: k, ikon: BLOG_KONU[k]?.ikon || 'yazi', aciklama: BLOG_KONU[k]?.aciklama || `${k} üzerine yazılar`, yazilar: yazilar.filter((y) => y.kategori === k), href: `/tr/haberler?konu=${encodeURIComponent(k)}` }))];
 // Haftalık Bülten kategorileri (konu kimlikleri worker/haftalik-bulten.js ile aynı).
@@ -73,7 +73,7 @@ import menuVeri from '../data/site-menu.json';
 import urunVeri from '../data/urunler.json';
 import paketVeri from '../data/paketler.json';
 import { KATEGORILER } from '../data/paket-kategori.js';
-import yazilar from '../data/yazilar.json';
+import yazilar from '../data/yayinda.js';
 import menuAyar from '../data/menu.json';
 import { IKON } from '../data/hizmet-ikon';
 import { yaziKapak } from '../data/yazi-kapak.js';

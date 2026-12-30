@@ -6,18 +6,21 @@ import CagriKutusu from '../../components/CagriKutusu.astro';
 import KatmanStil from '../../components/KatmanStil.astro';
 import KapakGorsel from '../../components/KapakGorsel.astro';
 import Bulten from '../../components/ana/Bulten.astro';
-import YAZILAR from '../../data/yazilar.json';
+import YAZILAR from '../../data/yayinda.js';
+import { KANALLAR, kanalYazilari, sayfaliKanallar } from '../../data/kanallar.js';
 import { yaziKapak, okumaDakika } from '../../data/yazi-kapak.js';
 const [one, ...kalan] = YAZILAR as any[];
 const konular = [...new Set(YAZILAR.map((y) => y.kategori))].map((k) => ({ ad: k, n: YAZILAR.filter((y) => y.kategori === k).length }));
+const [oneKanal] = sayfaliKanallar(YAZILAR);
+const otekiler = KANALLAR.filter((k) => k !== oneKanal).map((k) => ({ ...k, n: kanalYazilari(k, YAZILAR).length }));
 ---
 <Site baslik="Blog" aciklama="Reklam, e-ticaret ve ölçüm üzerine uygulanabilir notlar." aktif="Blog">
 <section class="pf-ust"><div class="pf-ic">
   <nav aria-label="Sayfa yolu" class="pf-yol"><a href="/">Ana sayfa</a><span aria-hidden="true">›</span><span aria-current="page">Blog</span></nav>
   <div class="bl-ust">
     <div>
-      <h1>Reklam, e-ticaret ve ölçüm üzerine notlar</h1>
-      <p class="pf-giris">Hesap yönetirken karşılaştığımız soruları ve işe yarayan yöntemleri, uygulanabilir adımlarla yazıyoruz.</p>
+      <h1>Okuyun, izleyin, aynı gün uygulayın</h1>
+      <p class="pf-giris">Yapay zekâ, reklam, e-ticaret, tasarım ve drone. Instagram’da kısaca anlattığımız her konunun ayrıntısı, adımları ve kaynakları burada.</p>
       <div class="bl-konular" role="group" aria-label="Konuya göre süzün">
         <button type="button" data-konu="" aria-pressed="true">Tümü <span>{YAZILAR.length}</span></button>
         {konular.map((k) => <button type="button" data-konu={k.ad} aria-pressed="false">{k.ad} <span>{k.n}</span></button>)}
@@ -31,6 +34,12 @@ const konular = [...new Set(YAZILAR.map((y) => y.kategori))].map((k) => ({ ad: k
     )}
   </div>
 </div></section>
+
+{oneKanal && <section class="kn" aria-labelledby="kn-b"><div class="pf-ic"><div class="kn-bas"><h2 id="kn-b">Kanallarımız</h2><p>Her kanal haftada bir konuyu baştan sona anlatır.</p></div>
+<div class="kn-iz">
+ <a class="kn-one" href={`/tr/kanal/${oneKanal.slug}`}><img src={`/kanal/${oneKanal.slug}/bant.webp`} alt="" width="1600" height="720" /><span><small>{oneKanal.konu}</small><strong>{oneKanal.ad}</strong><span>Son konu: {kanalYazilari(oneKanal, YAZILAR)[0].baslik}</span><em>{oneKanal.hesap}</em></span></a>
+ <ul>{otekiler.map((k) => <li>{k.n ? <a href={`/tr/haberler?konu=${encodeURIComponent(k.konu)}`}><small>{k.konu}</small><strong>{k.ad}</strong><span>{k.hesap}</span><em>{k.n} yazı</em></a> : <div><small>{k.konu}</small><strong>{k.ad}</strong><span>{k.hesap}</span><em>İlk konu hazırlanıyor</em></div>}</li>)}</ul>
+</div></div></section>}
 
 <div class="pf-ic bl-govde">
   <div class="bl-sol">
@@ -67,6 +76,11 @@ const konular = [...new Set(YAZILAR.map((y) => y.kategori))].map((k) => ({ ad: k
   if (gelen && dugmeler.some((d) => d.dataset.konu === gelen)) sec(gelen);
 </script>
 <style>
+  .kn{padding:56px 0 8px}.kn h2{margin:0;font-size:clamp(26px,3vw,36px);letter-spacing:-.02em;color:var(--head)}.kn-bas{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px;margin-bottom:22px}.kn-bas p{margin:0;font-size:17px;color:var(--tx2)}
+  .kn-iz{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}.kn-iz a{text-decoration:none;color:var(--tx)}
+  .kn-one{display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:#0B55E0}.kn-one img{display:block;width:100%;flex:1;min-height:220px;object-fit:cover}.kn-one>span{display:flex;flex-direction:column;gap:4px;padding:22px 26px 24px;color:#fff}.kn-one strong{font-size:28px;letter-spacing:-.02em}.kn-one span span{font-size:17px}.kn-one em,.kn-one small{font-style:normal;font-size:14px;font-weight:600;color:#DCE9FF}
+  .kn-iz ul{margin:0;padding:0;list-style:none;display:grid;grid-template-rows:repeat(4,1fr);border:1px solid var(--line);border-radius:22px;background:var(--card);overflow:hidden}.kn-iz li+li{border-top:1px solid var(--line)}.kn-iz li>*{height:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:2px 16px;padding:18px 24px}.kn-iz li small{grid-column:1/-1;font-size:13.5px;font-weight:700;color:var(--acc)}.kn-iz li strong{font-size:20px;color:var(--head)}.kn-iz li span{grid-row:3;font-size:14.5px;color:var(--tx2)}.kn-iz li em{grid-column:2;grid-row:2/4;align-self:center;font-style:normal;font-size:14px;color:var(--tx2)}.kn-iz li>a:hover strong{color:var(--acc)}
+  @media (max-width:900px){.kn-iz{grid-template-columns:minmax(0,1fr)}}
   .bl-ust{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:56px;align-items:center}
   .bl-ust h1{margin:0 0 14px;font-size:clamp(34px,4.6vw,56px);line-height:1.06;letter-spacing:-.03em;color:var(--head)}
   .bl-konular{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
