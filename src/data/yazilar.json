@@ -1,5 +1,85 @@
 [
   {
+    "slug": "ramazana-5-gun-kala-reklam-butcesi-ayari",
+    "baslik": "Ramazan’a 5 gün kala reklam bütçesi nasıl ayarlanır?",
+    "kategori": "Reklam",
+    "ozet": "Ramazan başlangıcından hemen önce reklam bütçenizi boşa yakmamak için kademeli bütçe artışı, iftar sonrası saat takibi ve mesaj dili güncellemesini 4 adımda anlattık.",
+    "tarih": "2027-01-02",
+    "kapak": "arama",
+    "video": "subat-ramazan-butce-ayari",
+    "govde": "Ramazan ayına girerken tüketicilerin günlük ritmi, alışveriş saatleri ve mesaj beklentisi belirgin biçimde değişir. Reklam hesabınızı eski düzende bırakmak yerine başlamadan beş gün önce şu dört adımı planlayın.\n\n## 1. Bütçeyi kademeli artırın\n\nTalep artışı beklentisiyle bütçeyi tek gecede ikiye katlamak, hem Google Ads hem Meta Ads tarafında öğrenme aşamasını bozar ve sonuç başı maliyeti yükseltir.\n\n- Artışları %15–%20 dilimlerle, 2–3 gün arayla yapın.\n- Yalnızca daha önce dönüşüm getirdiği kanıtlanmış kampanyalara öncelik verin.\n\n## 2. İftar sonrası ve sahur saatlerini izleyin\n\nGündüz saatlerinde düşen satın alma hızı, iftar sonrası ve gece geç saatlerde yükselir. Günlük bütçeniz öğleden sonra tükeniyorsa akşam zirvesini kaçırırsınız.\n\n## 3. Görsel ve mesaj dilini uyarlayın\n\nAşırı agresif indirim ifadeleri yerine paylaşım, kolaylık, net teslimat süresi ve güven veren sade bir marka tonu kullanın.\n\n## 4. Çalışma saati ve teslimat bilgisini netleştirin\n\nGoogle İşletme Profili, web sitesi ve Instagram biyografisinde güncel Ramazan çalışma saatleri ile teslimat bilgilerini açıkça paylaşın; sık gelen sorular için hazır DM ve WhatsApp yanıtları oluşturun.\n\n## Ramazan öncesi 4 maddelik kontrol listesi\n\n1. Bütçe artışları kademeli (%15–%20) planlandı mı?\n2. Akşam ve gece saatlerinde kampanyaların bütçesi bitmeden aktif kalıyor mu?\n3. Reklam görselleri ve metinleri döneme uygun sade dille güncellendi mi?\n4. Güncel çalışma saatleri ve teslimat bilgisi tüm kanallarda yayında mı?\n\n## Kaynaklar\n\n- [Google Ads Yardım: Sezonluk bütçe ve teklif planlama](https://support.google.com/google-ads/answer/10369906)"
+  },
+  {
+    "slug": "ramazanda-reklam-saatleri-nasil-ayarlanir",
+    "baslik": "Ramazan’da reklam saatleri nasıl ayarlanır?",
+    "kategori": "Reklam",
+    "ozet": "Ramazan boyunca tüketici trafiği iftar sonrası ve sahur saatlerine kayar. Google Ads ve Meta Ads saat kırılımı raporlarını okuyup bütçeyi doğru saatlere yönlendirme rehberi.",
+    "tarih": "2027-01-02",
+    "kapak": "analitik",
+    "video": "subat-ramazan-reklam-saatleri",
+    "govde": "Ramazan başladığında müşterilerinizin telefon elinde olduğu ve karar verdiği saatler değişir. Reklam hesabınız hâlâ standart gündüz dağılımıyla çalışıyorsa günlük bütçeniz dönüşümün zayıf olduğu saatlerde eriyebilir.\n\n## Neden saat kontrolü kritik?\n\n- Gündüz saatlerinde tıklama gelse bile sepet tamamlama ve form doldurma oranı düşebilir.\n- Günlük bütçe saat 16:00–17:00 civarında biterse, asıl talebin yükseldiği 20:30–01:30 aralığında reklamınız hiç görünmez.\n\n## 3 dakikada saat kontrolü nasıl yapılır?\n\n1. **Google Ads → Reklam zaman planlaması:** Saat bazlı dönüşüm ve dönüşüm başı maliyet raporunu açın.\n2. **Meta Reklam Yöneticisi → Kırılım → Günün Saati:** Tıklamaya değil, gerçek form veya satın alma saatlerine bakın.\n3. **İlk hafta veriyi biriktirin:** Tahminle gündüzü tamamen kapatmayın; ilk 7 günün gerçek verisine göre saatlik bütçe ve teklif dengesi kurun.\n\n> Doğru saatte görünmek, bütçeyi artırmadan dönüşüm sayısını büyütmenin en temiz yoludur.\n\n## Kaynaklar\n\n- [Google Ads Yardım: Reklam zaman planlaması](https://support.google.com/google-ads/answer/2404244)"
+  },
+  {
+    "slug": "e-ticarette-satis-kaybettiren-5-odeme-sayfasi-hatasi",
+    "baslik": "E-ticarette satış kaybettiren 5 ödeme sayfası hatası",
+    "kategori": "Reklam",
+    "ozet": "Ziyaretçi ürünü sepete ekleyip ödeme ekranında çıkıyorsa reklam bütçeniz en pahalı noktada kayboluyor. Satışları anında etkileyen 5 ödeme sayfası hatası ve çözüm listesi.",
+    "tarih": "2027-01-02",
+    "kapak": "analitik",
+    "video": "subat-odeme-sayfasi-5-hata",
+    "govde": "E-ticaret sitelerinde en pahalı kayıp, ürünü beğenip sepete ekleyen müşterinin ödeme ekranında vazgeçmesidir. Reklam bütçesini artırmadan önce ödeme sayfanızda şu beş hatayı kontrol edin.\n\n## 1. Son ekranda çıkan sürpriz kargo ücreti\n\nMüşteri ödeme düğmesine basmaya hazırlanırken beklemediği bir kargo veya ek işlem bedeli görürse güveni zedelenir ve sayfayı kapatır. Kargo bedelini ve ücretsiz kargo sınırını (varsa) ürün ve sepet ekranında net gösterin.\n\n## 2. Üyeliksiz alışverişin kapalı olması\n\nZorunlu şifre belirleme ve e-posta doğrulama adımları satın alma hevesini kırar. Misafir (üyeliksiz) ödeme seçeneğini her zaman en görünür seçenek olarak sunun.\n\n## 3. Gereksiz uzun adres ve form alanları\n\nFatura/teslimat için zorunlu olmayan her ek alan mobilde sürtünme yaratır. Yalnız teslimat ve ödeme için gerçekten gereken alanları isteyin.\n\n## 4. Eksik ödeme ve iade güvencesi\n\nKart, taksit seçenekleri, güvenli ödeme işareti ve kolay iade özeti ödeme düğmesinin hemen yanında açıkça görünmelidir.\n\n## 5. Telefondan test edilmemiş ödeme ekranı\n\nKendi telefonunuzdan mobil veriyle gerçek bir deneme siparişi verin; klavye açıldığında kapanan düğme, net olmayan hata uyarısı veya taşan alan varsa hemen düzeltin.\n\n## Ödeme ekranı 5 maddelik kontrol listesi\n\n1. Kargo tutarı ödeme adımından önce açık mı?\n2. Üyeliksiz tek sayfa ödeme aktif mi?\n3. Formda gereksiz alanlar kaldırıldı mı?\n4. Taksit ve iade güvencesi buton yanında görünüyor mu?\n5. Mobilde gerçek deneme siparişi sorunsuz tamamlandı mı?\n\n## Kaynaklar\n\n- [Baymard Institute: Checkout Usability & Cart Abandonment](https://baymard.com/lists/cart-abandonment-rate)"
+  },
+  {
+    "slug": "web-site-hizi-reklam-maliyetini-nasil-etkiler",
+    "baslik": "Web site hızı reklam maliyetini nasıl etkiler?",
+    "kategori": "Reklam",
+    "ozet": "Web siteniz mobilde 3 saniyeden geç açılıyorsa reklam tıklamanızın önemli bir kısmı sayfa yüklenmeden kaybolur. 2 dakikada hız testi ve en etkili 3 hız düzeltmesi.",
+    "tarih": "2027-01-02",
+    "kapak": "arama",
+    "video": "subat-site-hizi-3-saniye",
+    "govde": "Reklam tıklamalarının büyük bölümü mobil cihazlardan ve hareket hâlindeki kullanıcılardan gelir. Sayfanız üç saniyeden geç açıldığında ziyaretçi sayfanızı hiç görmeden geri döner; siz ise tıklama ücretini ödemiş olursunuz.\n\n## Yavaş site reklamı neden pahalılaştırır?\n\n- Ziyaretçi yüklenmeden çıktığı için dönüşüm oranı düşer.\n- Google Ads’te **Açılış Sayfası Deneyimi** zayıflar, Kalite Puanı düşer ve tıklama başı maliyetiniz (TBM) yükselir.\n- Meta Ads algoritması dönüşüm sinyali alamadığı için doğru müşteriyi öğrenemez.\n\n## En yaygın 3 hız freni ve çözümü\n\n1. **Sıkıştırılmamış dev görseller:** Görselleri WebP biçimine dönüştürün ve ekranda göründüğü gerçek boyuta indirin.\n2. **Gereksiz eklentiler ve eski takip kodları:** Kullanılmayan sohbet pencereleri, eski pikseller ve ağır animasyon kütüphanelerini temizleyin.\n3. **Önbellek ve CDN eksikliği:** Sunucu yanıt süresini düşürmek için sayfa önbelleğini ve CDN katmanını etkinleştirin.\n\n## 2 dakikada kendi testiniz\n\n- Sayfanızı **PageSpeed Insights** üzerinde mobil sekmede ölçün (LCP hedefi 2,5 saniyenin altı).\n- Kendi telefonunuzda Wi-Fi’yi kapatıp mobil veriyle reklam linkinize tıklayın ve gerçek açılış hissini görün.\n\n## Kaynaklar\n\n- [web.dev: Largest Contentful Paint (LCP)](https://web.dev/articles/lcp)"
+  },
+  {
+    "slug": "isletmenizde-yapay-zeka-ile-haftada-5-saat-kazandiran-4-is",
+    "baslik": "İşletmenizde yapay zekâyla haftada 5 saat kazandıran 4 iş",
+    "kategori": "Yapay zekâ",
+    "ozet": "Karmaşık yazılımlar beklemeden ekibinize her hafta en az 5 saat kazandıracak 4 pratik yapay zekâ iş akışı ve mutlaka uyulması gereken veri güvenliği sınırı.",
+    "tarih": "2027-01-02",
+    "kapak": "analitik",
+    "video": "subat-ai-haftada-5-saat",
+    "govde": "Yapay zekâdan verim almak için büyük yazılım yatırımları beklemenize gerek yok. Ekibinizin her hafta tekrar ettiği şu dört iş, doğru kurgulandığında en az beş saat zaman kazandırır.\n\n## 1. Sık sorulan müşteri yanıtları ve teklif taslakları\n\nWhatsApp, DM ve e-posta üzerinden her gün benzer sorulara sıfırdan yanıt yazmak yerine, marka tonunuzu tanımlayan kısa bir şablonla taslak üretip 20 saniyede kontrol ederek gönderin.\n\n## 2. Reklam başlığı ve ürün açıklaması seçenekleri\n\nTek bir ürün veya kampanya için sorun odaklı, fayda odaklı ve kanıt odaklı 5 farklı başlık taslağını dakikalar içinde çıkarıp A/B testine hazırlayın.\n\n## 3. Toplantı notlarından net görev listesi\n\nUzun toplantı notlarını tek seferde “kararlar, sorumlu kişi ve teslim tarihi” biçiminde tek sayfalık aksiyon tablosuna dönüştürün.\n\n## 4. Müşteri yorumlarını kümeleme\n\nYüzlerce Google veya pazaryeri yorumunu (kişisel bilgileri temizleyerek) özetletip en sık tekrarlanan şikâyetleri ve övgüleri tek bakışta görün.\n\n> **Kritik veri güvenliği kuralı:** Müşteri telefonları, kimlik/vergi numaraları, sözleşmeler ve hesap şifreleri hiçbir zaman açık yapay zekâ araçlarına yapıştırılmaz.\n\n## Kaynaklar\n\n- [Google Workspace: İşletmelerde yapay zekâ verimliliği](https://workspace.google.com/solutions/ai/)"
+  },
+  {
+    "slug": "reklam-ve-icerik-icin-dogru-ai-komutu-4-parca",
+    "baslik": "Reklam ve içerik için doğru AI komutu 4 parçada nasıl yazılır?",
+    "kategori": "Yapay zekâ",
+    "ozet": "Yapay zekâdan sıradan ve yapay reklam metinleri yerine doğrudan kullanılabilir net taslaklar almak için 4 parçalı komut (prompt) iskeleti ve kopyalanabilir şablon.",
+    "tarih": "2027-01-02",
+    "kapak": "arama",
+    "video": "subat-ai-komutu-4-parca",
+    "govde": "Yapay zekâya yalnızca “Bana Instagram reklam metni yaz” dediğinizde herkesle aynı, süslü ve satış gücü zayıf bir cevap alırsınız. Kalite farkını yaratan şey kullandığınız araçtan çok verdiğiniz komutun yapısıdır.\n\n## İşe yarayan 4 parçalı komut iskeleti\n\n1. **Kim & Kime?** İşletmenizin ne yaptığı ve metni okuyacak hedef müşterinin kim olduğu.\n2. **Somut sorun ve teklif:** Müşterinin yaşadığı gerçek dert ve sunduğunuz somut çözüm.\n3. **Ton ve yasaklar:** Samimi, kısa, abartısız Türkçe; “eşsiz, devrim niteliğinde, kaçırmayın” gibi klişeler yasak.\n4. **Çıktı biçimi:** Kaç seçenek, kaç karakter/cümle ve hangi çağrı cümlesiyle biteceği.\n\n## Kopyalayıp doldurabileceğiniz hazır komut şablonu\n\n> **Rol ve kitle:** [Sektörünüz / şehriniz] alanında çalışan bir işletmeyiz. Hedef kitlemiz [hedef müşteri tanımı].\n> **Sorun ve teklif:** Müşterimizin yaşadığı temel sorun [somut sorun]. Bizim çözümümüz [somut ürün/hizmet ve farkınız].\n> **Ton ve sınırlar:** Doğal, sade ve güven veren bir Türkçe kullan. Abartılı sıfatlar ve klişe satış ifadeleri yazma.\n> **Çıktı:** Bu teklif için 1) sorun odaklı, 2) fayda odaklı, 3) kanıt odaklı 3 kısa Instagram reklam metni yaz; her biri en fazla 4 kısa satır ve tek net çağrı cümlesiyle bitsin.\n\n## Kaynaklar\n\n- [Google AI: Prompt Design Strategies](https://ai.google.dev/gemini-api/docs/prompting-strategies)"
+  },
+  {
+    "slug": "ramazan-bayrami-ve-8-mart-erken-kampanya-plani",
+    "baslik": "Ramazan Bayramı ve 8 Mart için 5 adımlı erken kampanya planı",
+    "kategori": "Reklam",
+    "ozet": "8 Mart ve Ramazan Bayramı peş peşe gelirken Mart rekabetinde reklam maliyetleri yükselmeden tamamlamanız gereken 5 hazırlık adımı.",
+    "tarih": "2027-01-02",
+    "kapak": "analitik",
+    "video": "subat-bayram-8-mart-plani",
+    "govde": "8 Mart Dünya Kadınlar Günü ile Ramazan Bayramı’nın hemen art arda geldiği dönemlerde reklam rekabeti hızla yükselir. Maliyetler zirveye çıkmadan önce şu beş adımı Şubat sonundan tamamlayın.\n\n## 1. İki dönem için ayrı teklif ve görsel dil\n\nAynı kampanya görseliyle iki farklı döneme hitap etmek mesajı zayıflatır. 8 Mart ve Bayram için ayrı teklif, ayrı kreatif ve ayrı yayın takvimi kurun.\n\n## 2. Öne çıkacak ürünlerde stok doğrulaması\n\nReklam bütçesini en çok çekecek ürünlerin stok ve tedarik durumunu şimdiden doğrulayın; yedek ürün listesini hazır tutun.\n\n## 3. Bayram öncesi son kargo gününü açık ilan edin\n\nBayrama yetişecek son sipariş gününü site üst bandında, ürün sayfasında ve reklam metninde net yazın; iade ve geç teslimat riskini azaltın.\n\n## 4. Şubat sonundan sıcak kitle biriktirin\n\nRekabetin en sert olduğu hafta soğuk kitleye sıfırdan çıkmak pahalıdır. Şubat sonundan itibaren video izleyen, siteyi gezen ve sepete ekleyen kitleleri büyütün.\n\n## 5. Sıcak kitleye özel yeniden pazarlama akışı\n\nKampanya haftasında markanızı zaten tanıyan bu kitleye net teklif ve son kargo hatırlatmasıyla çok daha verimli ulaşın.\n\n## Kaynaklar\n\n- [Meta Business Yardım Merkezi: Sezonluk kampanya hazırlığı](https://www.facebook.com/business/help/112167992830700)"
+  },
+  {
+    "slug": "marta-girmeden-reklam-hesabinda-temizlenecek-4-sey",
+    "baslik": "Mart’a girmeden reklam hesabında temizlenecek 4 şey",
+    "kategori": "Reklam",
+    "ozet": "Yeni aya yeni bütçe eklemeden önce Google Ads ve Meta Ads hesaplarınızda 15 dakikada yapabileceğiniz 4 bakım kontrolü.",
+    "tarih": "2027-01-02",
+    "kapak": "arama",
+    "video": "subat-mart-oncesi-4-temizlik",
+    "govde": "Her ayın sonunda reklam hesabında küçük ama toplamda ciddi bütçe sızdıran kalemler birikir. Mart bütçesini devreye almadan önce 15 dakikalık şu dört temizliği alışkanlık hâline getirin.\n\n## 1. Boşa harcayan arama terimleri\n\nGoogle Ads’te son 30 günün Arama Terimleri raporunu açın. Bütçe harcayıp hiç sonuç getirmeyen, işinizle ilgisiz kelimeleri negatif anahtar kelime listesine ekleyin.\n\n## 2. Yorulmuş reklam görselleri\n\nMeta Ads’te frekansı (sıklığı) yükselen, tıklama oranı düşen ve sonuç başı maliyeti artan görselleri tespit edip yeni kanca ve açılarla tazeleyin.\n\n## 3. Biten stoklar ve bozuk bağlantılar\n\nStoğu tükenmiş ürünlere veya silinmiş/kırık açılış sayfalarına hâlâ reklam trafiği gidip gitmediğini tek tek kontrol edip durdurun.\n\n## 4. Dönüşüm ölçüm testi\n\nSite güncellemeleri sırasında bozulabilen form, WhatsApp tıklaması ve satın alma etiketlerinin hâlâ doğru saydığını tek bir test işlemiyle doğrulayın.\n\n## 15 dakikalık ay sonu kontrol listesi\n\n1. Son 30 günün alakasız arama terimleri negatiflendi mi?\n2. Frekansı yükselen yorgun kreatifler yenilendi mi?\n3. Tükenen ürün veya kırık link reklamı var mı?\n4. Dönüşüm ölçümü canlı testle doğrulandı mı?\n\n## Kaynaklar\n\n- [Google Ads Yardım: Hesap performansı ve optimizasyon](https://support.google.com/google-ads/answer/6238826)"
+  },
+  {
     "slug": "kurumsal-promosyon-urunleri-secim-rehberi",
     "baslik": "Kurumsal promosyon ürünleri seçim rehberi",
     "kategori": "E-ticaret",
